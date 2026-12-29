@@ -43,7 +43,7 @@ export function line(el, pts, unit, dg = 1, goal = null, { f = v => nf(v, dg), i
 // o : autre découpage que la semaine { x, tip : textes à partir de la date, all : toutes les dates écrites }
 export function bars(el, data, fmt, o) {
   mount(el, W => {
-    const H = 150, L = 0, T = 26, B = 22, n = data.length, slot = (W - L) / n, bw = Math.min(24, slot - 4);
+    const H = 150, L = 0, T = 26, B = 22, n = data.length, slot = (W - L) / n, bw = Math.max(1, Math.min(24, slot - 4));
     const hi = Math.max(1, ...data.map(d => d.v)), Y = v => T + (1 - v / hi) * (H - T - B);
     const every = o?.all ? 1 : Math.ceil(n / Math.max(2, Math.floor(W / 64)));
     el.innerHTML = `<svg width="${W}" height="${H}" role="img" tabindex="0" aria-label="Valeurs par ${o ? 'mois' : 'semaine'}">
@@ -82,7 +82,7 @@ export const ring = p => `<svg class="ring" viewBox="0 0 44 44" aria-hidden="tru
 export function stack(el, data, fmt, avg = 0) {
   data.forEach(d => { d.v = d.parts.reduce((n, p) => n + p[1], 0); });
   mount(el, W => {
-    const H = 172, T = 28, B = 22, n = data.length, slot = W / n, bw = Math.min(26, slot - 5), hi = Math.max(1, avg, ...data.map(d => d.v)), h = v => v / hi * (H - T - B), every = Math.ceil(n / Math.max(2, Math.floor(W / 64)));
+    const H = 172, T = 28, B = 22, n = data.length, slot = W / n, bw = Math.max(1, Math.min(26, slot - 5)), hi = Math.max(1, avg, ...data.map(d => d.v)), h = v => v / hi * (H - T - B), every = Math.ceil(n / Math.max(2, Math.floor(W / 64)));
     el.innerHTML = `<svg width="${W}" height="${H}" role="img" tabindex="0" aria-label="Temps par semaine et par sport"><line class="grid" x1="0" x2="${W}" y1="${H - B + .5}" y2="${H - B + .5}"/>
       ${data.map((d, i) => { let y = H - B; const x = slot * i + (slot - bw) / 2; return `<g class="sk">${d.parts.filter(p => p[1]).map(([c, v]) => { const a = h(v); y -= a; return `<rect x="${x}" y="${y}" width="${bw}" height="${Math.max(1, a - 1)}" fill="${c}"/>`; }).join('')}${(n - 1 - i) % every === 0 ? `<text x="${Math.max(24, Math.min(W - 24, x + bw / 2))}" y="${H - 5}" text-anchor="middle">${day(d.t)}</text>` : ''}</g>`; }).join('')}
       ${avg ? `<line class="avg" x1="0" x2="${W}" y1="${H - B - h(avg)}" y2="${H - B - h(avg)}"/>` : ''}</svg><div class="tip"></div>`;
