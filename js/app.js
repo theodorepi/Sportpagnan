@@ -15,6 +15,8 @@ import * as PL from './plans.js';
 import { SPRITE, hasSol, teintes, barre } from './sols.js';
 import * as C from './charts.js';
 import * as G3 from './gestes3d.js';
+import * as MU from './muscles.js';
+import * as C3 from './corps3d.js';
 import * as FD from './fond.js';
 import * as CP from './copies.js';
 import { driveUI } from './drive-ui.js';
@@ -933,8 +935,29 @@ function pAll() {
   return FU.link(ic) + seg('range', range, RANGES) + `<section class="pan"><h2>Temps d’entraînement</h2><div class="lead"><b>${L.dur(avg || min(inn))}</b><span>${avg ? 'par semaine en moyenne' : 'cette semaine'}</span></div>${p4 && w4 ? `<p class="sub">${Math.abs(d) < 5 ? 'Stable sur les 4 dernières semaines' : `${nf(Math.abs(d), 0)} % de ${d > 0 ? 'plus' : 'moins'} ces 4 dernières semaines`}</p>` : ''}<div class="chart" id="ca"></div>
     <ul class="tri">${by.map(({ id, l }) => { const km = l.reduce((x, a) => x + (a.e?.km || 0), 0); return `<li><button data-a="ptab" data-v="${id}">${chip(id)}<b>${nf(min(l) / 60, 0)}<small> h</small></b><span>${esc(spName(id))}</span><span>${km ? L.fmtKm(spOf(id), spOf(id).m ? km : Math.round(km)) : pl(l.length, 'séance')}</span></button></li>`; }).join('')}</ul></section>
     <section class="pan"><h2>Régularité</h2>${st.best > 1 ? `<div class="lead"><b>${pl(st.cur, 'semaine')}</b><span>d’affilée, record ${st.best}</span></div>` : ''}<div class="heat" role="img" aria-label="${nf(Object.keys(per).filter(x => x >= h0).length, 0)} jours actifs en ${H} semaines"><span class="hl">${['L', '', 'M', '', 'V', '', 'D'].map(x => `<i>${x}</i>`).join('')}</span>${Array.from({ length: H }, (_, w) => `<span>${Array.from({ length: 7 }, (_, i) => { const x = addDays(h0, w * 7 + i), m = per[x] || 0; return `<i class="${x > today() ? 'fu' : `h${!m ? 0 : m < 45 ? 1 : m < 90 ? 2 : m < 150 ? 3 : 4}`}"></i>`; }).join('')}</span>`).join('')}</div><p class="hk1"><span>${cap(fdate(h0, { day: 'numeric', month: 'long' }))}</span><span>Aujourd’hui</span></p></section>
-    ${defiSec(true)}${goalRows()}<div class="two">${btn('go', 'Tes bilans', 'soft', `data-to="semaine-${k}"`)}</div>`;
+    ${muLink()}${defiSec(true)}${goalRows()}<div class="two">${btn('go', 'Tes bilans', 'soft', `data-to="semaine-${k}"`)}</div>`;
 }
+// ---------- Muscles travaillés : sept derniers jours sur le personnage, muscles négligés sur quatre semaines (js/muscles.js)
+let muAll = false;
+const muB = () => MU.bilan(acts(), today(), exo), muN = v => nf(v, v % 1 ? 1 : 0), muS = n => `${muN(n)} ${n < 2 ? 'série' : 'séries'}`, muList = l => l.map((m, i) => i ? low(m.nom) : m.nom).join(l.length === 2 ? ' et ' : ', ');
+const muLink = () => { const b = muB(); return `<section class="pan"><button class="ph2" data-a="go" data-to="muscles"><h2>Muscles travaillés</h2><span>Voir</span></button><p class="sub">${b.neg.length ? `À renforcer : ${low(muList(b.neg))}` : b.vide ? 'Rien sur les 7 derniers jours' : `Surtout : ${low(muList([...b.tous].sort((x, y) => y.n - x.n).slice(0, 3)))}`}</p></section>`; };
+function vMus() {
+  const b = muB(), l = b.tous.filter(m => m.n >= .5).sort((x, y) => y.n - x.n), mx = Math.max(MU.BIEN, l[0]?.n || 0), neg = b.neg.map(m => m.id);
+  charts.push(() => C3.monter($('.mu3'), MU.IDS, Object.fromEntries(b.tous.map(m => [m.id, [0, .42, .62, 1][MU.niveau(m.n)]])), neg));
+  return top('Muscles travaillés', '', 'hist') + demoBar() + `<p class="sub">Tes 7 derniers jours.</p>
+    <div class="mu3" role="img" aria-label="Personnage de face et de dos. ${b.vide ? 'Aucun muscle sollicité.' : `Les plus sollicités : ${low(muList(l.slice(0, 3)))}.`}${neg.length ? ` Négligés : ${low(muList(b.neg))}.` : ''}"><p>Chargement…</p><canvas></canvas><canvas></canvas></div>
+    <p class="mucl"><span>Peu</span><i></i><span>Beaucoup</span>${neg.length ? '<b>Négligé</b>' : ''}</p>
+    ${neg.length ? `<section class="pan"><h2>À renforcer</h2><p class="sub">Moins de ${MU.PEU} séries par semaine ${b.sems < 4 ? 'depuis tes débuts' : 'sur les 4 dernières'}.</p><ul>${b.neg.map(m => `<li class="ag"><button data-a="muO" data-v="${m.id}"><span><b>${m.nom}</b><span>${m.moy < .5 ? 'Presque rien' : `${muN(Math.round(m.moy * 2) / 2)} par semaine`}</span></span>${ic('right')}</button></li>`).join('')}</ul></section>` : ''}
+    ${l.length ? `<section class="pan"><h2>Séries par muscle</h2><ul class="hb mul">${l.slice(0, muAll ? 99 : 6).map(m => `<li><button data-a="muO" data-v="${m.id}"><span>${m.nom}</span><i><u style="width:${m.s / mx * 100}%"></u><u class="es" style="width:${m.e / mx * 100}%"></u></i><b>${m.e ? '≈ ' : ''}${muN(Math.round(m.n * 2) / 2)}</b></button></li>`).join('')}</ul>${b.estime ? '<p class="sub mues">Estimé d’après tes autres sports</p>' : ''}${l.length > 6 && !muAll ? btn('muAll', 'Voir tous les muscles', 'soft') : ''}</section>` : `<section class="pan"><p class="sub">Rien de noté sur ces 7 jours.</p>${btn('add', 'Noter une activité', 'soft')}</section>`}
+    <button class="lk in" data-a="muHow">Comment c’est calculé</button>`;
+}
+const muSheet = id => () => {
+  const m = muB().tous.find(x => x.id === id), done = {}, from = addDays(today(), -6); acts().filter(a => a.l && a.date >= from).forEach(a => a.l.items.forEach(i => { const e = exo(i.ex), x = MU.musclesOf(e), k = x.fort.includes(id) ? 1 : x.aide.includes(id) ? MU.PART : 0; if (k && e.cat !== 'mob') done[i.ex] = (done[i.ex] || 0) + k * i.sets.filter(s => !s.k).length; }));
+  const d = Object.entries(done).filter(x => x[1]).sort((a, b) => b[1] - a[1]), use = exUse(), ideas = MU.exosPour(id, store.allExos().filter(e => hasGear(e) && !done[e.id] && ['muscu', 'cali', 'prev'].includes(e.cat))).sort((a, b) => (use[b.id] || 0) - (use[a.id] || 0)).slice(0, 4), row = (e, t) => `<li><button data-a="go" data-to="exo-${e.id}"><b>${esc(e.name)}</b><span>${t}</span>${ic('right')}</button></li>`;
+  return head(m.nom) + `<p class="sub">${m.n >= .5 ? `${m.e ? 'Environ ' : ''}${muS(Math.round(m.n * 2) / 2)} sur 7 jours${m.e ? `, dont ${muN(Math.round(m.e * 2) / 2)} estimées d’après tes autres sports` : ''}.` : 'Rien sur les 7 derniers jours.'}</p>${d.length ? `<h3>Ce qui l’a travaillé</h3><ul class="rows">${d.slice(0, 3).map(([x, n]) => row(exo(x), muS(n))).join('')}</ul>` : ''}${ideas.length && m.n < MU.BIEN ? `<h3>Pour le renforcer</h3><ul class="rows">${ideas.map(e => row(e, esc(e.group))).join('')}</ul>` : ''}`;
+};
+const exUse = () => { const n = {}; S.logs.forEach(l => l.items.forEach(i => { n[i.ex] = (n[i.ex] || 0) + 1; })); return n; };
+const muHow = () => { const x = muB().inconnus.map(spName); return head('Comment c’est calculé') + `<p><b>Muscu.</b> Chaque série compte 1 pour les muscles principaux de l’exercice et 0,5 pour ceux qui aident. L’échauffement et les étirements ne comptent pas.</p><p><b>Repères.</b> Peu : moins de ${MU.PEU} séries par semaine. Beaucoup : ${MU.BIEN} ou plus. Ils viennent d’études sur la prise de muscle, pas d’une règle à suivre.</p><p><b>Autres sports.</b> C’est une estimation : l’appli convertit ta durée en séries, avec un barème fixe par sport, jusqu’à 2 heures par sortie. L’intensité n’est pas prise en compte.</p><p><b>Négligé.</b> Moins de ${MU.PEU} séries par semaine en moyenne sur 4 semaines. Il faut au moins 2 semaines d’historique.</p>${x.length ? `<p>Pas compté, faute de barème : ${esc(x.join(', '))}.</p>` : ''}<p class="sub">Ce n’est pas un avis médical.</p>`; };
 let recAll = false;
 function pGym() {
   if (!S.logs.length) return empty('Pas encore de séance', 'Tes courbes, tes records et ton volume apparaîtront ici dès ta première séance.', btn('choose', 'Choisir une séance', 'main') + btn('demo', 'Voir avec des données d’exemple', 'soft')) + compSec('muscu');
@@ -1307,6 +1330,7 @@ const A = {
     save(); render();
   },
   fav: d => { const on = !xs(d.id).fav; setX(d.id, { fav: on }); save(); main.querySelectorAll('.fav').forEach(b => { if (b.dataset.id === d.id) b.setAttribute('aria-pressed', on); }); toast(on ? 'Ajouté aux favoris.' : 'Retiré des favoris.'); },
+  muO: d => open(muSheet(d.v)), muAll: () => { muAll = true; render(); }, muHow: () => open(muHow),
   week: d => location.replace('#semaine-' + d.k), rtab: d => { rtab = d.v; rAll = false; render(); }, rAll: () => { rAll = true; render(); }, modAll: () => { modAll = true; render(); }, recAll: () => { recAll = true; render(); }, ptab: d => { ptab = d.v; render(); scrollTo(0, 0); }, coAll: () => { coAll = true; render(); }, exAll: () => { exAll = true; render(); }, hf: d => { hf = d.v; render(); }, cue: () => { cueOn = !cueOn; render(); }, geste: d => { open(() => head(esc(exo(d.id).name)) + G3.boite(d.id)); G3.monter(sheet.querySelector('.g3'), d.id); },
   goal: d => { const g = goalOf(d.kind, d.key), ms = d.kind === 'ex' && goalMs(d.key); O = g ? { ...g } : { kind: d.kind, key: d.key, ...(ms && { m: ms.includes(metric) ? metric : ms.includes(L.mainMetric(exo(d.key).type, L.historyOf(S.logs, d.key), exo(d.key).bw)) ? L.mainMetric(exo(d.key).type, L.historyOf(S.logs, d.key), exo(d.key).bw) : ms[0] }), v: '', by: addDays(today(), 90) }; open(goalSheet); },
   goalM: d => { O.m = d.v; drawSheet(); }, goalPick: () => open(goalPick),
@@ -1679,8 +1703,8 @@ const FU = formeUI({ S: () => S, save, render, top, btn, seg, acts, today, fcMax
 Object.assign(A, FU.acts);
 
 // ---------- Rendu
-const V = { aujourdhui: vHome, seances: vTpls, sport: vSeq, modif: vSeq, guide: vRun, seance: vTpl, edit: vTpl, exos: vExos, exo: vExo, figures: vSkills, figure: vSkill, planning: vPlan, live: vLive, bilan: vLog, progres: vProg, historique: vHist, mesure: vMeas, corps: vBody, profil: vProfil, programmes: vProgs, programme: vProgr, etape: vPgWk, forme: () => FU.view(), semaine: vWeek, mois: vRecap('month'), annee: vRecap('year'), ajout: vAdd, defi: vDefi, reglages: vSet };
-const TAB = { aujourdhui: 0, seances: 2, sport: 2, modif: 2, seance: 2, edit: 2, exos: 2, exo: 2, figures: 2, figure: 2, planning: 1, progres: 3, historique: 3, programmes: 2, programme: 2, etape: 2, forme: 3, semaine: 3, mois: 3, annee: 3, bilan: 3, defi: 3, ajout: 2 };
+const V = { aujourdhui: vHome, seances: vTpls, sport: vSeq, modif: vSeq, guide: vRun, seance: vTpl, edit: vTpl, exos: vExos, exo: vExo, figures: vSkills, figure: vSkill, planning: vPlan, live: vLive, bilan: vLog, progres: vProg, historique: vHist, mesure: vMeas, corps: vBody, profil: vProfil, muscles: vMus, programmes: vProgs, programme: vProgr, etape: vPgWk, forme: () => FU.view(), semaine: vWeek, mois: vRecap('month'), annee: vRecap('year'), ajout: vAdd, defi: vDefi, reglages: vSet };
+const TAB = { aujourdhui: 0, seances: 2, sport: 2, modif: 2, seance: 2, edit: 2, exos: 2, exo: 2, figures: 2, figure: 2, planning: 1, progres: 3, historique: 3, muscles: 3, programmes: 2, programme: 2, etape: 2, forme: 3, semaine: 3, mois: 3, annee: 3, bilan: 3, defi: 3, ajout: 2 };
 let charts = [], lastR = '', depth = 0;
 const NAV = [['aujourdhui', 'home', 'Accueil'], ['planning', 'cal', 'Planning'], ['seances', 'list', 'Séances'], ['progres', 'chart', 'Progrès']];
 function render() {

@@ -59,3 +59,10 @@ Lancer : `npx http-server`. Tester : `npm test`. Après chaque modification : `n
 - `js/gestes3d.js` affiche la démonstration d'un exercice (page de l'exercice, et bouton « Voir le geste en 3D » pendant une séance). La liste des exercices animés est dans `js/gestes3d-liste.js`. Le moteur (`demo3d/`, environ 1,7 Mo) n'est chargé qu'à la demande et a son propre cache hors ligne.
 - Les sources sont dans `tools/gestes3d/` : `moteur.js` (corps, articulations, couleurs dans `AMBIANCES`), `scene.js` et `commun.js` (lumière et matériel), `exos.js`, `gestes.js` et `lots/` (les gestes). `GUIDE.md` explique comment écrire un geste et le contrôler. Après une modification : `tools/gestes3d/assemble.sh` (il refait aussi `js/gestes3d-liste.js`), puis `npm run build`.
 - `demo3d/corps.js` vient du corps MakeHuman (CC0), préparé par `build.py` puis `export.py`.
+
+## Muscles travaillés
+
+- `js/muscles.js` donne les muscles d'un exercice (`musclesOf`) ou d'un sport (`sportMuscles`), les séries reçues sur une période (`charge`), le bilan de la semaine et les muscles négligés (`bilan`), et les exercices qui ciblent un muscle en évitant d'autres (`exosPour`). Aucun accès à l'écran : à réutiliser ailleurs.
+- `js/muscles-liste.js` est généré par `node tools/muscles.mjs` à partir des champs `fort` et `aide` des démonstrations 3D. À relancer quand ils changent, un test le vérifie.
+- Une série compte 1 pour un muscle principal, 0,5 pour un muscle qui aide (doi 10.1007/s40279-025-02344-w). Paliers de 5 et 10 séries par semaine : doi 10.1080/02640414.2016.1210197. Le barème des sports est estimé à la main. Tout nouveau sport de `js/sports.js` doit y avoir sa ligne.
+- `js/corps3d.js` colore le personnage de `demo3d/` (écran `#muscles`). Il dépend de `st.pr.champs` et `st.pr.heat`, dans l'ordre de `MUS` (`tools/gestes3d/moteur.js`).
