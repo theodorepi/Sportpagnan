@@ -222,7 +222,7 @@ export function weekReview(logs, events, plan, wk) {
 }
 // Un entraînement ou un match terminé (ou sans horaire, le jour même) et pas encore noté
 export function toRate(e, now) {
-  if (e.feel || e.date > dkey(now) || e.date < addDays(dkey(now), -2)) return false;
+  if (evDone(e) || e.date > dkey(now) || e.date < addDays(dkey(now), -2)) return false;
   if (e.date < dkey(now) || !e.h) return true;
   const [h, m] = e.h.split(':'), d = kdate(e.date); d.setHours(+h, +m + e.min); return now >= +d;
 }
