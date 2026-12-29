@@ -150,3 +150,12 @@ test('annuler garde ce qui a été fait depuis, dans une même séance', async (
   const { undo } = await import('../js/logic.js'), was = { l: [{ id: 'a', feel: 0, sets: [1, 2, 3] }] }, did = { l: [{ id: 'a', feel: 0, sets: [1, 3] }] }, now = { l: [{ id: 'a', feel: 4, sets: [1, 3] }] };
   assert.deepEqual(undo(was, did, now), { l: [{ id: 'a', feel: 4, sets: [1, 2, 3] }] });
 });
+test('défis libres : à faire, jours tenus, total, sans fin, et anciens liens', async () => {
+  const D = await import('../js/defis.js'), P = await import('../js/partage.js'), code = o => Buffer.from(JSON.stringify(o)).toString('base64url');
+  const d = { id: 'abcd2', sp: '', m: 'done', n: 'Courir sous la pluie', g: 'Au moins 20 minutes', t: 0, f: '2026-12-01', to: '', r: [] }, now = Date.parse('2026-12-03T10:00:00Z');
+  const v = D.stamp(d, now); assert.equal(D.when(d, v), now); D.put(d, 'pmoi', 'Moi', v, now); D.put(d, 'pami', 'Paul', v - 60, now + 1); assert.deepEqual(D.rank(d).map(x => x.p), ['pami', 'pmoi']); assert.deepEqual(P.unpack(P.packDefi(d)).d, { ...d, r: d.r.map(x => ({ ...x, at: Math.min(x.at, Date.now()) })) });
+  const j = { ...d, m: 'days', to: '2026-12-30', dj: ['2026-11-30', '2026-12-01', '2026-12-04'], r: [] }; assert.equal(D.mine(j, [], []), 2); assert.equal(D.span(j), 30); assert.ok(D.okDefi(j)); assert.equal(P.unpack(P.packDefi(j)).d.dj, undefined);
+  const n = { ...d, m: 'free', u: 'squats', c: 1, r: [] }; assert.equal(P.unpack(P.packDefi(n)).d.c, 1); assert.ok(!D.okDefi({ ...n, u: '' })); assert.ok(!D.okDefi({ ...d, n: ' ' })); assert.equal(D.mine({ ...d, sp: 'running', m: 'km' }, [{ sp: 'running', date: '2027-05-01', e: { km: 5 } }], []), 5);
+  const old = P.unpack(code({ v: 1, k: 'd', id: 'my9ancien', m: 'free', n: '50 burpees', u: 'temps', lo: 1, f: '2026-12-29', to: '2027-01-05', r: [['pmy9abc', 'Léa', 275, 1798570000000]] })); assert.equal(old.d.n, '50 burpees'); assert.equal(old.d.r[0].v, 275); assert.ok(D.isTime(old.d) && D.low(old.d));
+  for (const [t, m, , o = {}] of D.IDEAS) assert.ok(D.okDefi({ ...d, n: t, m, u: 'x', ...o }), t);
+});
