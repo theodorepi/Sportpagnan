@@ -21,6 +21,7 @@ import { driveUI } from './drive-ui.js';
 import * as MT from './montre.js';
 import * as CO from './compets.js';
 import * as DF from './defis.js';
+import { formeUI } from './forme-ui.js';
 import * as store from './store.js';
 import { S, save, uid, exo, tpl } from './store.js';
 
@@ -164,7 +165,8 @@ const actCard = a => { const e = a.e, r = a.l ? L.recordsIn(S.logs, a.l, exo).le
 // Ce qui mérite d'être signalé, calculé sur les données
 function notes(k) {
   const out = [], ft = BI.fatigue(acts(), k), wr = BI.weekRuns(acts().map(a => a.date), k), m = S.events.filter(e => e.kind === 'match' && e.date > k && !L.evDone(e)).sort((a, b) => a.date < b.date ? -1 : 1)[0], j = m && Math.round((kdate(m.date) - kdate(k)) / L.DAY);
-  if (ft) { const [t, s] = fatTxt(ft); out.push({ ic: `<i class="sp fat">${ic('bat')}</i>`, t, s, a: 'go', d: `data-to="semaine-${monday(k)}"` }); }
+  if (ft) { const [t, s] = fatTxt(ft); out.push({ ic: `<i class="sp fat">${ic('bat')}</i>`, t, s, a: 'go', d: 'data-to="forme"' }); }
+  if (FU.note()) out.unshift({ ic: `<i class="sp rec">${ic('bat')}</i>`, t: 'Comment tu te sens ce matin ?', s: 'Trois réponses, et un conseil pour ta séance', a: 'go', d: 'data-to="forme"' });
   if (m && j < 22) { const c = clash(addDays(m.date, -1)) || clash(m.date); out.push({ ic: chip(m.sp || 'volley'), t: esc(evName(m)), s: `${j === 1 ? 'Demain' : `Dans ${j} jours`}, ${fdate(m.date, { weekday: 'long' })}${m.h ? ` à ${esc(m.h)}` : ''}${c ? '. Une grosse séance jambes est prévue juste avant' : ''}`, a: 'ev', d: `data-id="${m.id}"` }); }
   const wk = acts().filter(a => a.l && a.date > addDays(k, -7)).flatMap(a => L.recordsIn(S.logs, a.l, exo).map(r => ({ ...r, l: a.l }))), rs = [...new Map(wk.map(r => [r.ex, r])).values()];
   if (rs.length) out.push({ ic: `<i class="sp rec">${ic('star')}</i>`, t: rs.length > 1 ? `Records sur ${rs.length} exercices en 7 jours` : 'Un record battu en 7 jours', s: `${esc(exo(rs[0].ex).name)} : ${vm(rs[0].m, rs[0].to)}${rs.length > 1 ? `, ${esc(exo(rs[1].ex).name)} : ${vm(rs[1].m, rs[1].to)}` : ''}`, a: 'go', d: `data-to="bilan-${rs[0].l.id}"` });
@@ -928,7 +930,7 @@ function pAll() {
   const full = as.filter(a => a.date < k), w4 = min(full.filter(a => a.date >= addDays(k, -28))) / 4, p4 = min(full.filter(a => a.date >= addDays(k, -56) && a.date < addDays(k, -28))) / 4, avg = n > 1 ? min(inn.filter(a => a.date >= from && a.date < k)) / (n - 1) : 0, st = BI.weekRuns(as.map(a => a.date), today()), d = p4 ? (w4 / p4 - 1) * 100 : 0;
   charts.push(() => C.stack($('#ca'), wks, v => v ? L.dur(v) : '0 min', avg));
   const by = ids.map(id => ({ id, l: inn.filter(a => a.sp === id) })).filter(x => x.l.length).sort((a, b) => min(b.l) - min(a.l)), H = 13, h0 = addDays(k, (1 - H) * 7), per = {}; as.forEach(a => { per[a.date] = (per[a.date] || 0) + a.min; });
-  return seg('range', range, RANGES) + `<section class="pan"><h2>Temps d’entraînement</h2><div class="lead"><b>${L.dur(avg || min(inn))}</b><span>${avg ? 'par semaine en moyenne' : 'cette semaine'}</span></div>${p4 && w4 ? `<p class="sub">${Math.abs(d) < 5 ? 'Stable sur les 4 dernières semaines' : `${nf(Math.abs(d), 0)} % de ${d > 0 ? 'plus' : 'moins'} ces 4 dernières semaines`}</p>` : ''}<div class="chart" id="ca"></div>
+  return FU.link(ic) + seg('range', range, RANGES) + `<section class="pan"><h2>Temps d’entraînement</h2><div class="lead"><b>${L.dur(avg || min(inn))}</b><span>${avg ? 'par semaine en moyenne' : 'cette semaine'}</span></div>${p4 && w4 ? `<p class="sub">${Math.abs(d) < 5 ? 'Stable sur les 4 dernières semaines' : `${nf(Math.abs(d), 0)} % de ${d > 0 ? 'plus' : 'moins'} ces 4 dernières semaines`}</p>` : ''}<div class="chart" id="ca"></div>
     <ul class="tri">${by.map(({ id, l }) => { const km = l.reduce((x, a) => x + (a.e?.km || 0), 0); return `<li><button data-a="ptab" data-v="${id}">${chip(id)}<b>${nf(min(l) / 60, 0)}<small> h</small></b><span>${esc(spName(id))}</span><span>${km ? L.fmtKm(spOf(id), spOf(id).m ? km : Math.round(km)) : pl(l.length, 'séance')}</span></button></li>`; }).join('')}</ul></section>
     <section class="pan"><h2>Régularité</h2>${st.best > 1 ? `<div class="lead"><b>${pl(st.cur, 'semaine')}</b><span>d’affilée, record ${st.best}</span></div>` : ''}<div class="heat" role="img" aria-label="${nf(Object.keys(per).filter(x => x >= h0).length, 0)} jours actifs en ${H} semaines"><span class="hl">${['L', '', 'M', '', 'V', '', 'D'].map(x => `<i>${x}</i>`).join('')}</span>${Array.from({ length: H }, (_, w) => `<span>${Array.from({ length: 7 }, (_, i) => { const x = addDays(h0, w * 7 + i), m = per[x] || 0; return `<i class="${x > today() ? 'fu' : `h${!m ? 0 : m < 45 ? 1 : m < 90 ? 2 : m < 150 ? 3 : 4}`}"></i>`; }).join('')}</span>`).join('')}</div><p class="hk1"><span>${cap(fdate(h0, { day: 'numeric', month: 'long' }))}</span><span>Aujourd’hui</span></p></section>
     ${defiSec(true)}${goalRows()}<div class="two">${btn('go', 'Tes bilans', 'soft', `data-to="semaine-${k}"`)}</div>`;
@@ -1672,9 +1674,13 @@ async function exportData() {
   if (SV === me && sheet.open && sheetFn === svSheet) drawSheet();
 }
 
+// Page « Ma forme » : écran dans forme-ui.js, calculs dans forme.js
+const FU = formeUI({ S: () => S, save, render, top, btn, seg, acts, today, fcMax, fdate, fatTxt, demoBar, fatigue: BI.fatigue, charts: f => charts.push(f) });
+Object.assign(A, FU.acts);
+
 // ---------- Rendu
-const V = { aujourdhui: vHome, seances: vTpls, sport: vSeq, modif: vSeq, guide: vRun, seance: vTpl, edit: vTpl, exos: vExos, exo: vExo, figures: vSkills, figure: vSkill, planning: vPlan, live: vLive, bilan: vLog, progres: vProg, historique: vHist, mesure: vMeas, corps: vBody, profil: vProfil, programmes: vProgs, programme: vProgr, etape: vPgWk, semaine: vWeek, mois: vRecap('month'), annee: vRecap('year'), ajout: vAdd, defi: vDefi, reglages: vSet };
-const TAB = { aujourdhui: 0, seances: 2, sport: 2, modif: 2, seance: 2, edit: 2, exos: 2, exo: 2, figures: 2, figure: 2, planning: 1, progres: 3, historique: 3, programmes: 2, programme: 2, etape: 2, semaine: 3, mois: 3, annee: 3, bilan: 3, defi: 3, ajout: 2 };
+const V = { aujourdhui: vHome, seances: vTpls, sport: vSeq, modif: vSeq, guide: vRun, seance: vTpl, edit: vTpl, exos: vExos, exo: vExo, figures: vSkills, figure: vSkill, planning: vPlan, live: vLive, bilan: vLog, progres: vProg, historique: vHist, mesure: vMeas, corps: vBody, profil: vProfil, programmes: vProgs, programme: vProgr, etape: vPgWk, forme: () => FU.view(), semaine: vWeek, mois: vRecap('month'), annee: vRecap('year'), ajout: vAdd, defi: vDefi, reglages: vSet };
+const TAB = { aujourdhui: 0, seances: 2, sport: 2, modif: 2, seance: 2, edit: 2, exos: 2, exo: 2, figures: 2, figure: 2, planning: 1, progres: 3, historique: 3, programmes: 2, programme: 2, etape: 2, forme: 3, semaine: 3, mois: 3, annee: 3, bilan: 3, defi: 3, ajout: 2 };
 let charts = [], lastR = '', depth = 0;
 const NAV = [['aujourdhui', 'home', 'Accueil'], ['planning', 'cal', 'Planning'], ['seances', 'list', 'Séances'], ['progres', 'chart', 'Progrès']];
 function render() {

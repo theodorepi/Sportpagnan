@@ -92,3 +92,22 @@ export function stack(el, data, fmt, avg = 0) {
     svg.onkeydown = e => { const s = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (s) { e.preventDefault(); show(k + s); } };
   });
 }
+
+// Deux courbes sur la même échelle, lues ensemble au doigt : data [{ t, v: [a, b] }], names : leurs deux noms
+export function duo(el, data, names) {
+  mount(el, W => {
+    const H = 180, L = 46, R = 8, T = 26, B = 24, vs = data.flatMap(p => p.v), ty = ticks(0, Math.max(1, ...vs)), y1 = ty.at(-1), t0 = data[0].t, t1 = data.at(-1).t;
+    const X = t => L + (t - t0) / (t1 - t0 || 1) * (W - L - R), Y = v => T + (1 - v / y1) * (H - T - B), path = i => data.map((p, n) => `${n ? 'L' : 'M'}${X(p.t).toFixed(1)} ${Y(p.v[i]).toFixed(1)}`).join('');
+    el.innerHTML = `<svg width="${W}" height="${H}" role="img" tabindex="0" aria-label="${names.map((n, i) => `${n} de ${nf(data[0].v[i], 0)} à ${nf(data.at(-1).v[i], 0)}`).join(', ')}">
+      ${ty.map(v => `<line class="grid" x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}"/><text x="${L - 8}" y="${Y(v) + 4}" text-anchor="end">${nf(v, 0)}</text>`).join('')}
+      <path class="ln l2" d="${path(1)}"/><path class="ln" d="${path(0)}"/><text x="${L}" y="${H - 5}">${day(t0)}</text><text x="${W - R}" y="${H - 5}" text-anchor="end">${day(t1)}</text>
+      <line class="cross" y1="${T}" y2="${H - B}"/><circle class="dot l2" r="5"/><circle class="dot" r="5"/></svg><div class="tip"></div>`;
+    const svg = el.firstChild, dots = [...svg.querySelectorAll('.dot')].reverse(), cr = svg.querySelector('.cross'), tip = el.lastChild; let k = data.length - 1;
+    const show = i => {
+      k = Math.max(0, Math.min(data.length - 1, i)); const p = data[k], x = X(p.t); dots.forEach((d, n) => { d.setAttribute('cx', x); d.setAttribute('cy', Y(p.v[n])); }); cr.setAttribute('x1', x); cr.setAttribute('x2', x);
+      tip.innerHTML = `${day(p.t)} : ${names.map((n, j) => `${n.toLowerCase()} <b>${nf(p.v[j], 0)}</b>`).join(', ')}`; tip.style.left = Math.max(0, Math.min(W - tip.offsetWidth, x - tip.offsetWidth / 2)) + 'px';
+    };
+    show(k); svg.onpointermove = svg.onpointerdown = e => show(Math.round((e.clientX - svg.getBoundingClientRect().left - L) / (W - L - R) * (data.length - 1)));
+    svg.onkeydown = e => { const s = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (s) { e.preventDefault(); show(k + s); } };
+  });
+}
