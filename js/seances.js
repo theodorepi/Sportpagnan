@@ -326,6 +326,8 @@ export function prev(run, now) { if (run.pausedAt) { run.lost += now - run.pause
 export function pause(run, now) { if (run.pausedAt) { run.from += now - run.pausedAt; run.lost += now - run.pausedAt; run.pausedAt = 0; } else run.pausedAt = now; }
 // Arrêt avant la fin : l'étape en cours garde ce qui a été compté
 export function endAt(run, now) { const s = (now - run.from) / 1000; if (run.ok + run.ko || s >= 1) run.laps.push({ n: run.n, s: Math.round(s), part: true, ...(run.ok + run.ko > 0 && { ok: run.ok, ko: run.ko }) }); run.done = now; run.n = flat(run).length; }
+// « Terminer » : une étape en répétitions ouverte depuis plus de 2 h a été oubliée, la durée s'arrête à son début
+export const stop = (run, now) => endAt(run, flat(run)[run.n]?.u === 'r' && now - run.from > 72e5 ? run.from : now);
 // Ce qui a vraiment été fait, pour préremplir le résultat
 export function result(run, s, pace, now) {
   const st = flat(run), end = run.done || run.pausedAt || now, min = Math.max(1 / 60, (end - run.start - run.lost) / 6e4); let m = 0, est = false;

@@ -136,6 +136,12 @@ test('défis : calcul, classement, lien et fusion', async () => {
   assert.deepEqual(D.rank({ ...d, m: 't', d: 5, r: [{ p: 'a', v: 0, at: 1 }, { p: 'b', v: 1500, at: 1 }, { p: 'c', v: 1400, at: 1 }] }).map(x => x.p + x.k), ['c1', 'b2', 'a0']);
   const bad = o => P.unpack(Buffer.from(JSON.stringify({ ...D.forLink(d), ...o })).toString('base64url')); assert.ok(bad({})); for (const o of [{ m: 'toString' }, { f: 'x' }, { to: '2026-01-01' }, { r: [['a b', 'x', 1, 1]] }, { r: [['pami', 'x', '9', 1]] }, { t: -1 }, { m: 'ex', ex: 'nul', xm: 'reps' }, { id: '<b>' }]) assert.equal(bad(o), null, JSON.stringify(o));
 });
+test('séance guidée oubliée : seule une étape en répétitions de plus de 2 h est écartée de la durée', () => {
+  const H = 36e5, run = (u, v) => { const r = Q.begin({ id: 'a', sp: 'running', name: 'A', b: [{ r: 1, st: [{ n: 'Footing', u: 't', v: 600, z: 1 }, { n: 'Fin', u, v, z: 1 }] }] }, 0); Q.sync(r, 6e5); return r; }, min = r => Q.result(r, { id: 'running', k: 'dist' }, 10, r.done).min;
+  let r = run('r', 10); Q.stop(r, 6e5 + 5 * H); assert.equal(min(r), 10); r = run('r', 10); Q.stop(r, 6e5 + H); assert.equal(min(r), 70);
+  r = run('d', 42000); Q.stop(r, 6e5 + 5 * H); assert.equal(min(r), 310); r = run('t', 4 * 3600); Q.stop(r, 6e5 + 3 * H); assert.equal(min(r), 190);
+  r = run('r', 10); Q.pause(r, 6e5 + 6e4); Q.pause(r, 6e5 + 5 * H); Q.stop(r, 6e5 + 5 * H); assert.equal(min(r), 11);
+});
 test('marche dans une séance de course : ni allure de course, ni faux record', async () => {
   const S = await import('../js/seances.js'), { SPORTS } = await import('../js/sports.js'), run = SPORTS.find(s => s.id === 'running'), b = n => ({ b: [{ r: 1, st: [{ n, u: 't', v: 1320, z: 1 }] }] });
   assert.equal(S.total(b('Marche'), run, 5).km, 2); assert.ok(S.total(b('Footing'), run, 5).km > 3);
