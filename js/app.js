@@ -31,6 +31,7 @@ import * as FI from './fin.js';
 import { agendaUI } from './agenda.js'; import { agendaSync } from './agenda-sync.js';
 import * as GE from './geant.js';
 import * as store from './store.js';
+import * as PA from './passage.js';
 import { S, save, uid, exo, tpl } from './store.js';
 
 const { nf, clock, dkey, kdate, addDays, monday, fmtSet, fmtTarget, isSec, hasA } = L;
@@ -571,7 +572,7 @@ function vExo(id) {
   const h = L.historyOf(S.logs, id), ms = L.metricsOf(e.type, e.bw).filter(m => L.series(h, m).length), g = goalOf('ex', id), m = ms.includes(metric) ? metric : g && ms.includes(g.m) ? g.m : L.mainMetric(e.type, h, e.bw);
   const oth = ['iso', 'exc'].map(v => [v, L.historyOf(S.logs, id, Infinity, v)]).filter(x => x[1].length);
   if (m) charts.push(() => C.line($('#cx'), L.series(h, m), L.METRICS[m].unit, L.METRICS[m].d, g?.m === m ? goalLine(g) : null));
-  if (G3.GESTES.has(id)) charts.push(() => G3.monter($('main .g3'), id));
+  if (G3.GESTES.has(id)) charts.push(() => { const g = $('main .g3'); PA.apres(() => G3.monter(g, id)); });
   return top(esc(e.name), (e.gone ? '' : favBtn(id)) + (S.custom.includes(e) ? ico('newExo', 'edit', 'Modifier', `data-id="${id}"`) : ''), 'hist') +
     `${enName(e) ? `<p class="en" lang="en">${esc(e.alt ? e.alt.replace(/ \/ /g, ', ') : e.en)}</p>` : ''}<p class="sub">${CATS[e.cat] || ''} · ${esc(e.group)}${e.uni ? ' · par côté' : ''}</p><p class="cue">${esc(e.cue)}</p>${GU.line(e)}${G3.boite(id)}
     <p class="sub">${e.equip.length ? e.equip.map(q => EQUIP[q]).join(', ') : 'Sans matériel'} · <a href="https://www.youtube.com/results?search_query=${encodeURIComponent(e.name + ' exercice technique')}" target="_blank" rel="noopener">Voir en vidéo</a></p>
@@ -985,7 +986,7 @@ const muB = () => MU.bilan(acts(), today(), exo), muN = v => nf(v, v % 1 ? 1 : 0
 const muLink = () => { const b = muB(); return `<section class="pan"><button class="ph2" data-a="go" data-to="muscles"><h2>Muscles travaillés</h2><span>Voir</span></button><p class="sub">${b.neg.length ? `À renforcer : ${low(muList(b.neg))}` : b.vide ? 'Rien sur les 7 derniers jours' : `Surtout : ${low(muList([...b.tous].sort((x, y) => y.n - x.n).slice(0, 3)))}`}</p></section>`; };
 function vMus() {
   const b = muB(), l = b.tous.filter(m => m.n >= .5).sort((x, y) => y.n - x.n), mx = Math.max(MU.BIEN, l[0]?.n || 0), neg = b.neg.map(m => m.id);
-  charts.push(() => C3.monter($('.mu3'), MU.IDS, Object.fromEntries(b.tous.map(m => [m.id, [0, .42, .62, 1][MU.niveau(m.n)]])), neg));
+  charts.push(() => PA.apres(() => C3.monter($('.mu3'), MU.IDS, Object.fromEntries(b.tous.map(m => [m.id, [0, .42, .62, 1][MU.niveau(m.n)]])), neg)));
   return top('Muscles travaillés', '', 'hist') + demoBar() + `<p class="sub">Tes 7 derniers jours.</p>
     <div class="mu3" role="img" aria-label="Personnage de face et de dos. ${b.vide ? 'Aucun muscle sollicité.' : `Les plus sollicités : ${low(muList(l.slice(0, 3)))}.`}${neg.length ? ` Négligés : ${low(muList(b.neg))}.` : ''}"><p>Chargement…</p><canvas></canvas><canvas></canvas></div>
     <p class="mucl"><span>Peu</span><i></i><span>Beaucoup</span>${neg.length ? '<b>Négligé</b>' : ''}</p>
@@ -1355,8 +1356,9 @@ const newTpl = o => { const t = { id: uid(), name: 'Nouvelle séance', cat: 'mus
 const RESTS = [0, 10, 15, 20, 30, 45, 60, 75, 90, 105, 120, 150, 180, 210, 240, 300];
 let onExo = null;
 const A = {
-  go: d => { close(); go(d.to); }, go2: d => location.replace('#' + d.v),
-  back: d => { const [h, to] = d.to.split('~'); if (h === 'hist' && (window.navigation ? navigation.canGoBack : depth > 0)) history.back(); else go(h === 'hist' ? to || (S.live ? 'live' : 'aujourdhui') : d.to); },
+  // Période voisine : elle remplace la précédente, un seul retour suffit. Écran d'où l'on vient : c'est un retour
+  go: d => { close(); const [r] = route(); if (['semaine', 'mois', 'annee', 'etape'].includes(r) && d.to.startsWith(r + '-')) location.replace('#' + d.to); else if (!PA.revient(d.to, true)) go(d.to); }, go2: d => location.replace('#' + d.v),
+  back: d => { const [h, to] = d.to.split('~'); if (h === 'hist' && (window.navigation ? navigation.canGoBack : depth > 0)) history.back(); else PA.revient(h === 'hist' ? to || (S.live ? 'live' : 'aujourdhui') : d.to); },
   close, undo: () => { if (undoSnap) { store.replaceState(L.undo(...undoSnap.map(x => JSON.parse(x)), JSON.parse(store.snapshot()))); undoSnap = null; toastEl.hidden = true; render(); } },
   choose: () => { adM = 'go'; adS = ''; open(addSheet); }, free: () => begin({ name: 'Séance libre', items: [] }),
   start: d => { const t = tpl(d.id); if (!t.items.length) return go('seance-' + t.id); begin({ tpl: t.id, name: t.name, plan: d.plan, items: t.items, ...(t.circ && { circ: t.circ }), ...(finOf(t) && { fin: structuredClone(t.fin) }) }); },
@@ -1784,7 +1786,13 @@ const V = { aujourdhui: vHome, seances: vTpls, sport: vSeq, modif: vSeq, guide: 
 const TAB = { aujourdhui: 0, seances: 2, sport: 2, modif: 2, seance: 2, edit: 2, exos: 2, exo: 2, figures: 2, figure: 2, planning: 1, progres: 3, historique: 3, muscles: 3, programmes: 2, programme: 2, etape: 2, forme: 3, semaine: 3, mois: 3, annee: 3, retro: 3, bilan: 3, fin: 0, defi: 3, ajout: 2 };
 let charts = [], lastR = '', depth = 0;
 const NAV = [['aujourdhui', 'home', 'Accueil'], ['planning', 'cal', 'Planning'], ['seances', 'list', 'Séances'], ['progres', 'chart', 'Progrès']];
+// Même écran : redessiné tout de suite. Autre écran : passage animé, voir passage.js
+let passe = false;
 function render() {
+  if (passe) return; if (lastR === location.hash || !main.firstChild) { dessine(); return PA.suite(); }
+  passe = true; PA.passe(lastR, () => { passe = false; dessine(); });
+}
+function dessine() {
   const [r, id] = route(), f = V[r] || vHome, a = document.activeElement, key = a?.dataset?.a && main.contains(a) ? JSON.stringify({ ...a.dataset }) : a?.id && main.contains(a) ? '#' + a.id : '';
   if (!['edit', 'modif', 'seance', 'sport'].includes(r)) edRet = '';
   C.reset(); charts = []; L.setBody(S.meas.filter(m => m.k === 'poids'));
@@ -1792,7 +1800,7 @@ function render() {
   main.innerHTML = f(id); main.className = 'v-' + (V[r] ? r : 'aujourdhui'); document.body.classList.toggle('inlive', r === 'live' || r === 'guide'); document.body.classList.toggle('inwel', !S.sports && f === vHome);
   nav.innerHTML = `<div>${NAV.map(([h, i, n], k) => `${k === 2 ? `<button class="addb" data-a="add" aria-label="Lancer, noter ou prévoir">${ic('plus')}</button>` : ''}<a href="#${h}" ${TAB[r] === k || (!V[r] && !k) ? 'aria-current="page"' : ''}>${ic(i)}<span>${n}</span>${!k && (S.live || S.run) ? '<i></i>' : ''}</a>`).join('')}</div>`;
   charts.forEach(c => c()); pics(main);
-  if (lastR !== location.hash) { main.querySelectorAll('.chips.scroll').forEach(c => { const b = c.querySelector('[aria-pressed=true]'); if (b && b.offsetLeft - c.offsetLeft + b.offsetWidth > c.clientWidth) c.scrollLeft = b.offsetLeft - c.offsetLeft - 40; }); scrollTo(0, history.state?.y || 0); lastR = location.hash; }
+  if (lastR !== location.hash) { main.querySelectorAll('.chips.scroll').forEach(c => { const b = c.querySelector('[aria-pressed=true]'); if (b && b.offsetLeft - c.offsetLeft + b.offsetWidth > c.clientWidth) c.scrollLeft = b.offsetLeft - c.offsetLeft - 40; }); scrollTo(0, PA.hauteur()); lastR = location.hash; }
   else { main.querySelectorAll('.chips').forEach((c, i) => { c.scrollLeft = chipX[i] || 0; }); if (key) (key[0] === '#' ? document.getElementById(key.slice(1)) : [...main.querySelectorAll('[data-a]')].find(b => JSON.stringify({ ...b.dataset }) === key))?.focus({ preventScroll: true }); }
   tick(); wake();
 }
@@ -1824,7 +1832,7 @@ const dropBlank = () => { if (!blankId || location.hash.endsWith('-' + blankId))
 let newPg = null;
 addEventListener('hashchange', () => { if (!newPg || location.hash.includes(newPg.id)) return; const { id, was } = newPg, p = own(id); newPg = null; if (p && !pgOn(id) && JSON.stringify(p) === was) { S.pgs = S.pgs.filter(x => x !== p); save(); } });
 // Retrouver sa place dans une longue liste après un retour
-addEventListener('scrollend', () => { if (lastR === location.hash && !['live', 'guide'].includes(route()[0])) history.replaceState({ y: scrollY }, ''); });
+addEventListener('scrollend', () => { if (lastR === location.hash && !['live', 'guide'].includes(route()[0])) PA.garde(); });
 addEventListener('hashchange', () => { depth++; openItem = -1; cfg = ''; dropBlank(); if (route()[0] !== 'bilan') edit = false; if (!toastEl.querySelector('button') && Date.now() - toastAt > 500) toastEl.hidden = true; close(); render(); });
 
 // ---------- Chronos, son, écran allumé
