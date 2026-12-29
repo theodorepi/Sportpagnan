@@ -43,13 +43,18 @@ if (raw) try { S = load(JSON.parse(raw)); } catch {
 
 let onFail = () => {};
 export const onSaveFail = f => { onFail = f; };
+let after = () => {};
+export const onSave = f => { after = f; };
 export function save() {
   try { localStorage.setItem(KEY, JSON.stringify(S)); durable = true; } catch { if (durable) onFail(); durable = false; }
+  after();
 }
 export function replaceState(o) { S = load(o); save(); }
 // Identifiants de toutes les photos utilisées
 export const photoIds = () => [...S.logs, ...S.events].flatMap(x => x.ph || []);
 export const snapshot = () => JSON.stringify(S);
+// Ce qui part en sauvegarde Google Drive : ni exemples, ni séance en cours, ni date de la dernière sauvegarde par fichier
+export const pack = () => JSON.stringify({ ...S, live: null, run: null, saved: 0, ...Object.fromEntries(DEMO.map(k => [k, S[k].filter(x => !x.demo)])) });
 
 const base = new Map(EXOS.map(e => [e.id, e]));
 export const exo = id => base.get(id) || S.custom.find(e => e.id === id) || { id, name: 'Exercice supprimé', cat: 'muscu', group: 'Autre', equip: [], type: 'kg', cue: '', gone: true };

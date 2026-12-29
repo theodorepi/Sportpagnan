@@ -17,6 +17,7 @@ import * as C from './charts.js';
 import * as G3 from './gestes3d.js';
 import * as FD from './fond.js';
 import * as CP from './copies.js';
+import { driveUI } from './drive-ui.js';
 import * as MT from './montre.js';
 import * as CO from './compets.js';
 import * as DF from './defis.js';
@@ -88,10 +89,12 @@ let majW = null; // nouvelle version prête
 const majBar = () => majW && !S.live && !S.run ? `<section class="pan maj"><h2>Nouvelle version prête</h2><p class="sub">Tes données ne bougent pas : une copie est faite juste avant.</p>${btn('majGo', 'Mettre à jour', 'main')}</section>` : '';
 // Copies de sécurité et restauration
 let cpL = [], RB = null;
+const IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 const cpDay = t => new Date(t).toLocaleString('fr-FR', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
 const cpSheet = () => head('Copies sur ce téléphone') + `<p class="sub">L’appli en fait une chaque jour où tu l’utilises, et une avant chaque mise à jour. Elles aident après une erreur, mais disparaissent avec le téléphone : garde aussi une sauvegarde ailleurs. Les photos n’y sont pas copiées.</p>${cpL.length ? `<ul class="ags">${cpL.map(c => `<li class="ag"><button data-a="cpBack" data-t="${c.t}"><span><b>${cpDay(c.t)}</b><span>${{ maj: 'Avant une mise à jour', rest: 'Avant une restauration' }[c.why] || 'Copie du jour'}, ${pl(c.n?.a || 0, 'activité')}</span></span>${ic('right')}</button></li>`).join('')}</ul>` : '<p>Aucune copie pour l’instant.</p>'}<p class="sub" id="zn"></p>`;
 const actN = o => o.logs.length + o.events.filter(L.evDone).length, seaN = o => (o.tpls?.length || 0) + (o.seqs?.length || 0);
-const sureBack = (o, from) => { RB = o; return head('Remplacer tes données ?') + `<table class="tbl"><thead><tr><th></th><th>Maintenant</th><th>Après</th></tr></thead><tbody><tr><td>Activités</td><td>${actN(S)}</td><td>${actN({ events: [], ...o })}</td></tr><tr><td>Séances créées</td><td>${seaN(S)}</td><td>${seaN(o)}</td></tr></tbody></table><p class="sub">Tout ce qui est dans l’appli sera remplacé par ${from}. Une copie de l’état actuel est gardée sur ce téléphone.</p><div class="bar">${btn('close', 'Annuler', 'soft')}${btn('backOk', 'Remplacer', 'main')}</div>`; };
+const lastAct = o => [...o.logs.map(l => dkey(l.t)), ...(o.events || []).filter(L.evDone).map(e => e.date)].sort().pop() || '';
+const sureBack = (o, from) => { RB = o; const a = lastAct(S), b = lastAct(o), d = k => k ? fdate(k, { day: 'numeric', month: 'short' }) : 'Aucune'; return head('Remplacer tes données ?') + `${a > b ? '<p><b>Attention, ce téléphone a des activités plus récentes.</b> Elles ne sont pas dans cette sauvegarde.</p>' : ''}<table class="tbl"><thead><tr><th></th><th>Maintenant</th><th>Après</th></tr></thead><tbody><tr><td>Activités</td><td>${actN(S)}</td><td>${actN({ events: [], ...o })}</td></tr><tr><td>Séances créées</td><td>${seaN(S)}</td><td>${seaN(o)}</td></tr><tr><td>Dernière activité</td><td>${d(a)}</td><td>${d(b)}</td></tr></tbody></table><p class="sub">Tout ce qui est dans l’appli sera remplacé par ${from}. Une copie de l’état actuel est gardée sur ce téléphone.</p><div class="bar">${btn('close', 'Annuler', 'soft')}${btn('backOk', 'Remplacer', 'main')}</div>`; };
 
 // ---------- Accueil
 // Sport d'un événement : sans indication, c'est du volley (données d'avant le choix des sports)
@@ -165,11 +168,11 @@ function notes(k) {
   }
   S.goals.forEach(g => { const x = goalNow(g); if (x.cur !== null && x.st !== 'done') out.push({ ic: `<i class="sp goalp" style="--p:${Math.round(x.pct * 100)}%"><b>${Math.round(x.pct * 100)}</b></i>`, t: `${esc(g.kind === 'meas' ? TQ(g.key).name : exo(g.key).name)} : ${nf(x.cur, goalU(g).d)} sur ${goalVal(g, g.v)}`, s: goalTxt2(g, x), a: 'go', d: `data-to="${g.kind === 'meas' ? 'mesure' : 'exo'}-${g.key}"` }); });
   if (wr.cur > 2) out.push({ ic: `<i class="sp rec">${ic('cal')}</i>`, t: `${wr.cur} semaines actives d’affilée`, s: wr.cur >= wr.best ? 'C’est ton record' : `Ton record : ${wr.best} semaines`, a: 'spGo', d: 'data-v="tout"' });
-  const sv = needSave(k); if (sv) out.unshift({ ic: `<i class="sp rec">${ic('dl')}</i>`, t: 'Pense à sauvegarder', s: sv, a: 'export', d: '' });
+  const dn = DU.note(), sv = !dn && needSave(k); if (dn) out.unshift(dn); if (sv) out.unshift({ ic: `<i class="sp rec">${ic('dl')}</i>`, t: 'Pense à sauvegarder', s: sv, a: 'export', d: '' });
   return out.slice(0, 5);
 }
 // Rappel : dix activités jamais sauvegardées, ou un mois et au moins cinq activités depuis la dernière sauvegarde
-const needSave = k => { if (store.hasDemo()) return ''; const l = acts(), n = l.filter(a => a.date > (S.saved ? dkey(S.saved) : '')).length; return !S.saved ? n >= 10 ? `${pl(n, 'activité')} ne ${n > 1 ? 'sont' : 'est'} que sur ce téléphone` : '' : n >= 5 && dkey(S.saved) < addDays(k, -30) ? `${pl(n, 'activité')} depuis la dernière sauvegarde` : ''; };
+const needSave = k => { if (store.hasDemo()) return ''; const at = Math.max(S.saved || 0, DU.last()), l = acts(), n = l.filter(a => a.date > (at ? dkey(at) : '')).length; return !at ? n >= 10 ? `${pl(n, 'activité')} ne ${n > 1 ? 'sont' : 'est'} que sur ce téléphone` : '' : n >= 5 && dkey(at) < addDays(k, -30) ? `${pl(n, 'activité')} depuis la dernière sauvegarde` : ''; };
 // Signal de fatigue : une phrase sur ce qui a été mesuré, une sur ce qui peut aider
 const fatTxt = f => ({ dur: () => ['Tes séances te paraissent plus dures', `Ressenti moyen de ${nf(f.now)} sur 5 cette semaine, contre ${nf(f.was)} d’habitude, sans en faire plus. C’est souvent un signe de fatigue`], charge: () => ['Semaine bien plus chargée que d’habitude', `+${nf(f.pct, 0)} % sur 7 jours. Une séance légère ou un jour de repos aide à encaisser`], suite: () => ['Trois séances épuisantes de suite', 'Un jour facile avant la prochaine grosse séance peut faire du bien'], jours: () => [`${f.n} jours de suite sans repos`, 'Un jour off aide à progresser'] }[f.k]());
 // La semaine, sport par sport : fait, sur ce qui est prévu, sinon sur la moyenne des quatre semaines d'avant
@@ -220,7 +223,7 @@ const spPick = on => Object.entries(FAMS).map(([k, n]) => `<div class="fld">${n}
 const vWelcome = () => { W ||= { on: [], me: '' }; return `<section class="welc"><div class="fri" aria-hidden="true">${['muscu', 'volley', 'running', 'natation', 'foot', 'velo'].map(i => chip(i)).join('')}</div><h1>Quels sports tu pratiques ?</h1><p>La muscu et la préparation physique sont déjà incluses.</p></section>
   <section class="t">${spPick(W.on)}</section>
   <section class="t"><label class="fld">Ton prénom, si tu veux<input id="wme" data-i="wme" value="${esc(W.me)}" autocomplete="given-name"></label><p class="sub">Pas de compte ni de mot de passe : tout reste sur ce téléphone.</p></section>
-  <label class="btn soft" for="imp">J’ai déjà une sauvegarde</label><input type="file" id="imp" class="vh" accept=".json,.txt,application/json,text/plain" data-c="import">
+  ${DU.welcome()}<label class="btn soft" for="imp">J’ai déjà une sauvegarde</label><input type="file" id="imp" class="vh" accept=".json,.txt,application/json,text/plain" data-c="import">
   <div class="bar">${btn('welOk', W.on.length ? `Continuer avec ${pl(W.on.length, 'sport')}` : 'Continuer avec la muscu seule', 'main')}</div>`; };
 const spSheet = () => head('Mes sports') + `<p class="sub">Retirer un sport le cache dans les choix. Ce que tu as déjà noté reste là.</p>${spPick(S.sports || [])}<div class="bar">${btn('gearDone', 'Terminé', 'main')}</div>`;
 let N = null;
@@ -1149,8 +1152,8 @@ const vSet = () => top('Réglages', '', 'profil') +
   <div class="fld">Disques disponibles (kg)<div class="wrap">${[25, 20, 15, 10, 5, 2.5, 2, 1.25, 1, .5].map(p => `<button data-a="plate" data-v="${p}" aria-pressed="${S.set.plates.includes(p)}">${nf(p, 2)}</button>`).join('')}</div></div></section>
   <section><h2>Tes sports</h2><p>${mySp().map(x => esc(x.name)).join(', ') || 'Muscu et préparation physique seulement'}</p><div class="two">${btn('spEdit', 'Choisir mes sports', 'soft')}${btn('sorImp', 'Importer des sorties', 'soft')}</div><label class="fld">Ton prénom<input id="sme" data-i="sme" value="${esc(S.set.me)}" autocomplete="given-name"></label><label class="fld">Ta fréquence cardiaque maximale<input id="fcm" inputmode="numeric" data-i="fcm" value="${S.set.fcm || ''}" placeholder="${H8.topOf(S.events) ? `${H8.topOf(S.events)}, relevée dans tes sorties` : 'Par exemple 190'}" autocomplete="off"></label><p class="sub">Elle sert à calculer tes zones. Laisse vide si tu ne la connais pas.</p></section>
   <section><h2>Matériel</h2><p class="sub">${S.set.equip ? 'Seuls les exercices faisables avec ton matériel sont proposés.' : 'Tous les exercices sont proposés.'}</p>${btn('gear', 'Choisir mon matériel', 'soft')}</section>
-  <section><h2>Tes données</h2><p class="sub">Tout est gardé sur ce téléphone. ${S.saved ? `Dernière sauvegarde le ${fdate(dkey(S.saved), { day: 'numeric', month: 'long' })}.` : 'Pense à faire une sauvegarde de temps en temps.'}${store.photoIds().length ? ` Tes ${pl(store.photoIds().length, 'photo')} sont dans la sauvegarde.`.replace('Tes 1 photo sont', 'Ta photo est') : ''}</p>
-  <div class="two">${btn('export', 'Sauvegarder', 'main')}<label class="btn soft" for="imp">Restaurer</label></div>${btn('copies', 'Copies sur ce téléphone', 'soft')}<input type="file" id="imp" class="vh" accept=".json,.txt,application/json,text/plain" data-c="import">
+  <section><h2>Tes données</h2><p class="sub">Tout est gardé sur ce téléphone. ${S.saved ? `Dernière sauvegarde le ${fdate(dkey(S.saved), { day: 'numeric', month: 'long' })}.` : DU.last() ? '' : 'Pense à faire une sauvegarde de temps en temps.'}${store.photoIds().length ? ` Tes ${pl(store.photoIds().length, 'photo')} sont dans la sauvegarde.`.replace('Tes 1 photo sont', 'Ta photo est') : ''}</p>
+  <div class="two">${btn('export', 'Sauvegarder', 'main')}<label class="btn soft" for="imp">Restaurer</label></div>${btn('copies', 'Copies sur ce téléphone', 'soft')}${DU.box()}<input type="file" id="imp" class="vh" accept=".json,.txt,application/json,text/plain" data-c="import">
   ${store.hasDemo() ? btn('demoOff', 'Effacer les données d’exemple', 'soft') : ''}</section>
   <section><h2>Aide</h2><div class="two"><a class="btn soft" href="aide.html">Mode d’emploi</a>${btn('appSh', 'Partager l’appli', 'soft')}</div><p class="sub"><a href="legal.html">Mentions légales et confidentialité</a></p></section>
   ${installEv ? `<section><h2>Application</h2>${btn('install', 'Installer sur l’écran d’accueil', 'main')}</section>` : ''}`;
@@ -1560,11 +1563,14 @@ const K = {
 async function backDo() {
     const o = RB; RB = null; close(); await copyNow('rest').catch(() => {});
     if (o.photos) { toast('Restauration des photos…'); try { await PH.restore(o.photos); } catch { toast('Les photos ne tiennent pas sur ce téléphone. Libère de la place, puis réessaie.'); return; } delete o.photos; }
-    undoable(`Sauvegarde restaurée : ${pl(o.logs.length, 'séance')}.`, () => store.replaceState({ ...o, live: null, run: null }));
+    undoable(`Sauvegarde restaurée : ${pl(o.logs.length, 'séance')}.`, () => store.replaceState({ ...o, live: null, run: null })); DU.later(500);
 }
+// Sauvegarde Google Drive : tout est dans drive.js et drive-ui.js, dormant tant qu'aucun identifiant n'y est
+const DU = driveUI({ head, btn, ic, esc, pl, open, close, toast, toastIn, when: cpDay, render: () => { if (!sheet.open && !document.activeElement?.matches?.('input,textarea,select')) render(); }, redraw: f => { if (sheet.open && sheetFn === f) drawSheet(); }, pack: store.pack, count: () => actN(S), day: today, photoIds: store.photoIds, photo: PH.get, putPhoto: PH.put,
+  ready: () => !!S.sports && !store.broken && store.durable, calm: () => !S.live && !S.run, idle: () => route()[0] === 'aujourdhui' && !!S.sports && !majW && majOk(), here: () => location.hash.slice(1), restore: (o, from) => { if (!store.isBackup(o)) return toastIn('Cette sauvegarde est illisible.'); delete o.photos; open(() => sureBack(o, from)); } });
 // Sauvegarde : le fichier est préparé d'abord, pour que le menu de partage du téléphone s'ouvre tout de suite
 let SV = null;
-const svSheet = () => { const f = SV?.file, sh = f && navigator.canShare?.({ files: [f] }); return head('Sauvegarder') + `<p>${SV?.err ? 'La sauvegarde n’a pas pu être préparée ici.' : !f ? 'Préparation du fichier…' : `Un fichier avec tes ${pl(actN(S), 'activité')}, tes séances, tes réglages${store.photoIds().length ? ' et tes photos' : ''}.`}</p>${sh ? `<p class="sub">Le plus sûr est de le garder ailleurs que sur ce téléphone : ${/iPhone|iPad/.test(navigator.userAgent) ? 'choisis « Enregistrer dans Fichiers », puis iCloud Drive.' : 'choisis Drive, ou envoie-le-toi par mail.'}</p>` : ''}<p class="sub" id="zn"></p><div class="stack">${sh ? btn('svGo', `${ic('share')}Envoyer ou ranger ailleurs`, 'main') : ''}${btn('svDl', 'Enregistrer dans les téléchargements', sh ? 'soft' : 'main', f ? '' : 'disabled')}</div>`; };
+const svSheet = () => { const f = SV?.file, sh = f && navigator.canShare?.({ files: [f] }); return head('Sauvegarder') + `<p>${SV?.err ? 'La sauvegarde n’a pas pu être préparée ici.' : !f ? 'Préparation du fichier…' : `Un fichier avec tes ${pl(actN(S), 'activité')}, tes séances, tes réglages${store.photoIds().length ? ' et tes photos' : ''}.`}</p>${!sh ? '' : IOS ? '<ol class="how"><li>Touche <b>Enregistrer dans iCloud Drive</b>.</li><li>Dans le menu, choisis <b>Enregistrer dans Fichiers</b>.</li><li>Choisis <b>iCloud Drive</b>, puis <b>Enregistrer</b>.</li></ol><p class="sub">Tu la retrouveras dans l’appli Fichiers, même sur un nouvel iPhone relié au même compte Apple.</p>' : '<p class="sub">Le plus sûr est de le garder ailleurs que sur ce téléphone : choisis Drive, ou envoie-le-toi par mail.</p>'}<p class="sub" id="zn"></p><div class="stack">${sh ? btn('svGo', `${ic('share')}${IOS ? 'Enregistrer dans iCloud Drive' : 'Envoyer ou ranger ailleurs'}`, 'main') : ''}${btn('svDl', 'Enregistrer dans les téléchargements', sh ? 'soft' : 'main', f ? '' : 'disabled')}</div>`; };
 const svOk = () => { S.saved = Date.now(); save(); close(); render(); toast('Sauvegarde créée.'); };
 async function exportData() {
   const me = SV = {}; open(svSheet);
@@ -1680,6 +1686,7 @@ document.addEventListener('visibilitychange', () => { wake(); if (!document.hidd
 
 store.onSaveFail(() => toast('Attention : ce navigateur ne garde pas les données. Fais une sauvegarde dans les réglages.'));
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEv = e; if (route()[0] === 'reglages') render(); });
+Object.assign(A, DU.acts); store.onSave(() => DU.later());
 render(); save(); shared();
 if (!store.broken && store.durable) setTimeout(() => PH.sweep(new Set(store.photoIds())).catch(() => {}), 4000);
 if (store.broken) toast('Tes données étaient illisibles. Une copie a été gardée ; restaure une sauvegarde dans les réglages.');
@@ -1699,4 +1706,5 @@ if ('serviceWorker' in navigator && window.top === window) {
   document.addEventListener('visibilitychange', () => { if (document.hidden) return; if (majW && majOk()) majApply(); else majLook(); }); setInterval(majLook, 36e5);
   try { if (sessionStorage.getItem('sportpagnan.maj')) { sessionStorage.removeItem('sportpagnan.maj'); toast('Appli à jour. Tes données sont intactes.'); } } catch {}
 }
+DU.boot();
 setTimeout(G3.precharger, 8000);
