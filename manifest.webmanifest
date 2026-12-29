@@ -2,7 +2,7 @@
  "id": "./",
  "name": "Sportpagnan",
  "short_name": "Sportpagnan",
- "description": "Séances, planning, bilans et progression pour la muscu, la calisthénie et tes autres sports.",
+ "description": "Séances, calendrier, bilans et progression pour la muscu, la calisthénie et tes autres sports.",
  "lang": "fr",
  "start_url": "./",
  "scope": "./",
@@ -39,7 +39,7 @@
    "url": "./#seances"
   },
   {
-   "name": "Planning",
+   "name": "Activité",
    "url": "./#planning"
   }
  ],

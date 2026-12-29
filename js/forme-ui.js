@@ -12,12 +12,12 @@ const ST = {
 const GO = { fort: ['Tu peux forcer', 'Bon jour pour une séance dure.'], normal: ['Séance normale', 'Entraîne-toi comme prévu, et ajuste si tu te sens moins bien à l’échauffement.'], doux: ['Vas-y doucement', 'Choisis une séance facile, ou repose-toi.'] };
 export function formeUI(x) {
   const { S, save, render, top, btn, seg, acts, today, fcMax, fdate, fatTxt, fatigue, charts } = x;
-  let edit = false;
+  let edit = false, chg = false;
   const mat = () => S().mat, row = k => mat().find(m => m.d === k);
   const state = k => { const as = acts(); return { as, sh: F.shape(as, k), ft: fatigue(as, k) }; };
   function day(k, sh, ft) {
     const r = F.ready(mat(), k, sh?.st, ft), m = row(k) || {};
-    if (r && !edit) return `<section class="pan"><h2>Aujourd’hui</h2><div class="lead"><b>${GO[r.k][0]}</b></div><p>${GO[r.k][1]}${r.k !== 'fort' && r.tired ? ' Tes derniers jours sont chargés.' : ''}</p>${r.long ? '<p>Tu te sens à plat depuis trois jours. Si ça continue, parles-en à un professionnel de santé.</p>' : ''}<button class="lk" data-a="fmEd">Modifier mes réponses</button></section>`;
+    if (r && !edit) return `<section class="pan"><h2>Aujourd’hui</h2><div class="lead"><b>${GO[r.k][0]}</b></div><p>${GO[r.k][1]}${r.k !== 'fort' && r.tired ? ' Tes derniers jours sont chargés.' : ''}</p>${r.long ? '<p>Tu te sens à plat depuis trois jours. Si ça continue, parles-en à un professionnel de santé.</p>' : ''}<button class="lk" data-a="fmEd">${m.g && F.ASK.some(([f]) => !m[f]) ? 'Préciser : sommeil, courbatures, énergie' : 'Modifier mes réponses'}</button></section>`;
     return `<section class="pan"><h2>Comment tu te sens ?</h2>${F.ASK.map(([f, n, o]) => `<div class="fld">${n}${seg('fmQ', String(m[f] || ''), o.map((t, i) => [String(i + 1), t]), `data-k="${f}"`)}</div>`).join('')}${edit && r ? btn('fmEd', 'Terminé', 'soft') : ''}</section>`;
   }
   function curve(sh, ft, as, k) {
@@ -48,12 +48,19 @@ export function formeUI(x) {
     <p class="sub">Sources</p><ul>${F.SOURCES.map(([n, u]) => `<li><a href="${u}" target="_blank" rel="noopener">${n}</a></li>`).join('')}</ul></details>`;
   return {
     view() { const k = today(), { as, sh, ft } = state(k); return top('Ma forme', '', 'progres') + x.demoBar() + day(k, sh, ft) + curve(sh, ft, as, k) + mix(as, k) + race(as, k) + `<section class="pan">${how()}<p class="sub">Ce sont des repères, pas des mesures médicales. En cas de douleur ou de fatigue qui dure, parle à un professionnel de santé.</p></section>`; },
-    // Ligne de l'écran Progrès, avec l'état du moment quand il est calculable
-    link(ic) { const { sh } = state(today()); return `<ul class="fml"><li class="ag"><button data-a="go" data-to="forme"><i class="sp rec">${ic('bat')}</i><span><b>Ma forme</b><span>${sh ? ST[sh.st][0] : 'Fatigue, intensité et temps en course'}</span></span>${ic('right')}</button></li></ul>`; },
-    // Rappel sur l'accueil le matin, seulement pour qui a déjà répondu ces 7 derniers jours
-    note() { const k = today(); return new Date().getHours() < 12 && !F.ready(mat(), k) && mat().some(m => m.d < k && m.d >= addDays(k, -7)); },
+    // Case « Forme » de Progrès : l'état du moment, quand il est calculable
+    door() { const { sh } = state(today()); return sh ? [ST[sh.st][0], sh.up === null ? 'fatigue et intensité' : Math.abs(sh.up) < .05 ? 'stable en 4 semaines' : `${sh.up > 0 ? '+' : '−'}${nf(Math.abs(sh.up) * 100, 0)} % en 4 semaines`] : ['Bientôt', 'après 4 semaines notées']; },
+    // Accueil : une réponse en un appui, puis le conseil du jour. gene : le lien vers les gênes
+    home(gene) {
+      const k = today(), { sh, ft } = state(k), r = F.ready(mat(), k, sh?.st, ft);
+      if (r && !chg) return `<section class="fee"><p><b>${GO[r.k][0]}.</b> ${r.k !== 'fort' && r.tired ? 'Tes derniers jours sont chargés.' : GO[r.k][1]}${r.long ? ' Tu te sens à plat depuis trois jours. Si ça continue, parles-en à un professionnel de santé.' : ''}</p><div class="lks"><button class="lk" data-a="fmCh">Changer</button>${gene}</div></section>`;
+      const g = mat().find(m => m.d === k)?.g;
+      return `<section class="fee"><div class="fet"><h2>Comment tu te sens ?</h2>${gene}</div><div class="fe3">${['Fatigué', 'Normal', 'En forme'].map((t, i) => `<button data-a="fmG" data-v="${i + 1}" aria-pressed="${g === i + 1}">${t}</button>`).join('')}</div></section>`;
+    },
     acts: {
       fmQ: d => { F.answer(mat(), today(), d.k, +d.v); save(); render(); },
+      fmG: d => { const l = mat(), i = l.findIndex(m => m.d === today()); if (i >= 0) l.splice(i, 1); F.answer(l, today(), 'g', +d.v); chg = false; save(); render(); },
+      fmCh: () => { chg = !chg; render(); },
       fmEd: () => { edit = !edit; render(); },
     },
   };

@@ -14,6 +14,13 @@ PWA de suivi sportif : muscu, calisthénie, préparation physique, et les sports
 
 Lancer : `npx http-server`. Tester : `npm test`. Après chaque modification : `npm run build`, qui régénère `sw.js`. Mise en ligne : servir ce dossier tel quel en HTTPS.
 
+## Trois onglets
+
+- **Aujourd'hui** (`vHome`) ne montre que la journée : ressenti en un appui, séance du jour, le reste du jour, la suite. Un seul message à la fois, choisi par `homeBar` du plus au moins urgent. Ne pas y remettre de bilan, d'objectif ou de statistique.
+- **Activité** réunit le calendrier (`#planning`), les séances (`#seances`) et les programmes (`#programmes`). Exercices et figures se trouvent par la recherche ou en bas de Séances.
+- **Progrès** : le temps, la semaine, puis quatre cases (`doors`) vers `#forme`, `#muscles`, `#records` et `#corps`, et `#objectifs` pour les objectifs et les défis.
+- Les adresses d'avant (`#planning`, `#seances`, `#profil`…) restent valables : des raccourcis et des liens envoyés les utilisent.
+
 ## Noms anglais et circuits
 
 - `js/en.js` donne le nom anglais de chaque exercice (`identifiant|nom affiché / autres appellations`). Tout nouvel exercice de `js/exos.js` doit y avoir sa ligne, un test le vérifie.
@@ -36,7 +43,7 @@ Lancer : `npx http-server`. Tester : `npm test`. Après chaque modification : `n
 
 `js/ateliers.js` contient les étapes proposées pour chaque sport (stations, coups, éducatifs) et les valeurs suggérées. `js/seances.js` contient les types de séances par sport (`TYPES`), l'éditeur d'étapes s'appuie sur `S.seqs`, et la séance guidée en cours est dans `S.run`.
 
-`vTpl` (muscu) et `vSeq` (autres sports) sont à la fois la fiche et l’éditeur d’une séance : tout s’enregistre au fur et à mesure et « Commencer » reste en bas. Ne pas remettre d’écran de modification à part. `edit-…` et `modif-…` restent acceptées pour les anciennes adresses. Le bouton + (`addSheet`) a trois onglets : Lancer, Noter, Prévoir.
+`vTpl` (muscu) et `vSeq` (autres sports) sont à la fois la fiche et l’éditeur d’une séance : tout s’enregistre au fur et à mesure et « Commencer » reste en bas. Ne pas remettre d’écran de modification à part. `edit-…` et `modif-…` restent acceptées pour les anciennes adresses. Le bouton + (`addSheet`) est une seule feuille : commencer une séance, ou noter ce qui est fait. Prévoir se fait dans le calendrier.
 
 `js/geant.js` est le mode géant (`#live-geant`, `#guide-geant`) : `vue` dit quoi montrer selon l’état de la séance, et le bouton appelle les actions de l’écran normal. Tout nouvel état d’une séance doit y avoir son affichage ; `null` rend la main à l’écran normal. Valider demande un appui tenu, et le bouton ignore les appuis pendant une seconde quand il change de rôle.
 
@@ -47,7 +54,7 @@ Lancer : `npx http-server`. Tester : `npm test`. Après chaque modification : `n
 - `ef` sur un exercice de séance ou de journal décrit le type d'effort et le tempo (voir `EFFORTS` dans `js/logic.js`). `varOf` met l'isométrique et l'excentrique à part de l'historique habituel.
 - `js/fin.js` dessine l'écran de fin (`#fin-l-…` pour la muscu et les circuits, `#fin-e-…` pour les séances guidées). La séance est déjà enregistrée quand il s'affiche : ne rien y rendre obligatoire. L'animation ne joue qu'une fois et respecte `prefers-reduced-motion`.
 - `js/bilans.js` calcule les bilans, les objectifs réguliers (`S.obj`), les records par sport, les semaines d'affilée et le signal de fatigue.
-- `js/forme.js` calcule la forme et la fatigue (`shape`), la répartition facile et intense (`balance`), les temps estimés en course (`races`) et le conseil du jour (`ready`), avec leurs sources dans `SOURCES`. Aucun accès à l'écran : à réutiliser tel quel. Tout renvoie `null` quand les données manquent. `js/forme-ui.js` dessine la page `#forme`. Les réponses du jour sont dans `S.mat`.
+- `js/forme.js` calcule la forme et la fatigue (`shape`), la répartition facile et intense (`balance`), les temps estimés en course (`races`) et le conseil du jour (`ready`), avec leurs sources dans `SOURCES`. Aucun accès à l'écran : à réutiliser tel quel. Tout renvoie `null` quand les données manquent. `js/forme-ui.js` dessine la page `#forme`. Les réponses du jour sont dans `S.mat` : `g` est la réponse en un mot de l'accueil, les trois questions détaillées passent devant.
 - `js/retro.js` choisit les images de la rétrospective d'une année et leurs chiffres, `js/retro-images.js` les dessine, `js/retro-ui.js` les affiche (`#retro-2026`). Une image n'existe que si les données le justifient. Jamais de santé, de noms d'activités ni de lieux ; parcours et photos seulement sur demande (`S.set.rtr`, `S.set.rph`). La carte est sur l'accueil du 20 décembre au 31 janvier, et toute l'année dans le bilan annuel.
 - `js/fond.js` émet, écran verrouillé, un signal inaudible (25 Hz, -67 dB, juste au-dessus du seuil de silence de Chrome) pour rester actif pendant un chrono ; silence complet écran allumé en mode `mix` (`S.set.bg` : `mix`, `solo`, `off`), et `js/tic.js` donne le rythme depuis un worker. Non garanti : dépend du téléphone.
 - `js/copies.js` garde des copies de l'état dans IndexedDB (`sportpagnan-copies`). `sw.js` n'accepte une version que si l'empreinte de chaque fichier est bonne, puis attend le message `maj`, envoyé par `majApply` hors séance et après une copie.

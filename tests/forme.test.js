@@ -47,3 +47,10 @@ test('conseil du jour', () => {
 test('sauvegarde : les anciennes restent valides, les réponses abîmées sont refusées', () => {
   const o = structuredClone(S); assert.ok(isBackup({ ...o, mat: undefined })); assert.ok(isBackup({ ...o, mat: [{ d: T, s: 3 }] })); assert.ok(!isBackup({ ...o, mat: [{ d: T, s: 9 }] })); assert.ok(!isBackup({ ...o, mat: 'x' }));
 });
+
+test('réponse en un mot : elle suffit, et une réponse détaillée passe devant', () => {
+  const k = (m, ...a) => F.ready([{ d: T, ...m }], T, ...a)?.k;
+  assert.deepEqual([1, 2, 3].map(g => k({ g })), ['doux', 'normal', 'fort']); assert.equal(k({ g: 3 }, 'charge'), 'normal'); assert.equal(k({ g: 2 }, 'charge'), 'doux');
+  assert.equal(k({ g: 3, s: 1, c: 1 }), 'doux'); assert.ok(F.okMat({ d: T, g: 2 })); assert.ok(!F.okMat({ d: T, g: 4 }));
+  assert.equal(F.ready([0, 1, 2].map(i => ({ d: addDays(T, -i), g: 1 })), T).long, true);
+});

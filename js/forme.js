@@ -66,14 +66,14 @@ export function races(as, today) {
   return { list, hard: list.filter(r => r.from).every(r => r.from.e.kind === 'match' || r.from.e.feel >= 4) };
 }
 
-// ---------- Questions du jour : { d, s sommeil, c courbatures, f énergie }, de 1 (mal) à 3 (bien)
+// ---------- Questions du jour : { d, g en un mot, s sommeil, c courbatures, f énergie }, de 1 (mal) à 3 (bien). g répond pour les questions sans réponse
 export const ASK = [['s', 'Sommeil', ['Mauvais', 'Moyen', 'Bon']], ['c', 'Courbatures', ['Fortes', 'Légères', 'Aucune']], ['f', 'Énergie', ['À plat', 'Correcte', 'Au top']]];
-export const okMat = m => !!m && /^\d{4}-\d\d-\d\d$/.test(m.d) && ASK.every(([k]) => m[k] === undefined || [1, 2, 3].includes(m[k]));
+export const okMat = m => !!m && /^\d{4}-\d\d-\d\d$/.test(m.d) && ['g', 's', 'c', 'f'].every(k => m[k] === undefined || [1, 2, 3].includes(m[k]));
 export const answer = (mat, d, k, v) => { const o = mat.find(m => m.d === d) || (mat.push({ d }), mat.at(-1)); o[k] = v; return o; };
 // st : état donné par shape, alert : signal de bilans.fatigue. Renvoie 'fort', 'normal', 'doux', ou null si une réponse manque
 export function ready(mat, d, st, alert) {
-  const m = mat.find(o => o.d === d); if (!m || ASK.some(([k]) => !m[k])) return null;
-  const v = ASK.map(([k]) => m[k]), s = tot(v), low = v.filter(n => n === 1).length, tired = st === 'charge' || !!alert;
-  const long = [0, 1, 2].every(i => mat.find(o => o.d === addDays(d, -i))?.f === 1); // à plat trois jours de suite
+  const m = mat.find(o => o.d === d); if (!m || ASK.some(([k]) => !m[k] && !m.g)) return null;
+  const v = ASK.map(([k]) => m[k] || m.g), s = tot(v), low = v.filter(n => n === 1).length, tired = st === 'charge' || !!alert;
+  const long = [0, 1, 2].every(i => { const o = mat.find(o => o.d === addDays(d, -i)); return (o?.f || o?.g) === 1; }); // à plat trois jours de suite
   return { k: low > 1 || s < 5 || (tired && s < 7) ? 'doux' : s > 7 && !low && !tired ? 'fort' : 'normal', tired, long, low: ASK.filter(([k]) => m[k] === 1).map(([, n]) => n) };
 }

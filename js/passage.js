@@ -60,7 +60,7 @@ const nomme = (el, n) => { if (el) el.style.viewTransitionName = n; };
 // Un écran redessiné pendant que sa carte se referme : la carte est neuve, on lui rend son nom
 export const suite = () => { if (carteDe) nomme(lien(carteDe), 'carte'); };
 
-const ONGLETS = ['aujourdhui', 'planning', 'seances', 'progres'];
+const ONGLETS = ['aujourdhui', 'planning', 'seances', 'programmes', 'progres'];
 export function passe(avant, dessine) {
   const s = sens(), de = nom(avant), vers = nom(location.hash), direct = ua || calme.matches || !D.startViewTransition || D.hidden || lents > 2, m = D.querySelector('main'); ua = false;
   const parti = clic && Date.now() - clic.t < 900 ? clic.el : null; clic = null;

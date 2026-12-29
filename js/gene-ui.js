@@ -54,9 +54,11 @@ export function geneUI(x) {
   };
   return {
     acts, ask,
-    // Profil : la liste des gênes, ou un simple lien
+    // Profil et réglages : la liste des gênes, ou un simple lien
     box: () => all().length ? `<section class="pan"><h2>Gênes</h2><ul>${all().map(g => `<li class="ag"><button data-a="gnEd" data-id="${g.id}"><span><b>${nm(g)}</b><span>${g.n === 2 ? 'Nette' : 'Légère'}, depuis le ${x.date(g.d)}</span></span>${ic('right')}</button></li>`).join('')}</ul>${btn('gnNew', 'En ajouter une', 'soft')}</section>` : btn('gnNew', 'Signaler une gêne ou une douleur', 'soft'),
-    // Accueil : des nouvelles une fois par semaine
+    // Accueil : signaler une gêne, ou retrouver celle qui est notée
+    link: () => { const l = all(); return l.length === 1 ? `<button class="lk" data-a="gnEd" data-id="${l[0].id}">Gêne : ${nm(l[0]).toLowerCase()}</button>` : l.length ? `<button class="lk" data-a="go" data-to="profil">${l.length} gênes</button>` : '<button class="lk" data-a="gnNew">Une gêne ?</button>'; },
+    // Des nouvelles une fois par semaine
     note: k => { const g = GN.due(all(), k); return g && { ic: `<i class="sp fat">${ic('body')}</i>`, t: `${cap(GN.ZONES[g.z][1])} te gêne encore ?`, s: GN.long(g, k) ? 'Ça dure : pense à voir un médecin ou un kiné' : 'Réponds pour garder tes séances adaptées', a: 'gnEd', d: `data-id="${g.id}"` }; },
     mark: e => { const h = hits(e); return h.length ? ` · <i class="gn"><span class="vh">sollicite </span>${h.map(g => nm(g).toLowerCase()).join(' et ')}</i>` : ''; },
     // Fiche d'un exercice
