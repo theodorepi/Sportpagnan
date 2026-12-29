@@ -42,3 +42,9 @@ Lancer : `npx http-server`. Tester : `npm test`. Après chaque modification : `n
 - `ef` sur un exercice de séance ou de journal décrit le type d'effort et le tempo (voir `EFFORTS` dans `js/logic.js`). `varOf` met l'isométrique et l'excentrique à part de l'historique habituel.
 - `js/bilans.js` calcule les bilans, les objectifs réguliers (`S.obj`), les records par sport, les semaines d'affilée et le signal de fatigue.
 - `aide.html` et `legal.html` sont des pages fixes, avec `doc.css` et les captures de `img/`. Les relire à chaque changement d'écran.
+
+## Démonstrations 3D
+
+- `js/gestes3d.js` affiche la démonstration d'un exercice (page de l'exercice, et bouton « Voir le geste en 3D » pendant une séance). `GESTES` liste les exercices animés. Le moteur (`demo3d/`, environ 1,3 Mo) n'est chargé qu'à la demande et a son propre cache hors ligne.
+- Les sources sont dans `tools/gestes3d/` : `moteur.js` (corps, articulations, couleurs dans `AMBIANCES`), `scene.js` (lumière et matériel), `exos.js` et `gestes.js` (les gestes). Un geste est un chemin entre deux positions, décrit par `cycle`. Après une modification : `tools/gestes3d/assemble.sh`, puis `npm run build`.
+- `demo3d/corps.js` vient du corps MakeHuman (CC0), préparé par `build.py` puis `export.py`.

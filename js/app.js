@@ -14,6 +14,7 @@ import * as PRG from './programmes.js';
 import * as PL from './plans.js';
 import { SPRITE, hasSol, teintes, barre } from './sols.js';
 import * as C from './charts.js';
+import * as G3 from './gestes3d.js';
 import * as store from './store.js';
 import { S, save, uid, exo, tpl } from './store.js';
 
@@ -463,8 +464,9 @@ function vExo(id) {
   const h = L.historyOf(S.logs, id), ms = L.metricsOf(e.type, e.bw).filter(m => L.series(h, m).length), g = goalOf('ex', id), m = ms.includes(metric) ? metric : g && ms.includes(g.m) ? g.m : L.mainMetric(e.type, h, e.bw);
   const oth = ['iso', 'exc'].map(v => [v, L.historyOf(S.logs, id, Infinity, v)]).filter(x => x[1].length);
   if (m) charts.push(() => C.line($('#cx'), L.series(h, m), L.METRICS[m].unit, L.METRICS[m].d, g?.m === m ? goalLine(g) : null));
+  if (G3.GESTES.has(id)) charts.push(() => G3.monter($('main .g3'), id));
   return top(esc(e.name), (e.gone ? '' : favBtn(id)) + (S.custom.includes(e) ? ico('newExo', 'edit', 'Modifier', `data-id="${id}"`) : ''), 'hist') +
-    `${enName(e) ? `<p class="en" lang="en">${esc(e.alt ? e.alt.replace(/ \/ /g, ', ') : e.en)}</p>` : ''}<p class="sub">${CATS[e.cat] || ''} · ${esc(e.group)}${e.uni ? ' · par côté' : ''}</p><p class="cue">${esc(e.cue)}</p>
+    `${enName(e) ? `<p class="en" lang="en">${esc(e.alt ? e.alt.replace(/ \/ /g, ', ') : e.en)}</p>` : ''}<p class="sub">${CATS[e.cat] || ''} · ${esc(e.group)}${e.uni ? ' · par côté' : ''}</p><p class="cue">${esc(e.cue)}</p>${G3.boite(id)}
     <p class="sub">${e.equip.length ? e.equip.map(q => EQUIP[q]).join(', ') : 'Sans matériel'} · <a href="https://www.youtube.com/results?search_query=${encodeURIComponent(e.name + ' exercice technique')}" target="_blank" rel="noopener">Voir en vidéo</a></p>
     <label class="fld">Ma note<input id="xnote" data-i="xnote" data-id="${id}" value="${esc(xs(id).note)}" placeholder="Siège cran 4, prise large" autocomplete="off"></label>
     ${e.bw && !L.bodyAt(Date.now()) ? '<button class="adv" data-a="go" data-to="mesure-poids">Note ton poids pour qu’il compte dans cet exercice</button>' : ''}
@@ -739,7 +741,7 @@ function vLive() {
     ${(g => g.length > 1 ? `<p class="sst">${ic('link')}Superset, exercice ${g.indexOf(it) + 1} sur ${g.length}<button data-a="ssOff" data-n="${v.cur}" class="lk">Séparer</button></p>` : '')(L.groups(v.items).find(g => g.includes(it)))}<p class="nex">Exercice ${v.cur + 1} sur ${v.items.length}</p><div class="ttl"><h2 class="${e.name.length > 26 ? 'lg' : ''}">${esc(e.name)}</h2>${ico('liveMenu', 'dots', 'Actions sur l’exercice')}</div>
     ${e.bar && c >= 0 ? `<div class="brr" id="plates">${platesTxt(it.ex, it.sets[c].a)}</div>` : ''}
     <div class="goal"><p>Objectif ${fmtTarget(t, it)}${e.uni ? ' par côté' : ''}${it.ss && nx ? `, puis ${esc(exo(nx.ex).name)}` : ''}</p><button class="lk" data-a="cue" aria-expanded="${cueOn}">Consigne ${ic(cueOn ? 'up' : 'down')}</button></div>
-    ${it.ef ? `<button class="efl" data-a="effLive">${ic('body')}<span>${cap(L.effTxt(it.ef))}</span>${ic('right')}</button>` : ''}${cueOn ? `<p class="cue">${enName(e) ? `<span lang="en">${enName(e)}</span>` : ''}${esc(e.cue) || 'Pas de consigne pour cet exercice.'}</p>` : ''}
+    ${it.ef ? `<button class="efl" data-a="effLive">${ic('body')}<span>${cap(L.effTxt(it.ef))}</span>${ic('right')}</button>` : ''}${cueOn ? `<p class="cue">${enName(e) ? `<span lang="en">${enName(e)}</span>` : ''}${esc(e.cue) || 'Pas de consigne pour cet exercice.'}</p>${G3.GESTES.has(it.ex) ? `<button class="adv" data-a="geste" data-id="${it.ex}"><span>Voir le geste en 3D</span>${ic('right')}</button>` : ''}` : ''}
     ${xs(it.ex).note ? `<button class="mynote" data-a="exNote">${ic('edit')}<span>${esc(xs(it.ex).note)}</span></button>` : ''}
     ${adv ? `<button class="adv" data-a="adv" data-v="${sg.a}" data-w="${sg.why}"><span>${WHY[sg.why]} ${nf(sg.a, 2)} kg</span>${ic('right')}</button>` : ''}
     ${warmFor(it).length ? `<button class="adv" data-a="addWarm"><span>Ajouter l'échauffement : ${warmFor(it).map(s => `${nf(s.a, 2)} × ${s.b}`).join(', ')}</span>${ic('plus')}</button>` : ''}
@@ -1122,7 +1124,7 @@ const A = {
     save(); render();
   },
   fav: d => { const on = !xs(d.id).fav; setX(d.id, { fav: on }); save(); main.querySelectorAll('.fav').forEach(b => { if (b.dataset.id === d.id) b.setAttribute('aria-pressed', on); }); toast(on ? 'Ajouté aux favoris.' : 'Retiré des favoris.'); },
-  week: d => location.replace('#semaine-' + d.k), rtab: d => { rtab = d.v; rAll = false; render(); }, rAll: () => { rAll = true; render(); }, ptab: d => { ptab = d.v; render(); scrollTo(0, 0); }, exAll: () => { exAll = true; render(); }, hf: d => { hf = d.v; render(); }, cue: () => { cueOn = !cueOn; render(); },
+  week: d => location.replace('#semaine-' + d.k), rtab: d => { rtab = d.v; rAll = false; render(); }, rAll: () => { rAll = true; render(); }, ptab: d => { ptab = d.v; render(); scrollTo(0, 0); }, exAll: () => { exAll = true; render(); }, hf: d => { hf = d.v; render(); }, cue: () => { cueOn = !cueOn; render(); }, geste: d => { open(() => head(esc(exo(d.id).name)) + G3.boite(d.id)); G3.monter(sheet.querySelector('.g3'), d.id); },
   goal: d => { const g = goalOf(d.kind, d.key), ms = d.kind === 'ex' && goalMs(d.key); O = g ? { ...g } : { kind: d.kind, key: d.key, ...(ms && { m: ms.includes(metric) ? metric : ms.includes(L.mainMetric(exo(d.key).type, L.historyOf(S.logs, d.key), exo(d.key).bw)) ? L.mainMetric(exo(d.key).type, L.historyOf(S.logs, d.key), exo(d.key).bw) : ms[0] }), v: '', by: addDays(today(), 90) }; open(goalSheet); },
   goalM: d => { O.m = d.v; drawSheet(); }, goalPick: () => open(goalPick),
   goalEx: () => picker({ title: 'Choisir un exercice', cb: ([id]) => setTimeout(() => { go('exo-' + id); setTimeout(() => A.goal({ kind: 'ex', key: id }), 60); }) }),
@@ -1522,3 +1524,4 @@ navigator.storage?.persist?.().catch(() => {});
 if ('serviceWorker' in navigator && window.top === window) navigator.serviceWorker.register('sw.js').then(r => r.addEventListener('updatefound', () => {
   const w = r.installing, had = navigator.serviceWorker.controller; w.addEventListener('statechange', () => { if (w.state === 'activated' && had) toast('Nouvelle version prête.', '<button data-a="reload">Recharger</button>'); });
 })).catch(() => {});
+setTimeout(G3.precharger, 8000);
