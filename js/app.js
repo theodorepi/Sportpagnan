@@ -1050,7 +1050,7 @@ let muAll = false;
 const muB = () => MU.bilan(acts(), today(), exo), muN = v => nf(v, v % 1 ? 1 : 0), muS = n => `${muN(n)} ${n < 2 ? 'série' : 'séries'}`, muList = l => l.map((m, i) => i ? low(m.nom) : m.nom).join(l.length === 2 ? ' et ' : ', ');
 // Les quatre portes de Progrès : un chiffre ou un mot chacune, le détail derrière
 const obN = () => { const o = S.obj.length + S.goals.length, d = S.defis.filter(x => !dOver(x)).length; return [o && pl(o, 'objectif'), d && `${pl(d, 'défi')} en cours`].filter(Boolean).join(', ') || 'Un rythme, une charge à atteindre, un ami à battre'; };
-const lastRec = () => { for (const a of acts().slice(0, 25)) { if (a.l) { const r = L.recordsIn(S.logs, a.l, exo)[0]; if (r) { const e = exo(r.ex), p = exPeaks(e.cat).find(x => x.d === `data-to="exo-${e.id}"`); return [p ? p.v : vm(r.m, r.to), `${esc(e.name)}, ${dshort(a.date)}`]; } } else { const s = spOf(a.sp), b = BI.beaten(spEvs(a.sp), a.e, s)[0]; if (b) return [recV(b, s), `${esc(s.name)}, ${dshort(a.date)}`]; } } return ['Aucun', 'Ils se remplissent tout seuls']; };
+const lastRec = () => { for (const a of acts().slice(0, 25)) { if (a.l) { const r = L.recordsIn(S.logs, a.l, exo)[0]; if (r) { const e = exo(r.ex), p = exPeaks(e.cat).find(x => x.d === `data-to="exo-${e.id}"` && x.t === a.l.t); return [p ? p.v : vm(r.m, r.to), `${esc(e.name)}, ${!p && r.m === 'e1' ? '1RM estimé, ' : ''}${dshort(a.date)}`]; } } else { const s = spOf(a.sp), b = BI.beaten(spEvs(a.sp), a.e, s)[0]; if (b) return [recV(b, s), `${esc(s.name)}, ${dshort(a.date)}`]; } } return ['Aucun', 'Ils se remplissent tout seuls']; };
 function doors() {
   const b = muB(), top3 = [...b.tous].sort((x, y) => y.n - x.n)[0], p = measPts(TQ('poids')), w = p.at(-1), m = p.length > 1 && since(p, 28), f = FU.door();
   const mu = b.neg.length ? [b.neg[0].nom, b.neg.length > 1 ? `et ${b.neg.length - 1} de plus à renforcer` : 'à renforcer'] : b.vide ? ['Repos', 'rien sur 7 jours'] : [top3.nom, 'le plus travaillé'];
@@ -1252,7 +1252,7 @@ const dshort = d => fdate(d, { day: 'numeric', month: 'short', ...(d.slice(0, 4)
 const exPeaks = cat => topEx(S.logs).filter(x => x.e.cat === cat).map(x => ({ ...x, p: L.peak(x.e.type, x.h) })).filter(x => x.p).sort((x, y) => (BIG3.indexOf(x.e.id) + 1 || 99) - (BIG3.indexOf(y.e.id) + 1 || 99)).map(({ e, p }) => {
   const t = e.type, sec = v => v >= 60 ? clock(v) : unit(nf(v, 0), 's'), v = t === 'kg' ? unit(nf(p.a, 2), 'kg') : t === 'cm' ? unit(nf(p.a, 0), 'cm') : t === 'cht' ? unit(nf(p.a, 2), 's') : t === 'sec' || t === 'secl' ? sec(p.b) : unit(nf(p.b, 0), p.b > 1 ? 'reps' : 'rep');
   const x = t === 'kg' ? pl(p.b, 'rep') : p.lest ? `avec lest : ${nf(p.lest.a, 2)} kg × ${nf(p.lest.b, 0)}${t === 'secl' ? ' s' : ''}` : '';
-  return { n: esc(e.name), v, s: [x, dshort(dkey(p.t))].filter(Boolean).join(' · ') + (t === 'kg' && p.b > 1 && p.e1 ? `<br>1RM estimé ${nf(p.e1, 0)} kg` : ''), a: 'go', d: `data-to="exo-${e.id}"` };
+  return { n: esc(e.name), v, s: [x, dshort(dkey(p.t))].filter(Boolean).join(' · ') + (t === 'kg' && p.b > 1 && p.e1 ? `<br>1RM estimé ${nf(p.e1, 0)} kg` : ''), a: 'go', d: `data-to="exo-${e.id}"`, t: p.t };
 });
 const testPeaks = f => myTests().filter(f).map(q => { const p = measPts(q), b = p.length && p.reduce((a, x) => (q.low ? x.v < a.v : x.v > a.v) ? x : a); return { n: q.name, v: b ? unit(nf(b.v, q.d), q.unit) : '', s: b ? dshort(b.d) : 'À mesurer', a: 'go', d: `data-to="mesure-${q.k}"` }; });
 const spPeaks = s => {
