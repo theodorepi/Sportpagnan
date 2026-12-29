@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { SPORTS, FAMS, sportOf, like } from '../js/sports.js';
-import { SPIC } from '../js/icons.js';
+import { hasSol } from '../js/sols.js';
 import * as Q from '../js/seances.js';
 
 const run = SPORTS.find(s => s.id === 'running'), esc = SPORTS.find(s => s.id === 'escalade'), nat = SPORTS.find(s => s.id === 'natation');
@@ -9,7 +9,7 @@ const mk = (s, id) => ({ id: 'q1', sp: s.id, name: 'x', ty: id, b: Q.build(Q.typ
 
 test('chaque sport a une icône, une famille et des types valables', () => {
   for (const s of SPORTS) {
-    assert.ok(SPIC[s.id], s.id); assert.ok(FAMS[s.f], s.id);
+    assert.ok(hasSol(s.id), s.id); assert.ok(FAMS[s.f], s.id);
     const ts = Q.typesOf(s); assert.ok(ts.length >= 3, s.id); assert.equal(new Set(ts.map(t => t.id)).size, ts.length, s.id);
     for (const t of ts) { const q = { id: 'a', sp: s.id, name: t.name, b: Q.build(t.b) }, r = Q.total(q, s); assert.ok(Q.okSeq(q), s.id + t.id); assert.ok(r.min >= 10 && r.min <= 420, `${s.id} ${t.id} ${r.min}`); Q.flat(q).forEach(x => assert.ok(!/NaN|undefined/.test(Q.qty(x)))); }
   }

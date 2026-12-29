@@ -48,7 +48,7 @@ export function bars(el, data, fmt, o) {
     const every = o?.all ? 1 : Math.ceil(n / Math.max(2, Math.floor(W / 64)));
     el.innerHTML = `<svg width="${W}" height="${H}" role="img" tabindex="0" aria-label="Valeurs par ${o ? 'mois' : 'semaine'}">
       <line class="grid" x1="0" x2="${W}" y1="${H - B + .5}" y2="${H - B + .5}"/>
-      ${data.map((d, i) => { const x = L + slot * i + (slot - bw) / 2, y = Y(d.v), r = Math.min(4, H - B - y); return `<g>${d.v ? `<path class="bar" d="M${x} ${H - B}V${y + r}q0 ${-r} ${r} ${-r}h${bw - 2 * r}q${r} 0 ${r} ${r}V${H - B}Z"/>` : ''}
+      ${data.map((d, i) => { const x = L + slot * i + (slot - bw) / 2, y = Y(d.v), r = 0; return `<g>${d.v ? `<path class="bar" d="M${x} ${H - B}V${y + r}q0 ${-r} ${r} ${-r}h${bw - 2 * r}q${r} 0 ${r} ${r}V${H - B}Z"/>` : ''}
         ${(n - 1 - i) % every === 0 ? `<text x="${o ? x + bw / 2 : Math.max(24, Math.min(W - 24, x + bw / 2))}" y="${H - 5}" text-anchor="middle">${o ? o.x(d.t) : day(d.t)}</text>` : ''}</g>`; }).join('')}</svg><div class="tip"></div>`;
     const svg = el.firstChild, tip = el.lastChild, gs = [...svg.querySelectorAll('g')]; let k = n - 1;
     const show = i => {
@@ -84,7 +84,7 @@ export function stack(el, data, fmt, avg = 0) {
   mount(el, W => {
     const H = 172, T = 28, B = 22, n = data.length, slot = W / n, bw = Math.min(26, slot - 5), hi = Math.max(1, avg, ...data.map(d => d.v)), h = v => v / hi * (H - T - B), every = Math.ceil(n / Math.max(2, Math.floor(W / 64)));
     el.innerHTML = `<svg width="${W}" height="${H}" role="img" tabindex="0" aria-label="Temps par semaine et par sport"><line class="grid" x1="0" x2="${W}" y1="${H - B + .5}" y2="${H - B + .5}"/>
-      ${data.map((d, i) => { let y = H - B; const x = slot * i + (slot - bw) / 2; return `<g class="sk">${d.parts.filter(p => p[1]).map(([c, v]) => { const a = h(v); y -= a; return `<rect x="${x}" y="${y}" width="${bw}" height="${Math.max(1, a - 2)}" rx="${Math.min(3, a / 3)}" fill="${c}"/>`; }).join('')}${(n - 1 - i) % every === 0 ? `<text x="${Math.max(24, Math.min(W - 24, x + bw / 2))}" y="${H - 5}" text-anchor="middle">${day(d.t)}</text>` : ''}</g>`; }).join('')}
+      ${data.map((d, i) => { let y = H - B; const x = slot * i + (slot - bw) / 2; return `<g class="sk">${d.parts.filter(p => p[1]).map(([c, v]) => { const a = h(v); y -= a; return `<rect x="${x}" y="${y}" width="${bw}" height="${Math.max(1, a - 1)}" fill="${c}"/>`; }).join('')}${(n - 1 - i) % every === 0 ? `<text x="${Math.max(24, Math.min(W - 24, x + bw / 2))}" y="${H - 5}" text-anchor="middle">${day(d.t)}</text>` : ''}</g>`; }).join('')}
       ${avg ? `<line class="avg" x1="0" x2="${W}" y1="${H - B - h(avg)}" y2="${H - B - h(avg)}"/>` : ''}</svg><div class="tip"></div>`;
     const svg = el.firstChild, tip = el.lastChild, gs = [...svg.querySelectorAll('g')]; let k = n - 1;
     const show = i => { k = Math.max(0, Math.min(n - 1, i)); gs.forEach((g, j) => g.classList.toggle('on', j === k)); tip.innerHTML = `<b>${fmt(data[k].v)}</b> sem. du ${day(data[k].t)}`; tip.style.left = Math.max(0, Math.min(W - tip.offsetWidth, slot * (k + .5) - tip.offsetWidth / 2)) + 'px'; };
