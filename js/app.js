@@ -22,6 +22,7 @@ import * as CP from './copies.js';
 import { driveUI } from './drive-ui.js';
 import { geneUI } from './gene-ui.js';
 import { retroUI } from './retro-ui.js';
+import { proposeUI } from './propose-ui.js';
 import * as MT from './montre.js';
 import * as CO from './compets.js';
 import * as DF from './defis.js';
@@ -219,7 +220,7 @@ function vHome() {
   } else if (one) { const e = one.e; h = box(kick, esc(evName(e)), esc([e.h, evDur(e), e.home === true ? 'à domicile' : e.home === false ? 'à l’extérieur' : '', e.place].filter(Boolean).join(' · ')), `<div class="ha">${d <= k ? btn('logEv', `${ic('check')}C’est fait`, 'go', `data-id="${e.id}"`) : ''}${btn('ev', 'Détails', 'ghost', `data-id="${e.id}"`)}</div>`); }
   else {
     const up = [...S.plan.filter(p => p.date > d && !p.log && tpl(p.tpl)).map(p => ({ date: p.date, n: tpl(p.tpl).name })), ...S.events.filter(e => e.date > d && !L.evDone(e)).map(e => ({ date: e.date, n: evName(e) }))].sort((a, b) => a.date < b.date ? -1 : 1)[0], nxt = up ? `Ensuite : ${esc(up.n)}, ${up.date === addDays(k, 1) ? 'demain' : fdate(up.date, { weekday: 'long', ...(up.date > addDays(k, 6) && { day: 'numeric', month: 'long' }) })}` : 'Rien d’autre au planning';
-    h = its.length ? box(d === k ? 'Aujourd’hui' : cap(fdate(d, { weekday: 'long' })), 'C’est fait', d >= k ? nxt : pl(its.length, 'activité')) : box(d === k ? 'Aujourd’hui' : cap(fdate(d, { weekday: 'long' })), d < k ? 'Jour de repos' : 'Rien de prévu', nxt, d < k ? '' : `<div class="ha">${d === k ? btn('choose', 'Commencer une séance', 'go') : ''}${btn('planOn', 'Planifier', d === k ? 'ghost' : 'go', `data-k="${d}"`)}</div>`);
+    h = its.length ? box(d === k ? 'Aujourd’hui' : cap(fdate(d, { weekday: 'long' })), 'C’est fait', d >= k ? nxt : pl(its.length, 'activité')) : box(d === k ? 'Aujourd’hui' : cap(fdate(d, { weekday: 'long' })), d < k ? 'Jour de repos' : 'Rien de prévu', nxt, d < k ? '' : `<div class="ha">${d === k ? btn('ppOpen', 'Propose-moi une séance', 'go') : ''}${btn('planOn', 'Planifier', d === k ? 'ghost' : 'go', `data-k="${d}"`)}</div>`);
   }
   const late = S.events.filter(e => e.date !== d && L.toRate(e, Date.now())).sort((a, b) => a.date < b.date ? 1 : -1).slice(0, 3), nt = notes(k), last = acts().slice(0, 3);
   return `<section class="hd"><header><h1 class="${fdate(k).length > 17 ? 'lng' : ''}">${cap(fdate(k))}</h1>${meBtn()}</header>
@@ -255,7 +256,7 @@ const addGo = k => {
   const v = S.live || S.run; if (v) return `<p class="sub">Une séance est déjà en cours.</p>${btn('go', `${ic('play')}Reprendre : ${esc(v.name)}`, 'go', `data-to="${S.live ? 'live' : 'guide'}"`)}`;
   const due = dayItems(k).filter(i => !i.done && (i.p || seqOf(i.e))), skip = due.map(i => i.p ? i.p.tpl : i.e.wo), sps = mySp(); if (adS && adS !== 'muscu' && !sps.some(x => x.id === adS)) adS = '';
   const l = goAll().filter(x => adS ? x.sp === adS : !skip.includes((x.t || x.q).id)), sp = adS && adS !== 'muscu' && spOf(adS);
-  return (sps.length ? `<div class="chips scroll ico">${['', 'muscu', ...sps.map(x => x.id)].map(id => `<button data-a="adS" data-v="${id}" aria-pressed="${id === adS}">${id ? chip(id, 'xs') + esc(spName(id)) : 'Récentes'}</button>`).join('')}</div>` : '') +
+  return (adS ? '' : btn('ppOpen', 'Propose-moi une séance', 'soft')) + (sps.length ? `<div class="chips scroll ico">${['', 'muscu', ...sps.map(x => x.id)].map(id => `<button data-a="adS" data-v="${id}" aria-pressed="${id === adS}">${id ? chip(id, 'xs') + esc(spName(id)) : 'Récentes'}</button>`).join('')}</div>` : '') +
     (due.length && !adS ? `<h3>Prévu aujourd’hui</h3><ul class="ags">${due.map(i => agRow(i)).join('')}</ul>` : '') + (l.length ? `${due.length && !adS ? '<h3>Récentes</h3>' : ''}<ul class="ags">${(adS ? l : l.slice(0, 5)).map(goRow).join('')}</ul>` : '') +
     (sp ? `<h3>Séances types</h3>${tyRows(sp, 6).replace('<ul>', '<ul class="ags">')}${SQ.typesOf(sp).length > 6 ? `<button class="lk" data-a="goSeqs" data-v="${sp.id}">Voir toutes les séances types</button>` : ''}` : '') + `<div class="two">${sp ? '' : btn('free', 'Séance libre', 'soft')}${adS ? btn(sp ? 'seqNew' : 'newTpl', 'Créer une séance', 'soft', sp ? `data-sp="${sp.id}" data-v=""` : '') : btn('newAny', 'Créer une séance', 'soft')}</div>`;
 };
@@ -1755,6 +1756,11 @@ Object.assign(A, GU.acts);
 // Synchro vers Google Agenda (agenda-sync.js), dormante elle aussi
 const GA = agendaSync({ head, btn, chips, esc, pl, open, close, toast, toastIn, draw: () => drawSheet(), redraw: f => { if (sheet.open && sheetFn === f) drawSheet(); }, conf: () => S.set, save: () => save(), render: () => render(), day: today, calm: () => !S.live && !S.run, idle: () => ['aujourdhui', 'planning'].includes(route()[0]) && !!S.sports && !sheet.open && !majW && majOk(), here: () => location.hash.slice(1),
   todo: () => [...S.plan.filter(p => !p.demo && !p.log && tpl(p.tpl)).map(p => ({ ...agItem(p), h: p.h ?? S.set.agH ?? '18:00' })), ...S.events.filter(e => !e.demo && !L.evDone(e)).map(agItem)], ids: () => new Set([...S.plan.filter(p => p.log || tpl(p.tpl)), ...S.events].map(o => o.id)) });
+// « Propose-moi une séance » : règles dans propose.js, écran dans propose-ui.js
+Object.assign(A, proposeUI({ S: () => S, head, btn, seg, esc, chip, ic, open, redraw: drawSheet, dur: L.dur, save, today, acts, sports: mySp, exo, exos: store.allExos, recent, gear: hasGear, item: defItem, pace: usualPace, seqRows: blRows, itemTxt: (t, i) => itemTxt(t, i, exo(i.ex)).split(' · ')[0],
+  runTpl: ({ id, t }) => begin({ ...(id && { tpl: id }), name: t.name, items: t.items, ...(t.circ && { circ: t.circ }), ...(finOf(t) && { fin: structuredClone(t.fin) }) }),
+  // Une séance type est rangée dans ses séances, comme quand on la lance soi-même, sans doublon
+  runSeq: ({ k, q }) => { if (S.live || S.run) return busyGo(); if (k === 'type') { const b = JSON.stringify(q.b), o = S.seqs.find(z => z.sp === q.sp && z.ty === q.ty && !z.pg && JSON.stringify(z.b) === b); if (o) q = o; else S.seqs.push(q = { id: uid(), ...q }); } startRun(q); } }).acts);
 // Sauvegarde : le fichier est préparé d'abord, pour que le menu de partage du téléphone s'ouvre tout de suite
 let SV = null;
 const svSheet = () => { const f = SV?.file, sh = f && navigator.canShare?.({ files: [f] }); return head('Sauvegarder') + `<p>${SV?.err ? 'La sauvegarde n’a pas pu être préparée ici.' : !f ? 'Préparation du fichier…' : `Un fichier avec tes ${pl(actN(S), 'activité')}, tes séances, tes réglages${store.photoIds().length ? ' et tes photos' : ''}.`}</p>${!sh ? '' : IOS ? '<ol class="how"><li>Touche <b>Enregistrer dans iCloud Drive</b>.</li><li>Dans le menu, choisis <b>Enregistrer dans Fichiers</b>.</li><li>Choisis <b>iCloud Drive</b>, puis <b>Enregistrer</b>.</li></ol><p class="sub">Tu la retrouveras dans l’appli Fichiers, même sur un nouvel iPhone relié au même compte Apple.</p>' : '<p class="sub">Le plus sûr est de le garder ailleurs que sur ce téléphone : choisis Drive, ou envoie-le-toi par mail.</p>'}<p class="sub" id="zn"></p><div class="stack">${sh ? btn('svGo', `${ic('share')}${IOS ? 'Enregistrer dans iCloud Drive' : 'Envoyer ou ranger ailleurs'}`, 'main') : ''}${btn('svDl', 'Enregistrer dans les téléchargements', sh ? 'soft' : 'main', f ? '' : 'disabled')}</div>`; };

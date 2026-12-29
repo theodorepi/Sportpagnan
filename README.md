@@ -67,6 +67,12 @@ Lancer : `npx http-server`. Tester : `npm test`. Après chaque modification : `n
 - Pour proposer une séance ou un exercice ailleurs dans l'appli : `hits(exo, S.gene)` non vide veut dire « à éviter ». `spHits(sport, S.gene)` fait de même pour un sport.
 - `S.gene` est une donnée de santé : elle ne va que dans les sauvegardes, jamais dans un lien, une image ou un fichier de montre. Repères non relus par un professionnel : ne pas les présenter comme un soin.
 
+## Propose-moi une séance
+
+- `js/propose.js` choisit une séance avec des règles fixes, sans accès à l'écran : temps et matériel du jour, gênes, muscles travaillés hier ou prévus demain, fatigue (`shape`, `ready`, `fatigue`), puis ce qui est délaissé. Chaque proposition porte ses raisons dans `why`. `js/propose-ui.js` contient l'écran, et le dernier choix est gardé dans `S.set.prop`.
+- Les séances de la personne ne sont jamais modifiées : une version raccourcie ou allégée n'existe que pour ce lancement. Sans séance adaptée, `composer` en construit une à partir de la bibliothèque.
+- Un sport qui se joue à plusieurs n'est proposé que pour ce qui se fait seul (`SEUL`), et `JAMAIS` écarte les tests, les simulations et ce qui demande un partenaire. Y penser pour tout nouveau type de séance.
+
 ## Démonstrations 3D
 
 - `js/gestes3d.js` affiche la démonstration d'un exercice (page de l'exercice, et bouton « Voir le geste en 3D » pendant une séance). La liste des exercices animés est dans `js/gestes3d-liste.js`. Le moteur (`demo3d/`, environ 1,7 Mo) n'est chargé qu'à la demande et a son propre cache hors ligne.
