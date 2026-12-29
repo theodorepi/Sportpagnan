@@ -1823,7 +1823,7 @@ const K = {
   },
 };
 async function backDo() {
-    const o = RB; RB = null; close(); await copyNow('rest').catch(() => {});
+    const o = RB; RB = null; close(); if (!o) return; await copyNow('rest').catch(() => {});
     if (o.photos) { toast('Restauration des photos…'); try { await PH.restore(o.photos); } catch { toast('Les photos ne tiennent pas sur ce téléphone. Libère de la place, puis réessaie.'); return; } delete o.photos; }
     undoable(`Données restaurées : ${pl(actN({ events: [], ...o }), 'activité')}.`, () => store.replaceState({ ...o, live: null, run: null })); DU.later(500);
 }
@@ -1988,7 +1988,12 @@ let shown = today();
 function minuit() { const k = today(); if (shown === k || document.hidden || !majOk()) return; if (ref === shown) ref = k; shown = k; render(); copyDay().catch(() => {}); }
 document.addEventListener('visibilitychange', () => { wake(); if (!document.hidden && shown !== today()) { shown = ref = today(); render(); copyDay().catch(() => {}); } });
 
-store.onSaveFail(() => toast('Attention : ce navigateur ne garde pas les données. Fais une sauvegarde dans les réglages.'));
+// Affiché après le message de l'action en cours, qui sinon le recouvre aussitôt. Une fois par minute tant que ça dure
+let failAt = 0;
+store.onSaveFail(() => { if (Date.now() - failAt < 6e4) return; failAt = Date.now(); setTimeout(() => toast('Attention : ce navigateur ne garde pas les données. Fais une sauvegarde dans les réglages.', '<button data-a="go" data-to="reglages">Voir</button>')); });
+// Changements faits dans une autre fenêtre de l'appli
+const joinIn = () => { if (!document.hidden && store.join() && !sheet.open && !document.activeElement?.matches?.('input,textarea,select')) render(); };
+addEventListener('storage', e => { if (e.key === 'elan.v1') joinIn(); }); document.addEventListener('visibilitychange', joinIn);
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEv = e; if (route()[0] === 'reglages') render(); });
 Object.assign(A, DU.acts, GA.acts); store.onSave(() => { DU.later(); GA.later(); });
 Object.assign(A, RU.acts); Object.assign(K, RU.chg);
@@ -1998,12 +2003,13 @@ const lien = () => { const [r, id] = route(); return MO.DEMO && (r === 'ajout' |
 if (MO.DEMO) { document.body.classList.add('demo'); document.body.insertAdjacentHTML('afterbegin', '<div id="demo"><span>Démo, données inventées</span><button data-a="demoFin">Quitter</button></div>'); }
 lien(); render(); save(); shared();
 if (!MO.DEMO && !store.broken && store.durable) setTimeout(async () => { try { const l = await CP.list(); PH.sweep(new Set([...store.photoIds(), ...l.flatMap(c => { const o = JSON.parse(c.txt); return [...(o.logs || []), ...(o.events || [])].flatMap(x => x.ph || []); })])).catch(() => {}); } catch {} }, 4000);
-if (store.broken) toast('Tes données étaient illisibles. Une copie a été gardée ; restaure une sauvegarde dans les réglages.');
+if (store.broken) toast('Tes données étaient illisibles. Une copie a été gardée ; restaure une sauvegarde dans les réglages.'); else if (store.mended) toast('Une partie de tes données était illisible et a été écartée. Le reste est intact, et une copie est gardée.');
 navigator.storage?.persist?.().catch(() => {});
 // Mises à jour : cherchées à l'ouverture, au retour dans l'appli et toutes les heures. Appliquées seules quand rien n'est en cours, sinon proposées sur l'accueil
 let majAsk = false, majAt = 0, majReg = null;
 const majOk = () => !S.live && !S.run && !BT && !sheet.open && !['edit', 'modif', 'etape', 'programme', 'ajout', 'defi', 'fin'].includes(route()[0]) && !document.activeElement?.matches?.('input,textarea,select');
-async function majApply() { if (!majW || S.live || S.run) return; const w = majW; save(); await Promise.race([copyNow('maj').catch(() => {}), new Promise(r => setTimeout(r, 3000))]); majAsk = true; try { sessionStorage.setItem('sportpagnan.maj', '1'); } catch {} w.postMessage('maj'); setTimeout(() => location.reload(), 4000); }
+async function majApply() { if (!majW || S.live || S.run) return; const w = majW; save(); if (!store.durable) return; // rien n'est gardé : recharger perdrait tout
+  await Promise.race([copyNow('maj').catch(() => {}), new Promise(r => setTimeout(r, 3000))]); majAsk = true; try { sessionStorage.setItem('sportpagnan.maj', '1'); } catch {} w.postMessage('maj'); setTimeout(() => location.reload(), 4000); }
 async function majFind() {
   if (!majReg) return toast('Les mises à jour ne sont pas disponibles ici.'); if (S.live || S.run) return toast('Termine d’abord ta séance.'); toast('Recherche en cours…');
   try { await majReg.update(); } catch { return toast('Recherche impossible. Vérifie ta connexion, puis réessaie.'); }

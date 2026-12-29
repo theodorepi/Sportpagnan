@@ -10,8 +10,8 @@ import { okHr } from './cardio.js';
 import { okObj } from './bilans.js';
 import { okDefi } from './defis.js';
 import { okMat } from './forme.js';
-import { okGene } from './gene.js';
-import { CIRC, METRICS, dkey, okEf } from './logic.js';
+import { ZONES, okGene } from './gene.js';
+import { CIRC, METRICS, dkey, okEf, undo } from './logic.js';
 
 const KEY = 'elan.v1';
 export const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
@@ -28,9 +28,38 @@ const fresh = () => ({
   goals: [], tv: 2, // version des séances modèles
   set: { sound: true, vib: true, step: 2.5, equip: null, bar: 20, plates: [25, 20, 15, 10, 5, 2.5, 1.25], reach: 0, team: '', rir: true, voice: false, vol: 1, fcm: 0, bg: 'mix' }, saved: 0,
 });
+// Remet d'aplomb un état abîmé : un champ illisible reprend sa valeur de départ, et seul l'élément illisible est écarté. Une copie de l'original est gardée.
+const obj = x => !!x && typeof x === 'object' && !Array.isArray(x), text = x => typeof x === 'string', jour = d => text(d) && /^\d{4}-\d\d-\d\d$/.test(d);
+// Valeurs mises à la place d'un champ absent ou illisible, qui sinon empêcheraient d'afficher la page entière
+const DEF = { tpls: { name: 'Séance' }, logs: { name: 'Séance', min: 0 }, events: { kind: 'entr', min: 0, feel: 0 }, custom: { name: 'Exercice', group: 'Autre', type: 'kg', cat: 'muscu', cue: '', equip: [] }, seqs: { name: 'Séance' }, mine: { name: 'Sport', k: 'temps' }, pgs: { name: 'Mon programme', n: 8, wk: [], up: 0, light: 0, cut: 40, ov: {} }, defis: { sp: '', to: '', r: [] } };
+const fill = (x, d) => { for (const f in d) if (typeof x[f] !== typeof d[f] || x[f] === null) x[f] = structuredClone(d[f]); };
+const work = l => (Array.isArray(l) ? l : []).filter(i => obj(i) && text(i.ex));
+export function mend(s) {
+  const d = fresh(); let lost = 0;
+  const keep = (k, ok) => { const l = s[k].filter(ok); lost += s[k].length - l.length; s[k] = l; };
+  for (const k in d) {
+    if (Array.isArray(d[k])) { if (!Array.isArray(s[k])) { lost++; s[k] = d[k]; } keep(k, obj); if (k !== 'mat') s[k].forEach(x => { if (!text(x.id) || !x.id) x.id = uid(); }); }
+    else if (obj(d[k]) && !obj(s[k])) { lost++; s[k] = d[k]; }
+  }
+  for (const k in d.set) if (d.set[k] !== null && typeof s.set[k] !== typeof d.set[k] || Array.isArray(d.set[k]) && !Array.isArray(s.set[k])) s.set[k] = d.set[k];
+  if (!obj(s.live) || !Array.isArray(s.live.items)) s.live = null; else s.live.items = work(s.live.items).filter(i => Array.isArray(i.sets));
+  if (!obj(s.run) || !Array.isArray(s.run.b)) s.run = null;
+  if (!obj(s.season) || !obj(s.season.days)) s.season = null;
+  keep('logs', l => typeof l.t === 'number'); keep('plan', p => jour(p.date)); keep('events', e => jour(e.date)); keep('meas', m => jour(m.d) && typeof m.v === 'number');
+  for (const k in DEF) s[k].forEach(x => fill(x, DEF[k]));
+  keep('seqs', q => Array.isArray(q.b) && q.b.every(b => obj(b) && Array.isArray(b.st) && b.st.every(obj))); keep('obj', okObj); keep('gene', g => Object.hasOwn(ZONES, g.z) && jour(g.d)); keep('mat', m => jour(m.d));
+  keep('goals', g => text(g.key) && jour(g.by) && (g.kind === 'meas' ? TESTS.some(q => q.k === g.key) : Object.hasOwn(METRICS, g.m))); keep('prog', x => jour(x.from) && [...PROGS, ...s.pgs].some(p => p.id === x.p));
+  s.logs.forEach(l => { l.items = work(l.items); l.items.forEach(i => { i.sets = (Array.isArray(i.sets) ? i.sets : []).filter(obj); i.sets.forEach(x => fill(x, { a: 0, b: 0 })); }); });
+  s.tpls.forEach(t => { t.items = work(t.items); t.items.forEach(i => fill(i, { sets: 3, lo: 8, hi: 12, rest: 90 })); if (t.fin) t.fin.items = work(t.fin.items); });
+  // Une saisie sans sport a existé : elle garde un nom de sport générique
+  if (!Array.isArray(s.sports)) s.sports = null; else s.sports = s.sports.filter(x => text(x) && x); s.events.forEach(e => { if (e.sp === '') e.sp = 'sport'; }); if (s.seasons['']) { s.seasons.sport ??= s.seasons['']; delete s.seasons['']; }
+  return lost;
+}
 // Complète un état plus ancien ; les séances modèles ajoutées depuis n'arrivent qu'une fois
+let cut = false;
 function load(o) {
   const s = { ...fresh(), ...o, set: { ...fresh().set, ...o.set } };
+  if (mend(s)) cut = true;
   if (!o.tv) s.tpls = [...s.tpls, ...structuredClone(TEMPLATES).filter(t => t.circ && !s.tpls.some(x => x.id === t.id))];
   // Avant le choix des sports, l'appli ne suivait que le volley : ceux qui l'utilisent déjà le gardent sans rien avoir à faire
   if (o.sports === undefined) s.sports = [s.logs, s.plan, s.events, s.meas, s.custom].some(l => l.length) || s.live || s.season ? ['volley'] : null;
@@ -44,17 +73,24 @@ try { raw = box.get(KEY); } catch { durable = false; }
 export let broken = false;
 // En démo, l'état est refabriqué s'il manque, s'il est abîmé, ou s'il date d'hier. Une séance de démo en cours est gardée.
 if (DEMO) { let o = null; try { o = JSON.parse(raw); } catch {} S = load(o && (o.demoJour === dkey(Date.now()) || o.live || o.run) ? o : { ...demo(), demoJour: dkey(Date.now()) }); }
-else if (raw) try { S = load(JSON.parse(raw)); } catch {
-  broken = true; // on garde une copie avant de repartir de zéro
-  try { box.set(KEY + '.abime', raw); } catch {}
+else if (raw) {
+  try { S = load(JSON.parse(raw)); } catch { broken = true; }
+  if (broken || cut) try { box.set(KEY + '.abime', raw); } catch {} // copie de l'original avant de repartir de zéro, ou sans les éléments illisibles
 }
+export const mended = cut && !broken;
 
 let onFail = () => {};
 export const onSaveFail = f => { onFail = f; };
 let after = () => {};
 export const onSave = f => { after = f; };
+// Une autre fenêtre de l'appli (onglet, écran d'accueil) a pu enregistrer entre-temps : ses changements et ceux d'ici sont réunis, au lieu d'écraser les siens
+export function join() {
+  if (DEMO) return false;
+  try { const now = box.get(KEY); if (!now || !raw || now === raw) return false; S = load(undo(JSON.parse(snapshot()), JSON.parse(raw), JSON.parse(now))); raw = now; return true; } catch { return false; }
+}
 export function save() {
-  try { box.set(KEY, JSON.stringify(S)); durable = true; } catch { if (durable) onFail(); durable = false; }
+  join();
+  try { const t = JSON.stringify(S); box.set(KEY, t); raw = t; durable = true; } catch { durable = false; onFail(); }
   after();
 }
 export function replaceState(o) { S = load(o); save(); }
@@ -84,9 +120,9 @@ export const isBackup = o => {
     o.plan.every(p => id(p.id) && /^\d{4}-\d\d-\d\d$/.test(p.date) && (p.h === undefined || /^(\d\d:\d\d)?$/.test(p.h))) &&
     o.custom.every(e => id(e.id) && str(e.name) && str(e.group) && arr(e.equip) && e.equip.every(id) && ['kg', 'pc', 'rep', 'sec', 'secl', 'cm', 'cht'].includes(e.type)) &&
     (o.events ?? []).every(e => id(e.id) && day(e.date) && ['entr', 'match'].includes(e.kind) && typeof e.min === 'number' && typeof e.feel === 'number' &&
-      (e.sp === undefined || id(e.sp)) && [e.km, e.dp, e.src, e.rk, e.of].every(n => n === undefined || num(n)) && [e.name, e.wo, e.ty, e.gr, e.cat, e.aim, e.fm].every(x => x === undefined || str(x)) && (e.nb === undefined || num(e.nb)) && (e.laps === undefined || (arr(e.laps) && e.laps.every(x => !!x && str(x.t) && [x.s, x.ok, x.ko].every(n => n === undefined || num(n))))) && (e.hr === undefined || okHr(e.hr)) && (e.tr === undefined || okTr(e.tr)) && (e.el === undefined || (arr(e.el) && e.el.length > 1 && e.el.length <= 80 && e.el.every(num))) && (e.url === undefined || /^https:\/\//.test(e.url))) &&
-    (!o.sports || (arr(o.sports) && o.sports.every(id))) && (o.mine ?? []).every(x => id(x.id) && str(x.name) && ['club', 'dist', 'temps'].includes(x.k)) &&
-    [o.season, ...Object.values(o.seasons ?? {})].every(z => !z || (day(z.from) && day(z.to) && arr(z.off) && z.off.every(x => day(x.from) && day(x.to)) && Object.entries(z.days).every(([k, v]) => /^[0-6]$/.test(k) && typeof v.min === 'number' && str(v.h)))) && Object.keys(o.seasons ?? {}).every(id) &&
+      (e.sp === undefined || e.sp === '' || id(e.sp)) && [e.km, e.dp, e.src, e.rk, e.of].every(n => n === undefined || num(n)) && [e.name, e.wo, e.ty, e.gr, e.cat, e.aim, e.fm].every(x => x === undefined || str(x)) && (e.nb === undefined || num(e.nb)) && (e.laps === undefined || (arr(e.laps) && e.laps.every(x => !!x && str(x.t) && [x.s, x.ok, x.ko].every(n => n === undefined || num(n))))) && (e.hr === undefined || okHr(e.hr)) && (e.tr === undefined || okTr(e.tr)) && (e.el === undefined || (arr(e.el) && e.el.length > 1 && e.el.length <= 80 && e.el.every(num))) && (e.url === undefined || /^https:\/\//.test(e.url))) &&
+    (!o.sports || (arr(o.sports) && o.sports.every(x => x === '' || id(x)))) && (o.mine ?? []).every(x => id(x.id) && str(x.name) && ['club', 'dist', 'temps'].includes(x.k)) &&
+    [o.season, ...Object.values(o.seasons ?? {})].every(z => !z || (day(z.from) && day(z.to) && arr(z.off) && z.off.every(x => day(x.from) && day(x.to)) && Object.entries(z.days).every(([k, v]) => /^[0-6]$/.test(k) && typeof v.min === 'number' && str(v.h)))) && Object.keys(o.seasons ?? {}).every(x => x === '' || id(x)) &&
     Object.values(o.ex ?? {}).every(x => !!x && (x.def === undefined || (!!x.def && ['sets', 'lo', 'hi', 'rest'].every(k => num(x.def[k]))))) &&
     (o.seqs ?? []).every(okSeq) && (o.pgs ?? []).every(okPlan) && (o.prog ?? []).every(x => okProg(x) && [...PROGS, ...(o.pgs ?? [])].some(p => p.id === x.p)) && (o.obj ?? []).every(okObj) && (o.defis ?? []).every(okDefi) && (o.gene ?? []).every(okGene) && (o.mat === undefined || (arr(o.mat) && o.mat.every(okMat))) && [...o.logs, ...(o.events ?? [])].every(x => x.ph === undefined || (arr(x.ph) && x.ph.every(id))) &&
     (o.goals ?? []).every(g => id(g.id) && id(g.key) && ['ex', 'meas'].includes(g.kind) && (g.kind === 'meas' ? TESTS.some(q => q.k === g.key) : Object.hasOwn(METRICS, g.m)) && num(g.v) && (g.v0 === null || num(g.v0)) && day(g.by) && day(g.d0)) &&
