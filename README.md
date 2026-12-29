@@ -54,6 +54,13 @@ Lancer : `npx http-server`. Tester : `npm test`. Après chaque modification : `n
 - `an: 1` sur une séance veut dire que son nom est encore automatique.
 - `aide.html` et `legal.html` sont des pages fixes, avec `doc.css` et les captures de `img/`. Les relire à chaque changement d'écran.
 
+## Gêne ou blessure
+
+- `js/gene.js` dit quelles zones chaque exercice sollicite (`RAW`), choisit les remplaçants (`options`, `plan`) et les applique (`apply`). Tout nouvel exercice de `js/exos.js` doit y avoir sa place, un test le vérifie. `js/gene-ui.js` contient les écrans.
+- La question est posée dans `begin` (`js/app.js`), donc à chaque lancement d'une séance de muscu. La séance d'origine n'est jamais modifiée, et la personne peut toujours garder un exercice.
+- Pour proposer une séance ou un exercice ailleurs dans l'appli : `hits(exo, S.gene)` non vide veut dire « à éviter ». `spHits(sport, S.gene)` fait de même pour un sport.
+- `S.gene` est une donnée de santé : elle ne va que dans les sauvegardes, jamais dans un lien, une image ou un fichier de montre. Repères non relus par un professionnel : ne pas les présenter comme un soin.
+
 ## Démonstrations 3D
 
 - `js/gestes3d.js` affiche la démonstration d'un exercice (page de l'exercice, et bouton « Voir le geste en 3D » pendant une séance). La liste des exercices animés est dans `js/gestes3d-liste.js`. Le moteur (`demo3d/`, environ 1,7 Mo) n'est chargé qu'à la demande et a son propre cache hors ligne.
