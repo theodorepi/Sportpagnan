@@ -18,19 +18,19 @@ const pousse=(s,S,u,{dr,ho,haut,ecart=.0,t})=>{const[a,b]=BR[s],h=uni(ho),r=Math
   const p=[0,.535,0],S=ep('m',p,-90),x=.40,pose={p,pr:[-90],hd:[4],f:[.27,0,.52,0,14,0],k:[.3,1,.3],t:IN,w:[-16],c:1};
   ajoute('developpe-couche-barre',{sexe:'m',objets:{barre:1,banc:{y:.43,l:1.2,z:-.42}},fort:['pectoraux'],aide:['triceps','épaules'],cam:{c:[0,.62,-.1],h:1.45,l:1.9,az:58,el:16},T:[.6,1.5,.3,1.1],
    n:[['Départ','Omoplates serrées, pieds au sol, bras tendus au-dessus des épaules.'],['Descente','Descends en contrôlant, coudes à mi-chemin entre le buste et les épaules.'],['Bas','La barre touche le bas des pectoraux.'],['Poussée','Pousse vers le haut et légèrement vers les épaules.']],
-   ch:u=>({...pose,h:[x,mix(S[1]+.612,.535+.182,u),mix(S[2]+.01,-.325,Math.pow(u,.85))],e:[1,-.8,.45]})});
+   ch:u=>({...pose,h:[x,mix(S[1]+.657,.535+.182,u),mix(S[2]+.01,-.325,Math.pow(u,.85))],e:[1,-.8,.45]})});
 }
 { // DÉVELOPPÉ COUCHÉ HALTÈRES
   const p=[0,.53,0],S=ep('f',p,-90);
   ajoute('developpe-couche-halteres',{sexe:'f',objets:{halteres:1,banc:{y:.43,l:1.15,z:-.40}},fort:['pectoraux'],aide:['triceps','épaules'],cam:{c:[0,.6,-.1],h:1.4,l:1.7,az:58,el:16},T:[.6,1.5,.3,1.1],
    n:[['Départ','Haltères au-dessus des épaules, bras tendus.'],['Descente','Coudes à 45° du buste, avant-bras verticaux.'],['Bas','Descends jusqu’à l’étirement des pectoraux.'],['Poussée','Pousse en rapprochant les haltères sans les cogner.']],
-   ch:u=>({p,pr:[-90],hd:[4],f:[.24,0,.47,0,14,0],k:[.3,1,.3],...pousse('f',S,u,{dr:.07,ho:[.8,.6],haut:.572,ecart:.02})})});
+   ch:u=>({p,pr:[-90],hd:[4],f:[.24,0,.47,0,14,0],k:[.3,1,.3],...pousse('f',S,u,{dr:.07,ho:[.8,.6],haut:.598,ecart:.02})})});
 }
 { // DÉVELOPPÉ INCLINÉ HALTÈRES (banc à 30°)
   const p=[0,.545,0],S=ep('m',p,-60);
   ajoute('developpe-incline-halteres',{sexe:'m',objets:{halteres:1,banc:{y:.44,l:.36,z:.06,inc:30,dos:.82,dz:-.04,dy:0,pieds:[.1]}},fort:['pectoraux','épaules'],aide:['triceps'],cam:{c:[0,.75,-.05],h:1.65,l:1.75,az:60,el:12},T:[.6,1.5,.3,1.1],
    n:[['Départ','Banc à 30°, haltères au-dessus des épaules.'],['Descente','Avant-bras verticaux, coudes vers le bas et l’extérieur.'],['Bas','Haltères à hauteur du haut des pectoraux.'],['Poussée','Pousse en rapprochant légèrement les haltères.']],
-   ch:u=>({p,pr:[-60],hd:[10],f:[.27,0,.52,0,14,0],k:[.3,1,.3],...pousse('m',S,u,{dr:.09,ho:[.8,.6],haut:.645,ecart:.0})})});
+   ch:u=>({p,pr:[-60],hd:[10],f:[.27,0,.52,0,14,0],k:[.3,1,.3],...pousse('m',S,u,{dr:.09,ho:[.8,.6],haut:.70,ecart:.0})})});
 }
 { // ÉCARTÉ COUCHÉ HALTÈRES
   const p=[0,.53,0],S=ep('f',p,-90);
@@ -57,7 +57,7 @@ const pousse=(s,S,u,{dr,ho,haut,ecart=.0,t})=>{const[a,b]=BR[s],h=uni(ho),r=Math
    ch:u=>{const a=mix(9,86,u),r=.53;return{p,pr:[4],hd:[-3],...deb('f',.13),h:[S[0]+.01+r*s_(a),S[1]-r*c_(a),S[2]+.03+.11*s_(a)],e:[-.1*c_(a),.25*s_(a),-1],t:[0,-.12*s_(a),1],w:[0],c:1,g:[-8*u,0]}}});
 }
 { // CURLS
-  const C1=(s,p,x,psi)=>u=>{const a=mix(9,138,u),S=ep(s,p,0),[l1,l2]=BR[s],E=[S[0]+.035,S[1]-l1+.004,S[2]-.005+.05*u],d=[x*0,-c_(a),s_(a)],q=psi*ss(.05,.5,u),T0=[0,s_(a),c_(a)];
+  const C1=(s,p,x,psi)=>u=>{const a=mix(9,138,u),S=ep(s,p,0),[l1,l2]=BR[s],E=[S[0]+.035,S[1]-l1+.004,S[2]-.005+.05*u],d=[.17*(1-ss(0,.45,u)),-c_(a),s_(a)],q=psi*ss(.05,.5,u),T0=[0,s_(a),c_(a)];
     return{p,pr:[0],hd:[-2],...deb(s,.12),h:plus(E,d,l2-.012),e:[.12,-.6,-1],t:[s_(q),T0[1]*c_(q),T0[2]*c_(q)],w:[0],c:1}};
   const n=(a,b)=>[['Départ',a],['Montée','Coudes fixes le long du corps.'],['Haut',b],['Descente','Redescends lentement, bras presque tendus.']];
   ajoute('curl-halteres',{sexe:'m',objets:{halteres:1},fort:['biceps'],aide:['avant-bras'],cam:{c:[0,.95,.05],h:2.05,l:1.4,az:48,el:6},T:[.5,1.1,.35,1.5],n:n('Bras tendus, paumes vers les cuisses.','Paumes vers les épaules, sans avancer les coudes.'),ch:C1('m',[0,.99,0],0,90)});

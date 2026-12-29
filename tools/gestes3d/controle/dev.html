@@ -1,0 +1,6 @@
+<!DOCTYPE html><meta charset=utf-8><style>body{margin:0;background:#e9edfa}canvas{display:block}</style><canvas id=c></canvas><script src="corps.js"></script>
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js"}}</script>
+<script type="module">import * as THREE from 'three';
+//INC
+window.st=studio(document.getElementById('c'));window.EX=EX;window.ready=1;window.mir=mir;window.AMBIANCES=AMBIANCES;window.dbg=(i,t)=>{const e=EX.find(e=>e.id===i);st.charge(e);st.taille(100,100);const o=st.image(t);const p=st.pr;return JSON.stringify([o.hL,o.eL,o.tL,o.wL,o.gL,o.cL,Object.entries(p.q).filter(([k,q])=>isNaN(q.x)).map(x=>x[0]),p.mainL])};
+window.go=(i,t,az,el,w,h,z)=>{const e=EX.find(e=>e.id===i);if(st.ex!==e)st.charge(e);st.taille(w,h);st.image(t,az,el,z);return st.err}</script>

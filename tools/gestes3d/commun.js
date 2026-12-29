@@ -1,0 +1,32 @@
+// ---------- Matériel commun aux lots ----------
+const point=(p,k)=>k==='mains'?p.mainL.clone().add(p.mainR).multiplyScalar(.5):Array.isArray(k)?V(...k):k==='mainL'||k==='mainR'?p[k].clone():p.p[k].clone();
+// haltères : {seul:'L'} n'en garde qu'un
+{const base=OBJ.halteres;OBJ.halteres=o=>{const g=base();if(o?.seul)g.children['LR'.indexOf(o.seul)===0?1:0].visible=false;return g}}
+// kettlebell : {mains:'L'|'R'|'LR' (une dans chaque)|'deux' (une seule, tenue à deux mains), sens:'bas' (pend) | 'haut' (retournée) | 'bras' (prolonge le bras) | [x,y,z]}
+OBJ.kettlebell=(o={})=>{const g=new THREE.Group(),L=(o.mains||'deux')==='LR'?['mainL','mainR']:o.mains==='L'?['mainL']:o.mains==='R'?['mainR']:['mains'],B=L.map(k=>{const q=new THREE.Group(),b=mesh(new THREE.SphereGeometry(.098,40,28),NOIR,0,-.185,0);b.scale.set(1,.95,1);const a=mesh(new THREE.TorusGeometry(.062,.015,14,40,Math.PI),ACIER,0,-.062,0),c=mesh(new THREE.CylinderGeometry(.05,.062,.03,32),NOIR,0,-.275,0);q.add(b,a,c);for(const s of[-1,1]){const t=tige(.015,ACIER);t.relie(V(s*.062,-.062,0),V(s*.075,-.13,0));q.add(t)}g.add(q);return[k,q]});
+  g.userData.maj=p=>{for(const[k,q]of B){const m=point(p,k),s=k==='mainR'?'R':'L',sh=k==='mains'?p.p['upperarm01.L'].clone().add(p.p['upperarm01.R']).multiplyScalar(.5):p.p['upperarm01.'+s];const d=Array.isArray(o.sens)?V(...o.sens):o.sens==='haut'?V(0,1,0):o.sens==='bras'?m.clone().sub(sh):V(0,-1,0);d.normalize();
+    // y local = -d ; x local = axe de la prise
+    let x=k==='mains'?p.mainL.clone().sub(p.mainR):p.r[s].ax.clone().applyQuaternion(p['qm'+s]);x.addScaledVector(d,-x.dot(d));if(x.length()<.05)x=V(1,0,0);x.normalize();const y=d.clone().negate(),z=x.clone().cross(y);q.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(x,y,z));q.position.copy(m)}};return g};
+// anneaux : {y: hauteur d'accroche, x: écart des sangles, z}
+OBJ.anneaux=(o={})=>{const g=new THREE.Group(),R=.105,L=['L','R'].map(s=>{const q=axe(mesh(new THREE.TorusGeometry(R,.014,14,48),BLANC)),t=tige(.007,NOIR,8);g.add(q,t);return[s,q,t]}),y=o.y||2.75,z=o.z||0;const b=cyl(.022,1.3,NOIR);b.position.set(0,y,z);g.add(b);for(const s of[-1,1])g.add(post(s*(o.poteau||1.05),0,y+.04,z,NOIR,.05));const h=tige(.022,NOIR);h.relie(V(-1.05,y,z),V(1.05,y,z));g.add(h);
+  g.userData.maj=p=>{for(const[s,q,t]of L){const A=V((s==='L'?1:-1)*(o.x||.27),y,z),m=p['main'+s],u=A.clone().sub(m).normalize();let ax=p.r[s].ax.clone().applyQuaternion(p['qm'+s]);ax.addScaledVector(u,-ax.dot(u));if(ax.length()<.05)ax=V(1,0,0);ax.normalize();const n=ax.clone().cross(u);q.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(ax,u,n));q.position.copy(m).addScaledVector(u,R);t.relie(A,m.clone().addScaledVector(u,2*R))}};return g};
+// élastique : {liens:[[a,b],…]} ; a et b = 'mainL','mainR','mains', nom d'os ('foot.L','lowerleg01.R'…) ou point fixe [x,y,z]. poteau:[x,z,h] ajoute un montant
+OBJ.elastique=o=>{const g=new THREE.Group(),L=o.liens.map(([a,b])=>{const t=tige(.007,BLEU,10);g.add(t);return[a,b,t]});if(o.poteau){const[x,z,h]=o.poteau;g.add(post(x,0,h||2,z,NOIR,.07),mesh(new THREE.BoxGeometry(.4,.03,.4),NOIR,x,.015,z))}g.userData.maj=p=>{for(const[a,b,t]of L)t.relie(point(p,a),point(p,b))};return g};
+// boucle élastique autour des deux jambes : {os:'lowerleg02', t} ou {os:'lowerleg01', haut:.08}
+OBJ.miniband=o=>{const g=new THREE.Group(),a=tige(.012,BLEU),b=tige(.012,BLEU);g.add(a,b);g.userData.maj=p=>{const f=k=>{const q=p.p['lowerleg01.'+k].clone();return q.lerp(p.p[(o.haut!=null?'upperleg01.':'foot.')+k],o.haut??o.t??.8)},A=f('L'),B=f('R'),r=o.r||.06;for(const[t,s]of[[a,1],[b,-1]])t.relie(A.clone().add(V(.03,0,s*r)),B.clone().add(V(-.03,0,s*r)))};return g};
+// mur : {z} devant ou derrière (plan z), ou {x} sur le côté ; le mur s'efface quand la vue passe derrière
+OBJ.mur=o=>{const m=BLANC.clone();m.transparent=true;const L=o.l||2.2,H=o.h||2.4,q=o.x!=null?mesh(new THREE.BoxGeometry(.06,H,L),m,o.x+Math.sign(o.x||1)*.03,H/2,o.c||0):mesh(new THREE.BoxGeometry(L,H,.06),m,o.c||0,H/2,o.z+Math.sign(o.z||1)*.03);q.castShadow=false;q.userData.maj=(p,_,an)=>{const f=o.x!=null?Math.sin(an*D2R)*Math.sign(o.x||1):Math.cos(an*D2R)*Math.sign(o.z||1),v=1-.86*ss(-.25,.15,f);m.opacity=v*.55;m.depthWrite=false};return q};
+// box ou marche : {w,h,l,x,z,y}
+OBJ.box=o=>{const q=bloc(o.w||.6,o.h,o.l||.5,NOIR,.02);q.position.set(o.x||0,(o.y||0)+o.h/2,o.z||0);return q};OBJ.box2=OBJ.box3=OBJ.box;
+// rouleau de massage : {y,z,x,l} fixe
+OBJ.rouleau=o=>{const q=cyl(o.r||.07,o.l||.45,COUS);q.position.set(o.x||0,o.y??.07,o.z||0);return axe(q)};
+// parallettes : {x: demi-écart, z, y: hauteur de la poignée}
+OBJ.parallettes=(o={})=>{const g=new THREE.Group(),y=o.y||.2;for(const s of[-1,1]){const x=s*(o.x||.25),c=cyl(.017,.42,ACIER,'z');c.position.set(x,y,o.z||0);g.add(c);for(const e of[-.16,.16])g.add(post(x,0,y,(o.z||0)+e,NOIR,.03),mesh(new THREE.BoxGeometry(.24,.025,.035),NOIR,x,.0125,(o.z||0)+e))}return g};
+// corde à sauter : canal B[0] = angle de la corde en degrés (0 = sous les pieds, 180 = au-dessus de la tête, croît vers l'avant)
+OBJ.corde=()=>{const g=new THREE.Group(),n=36,T=Array.from({length:n},()=>{const t=tige(.005,BLANC,8);g.add(t);return t});g.userData.maj=(p,o)=>{const a=o.B[0]*D2R,A=p.mainL,B=p.mainR,m=A.clone().add(B).multiplyScalar(.5),R=Math.cos(a)>0?mix(.9,Math.max(.3,m.y-.012),Math.cos(a)**2):1.0,d=V(0,-Math.cos(a),-Math.sin(a)),f=u=>{const q=A.clone().lerp(B,u),w=Math.sin(Math.PI*u);q.x+=(u<.5?1:-1)*.16*Math.sin(2*Math.PI*u)*(u<.5?1:-1);return q.addScaledVector(d,R*Math.pow(w,.62))};let q=f(0);T.forEach((t,i)=>{const r=f((i+1)/n);t.relie(q,r);q=r})};return g};
+// médecine-ball : déjà dans scene.js (medball, position par le canal B:[x,y,z,rotation]) ; medmain le tient entre les deux mains
+OBJ.medmain=()=>{const g=OBJ.medball();g.userData.maj=p=>g.position.copy(point(p,'mains'));return g};
+// barre légère sans disque (bâton, barre fixe basse) tenue à deux mains
+OBJ.baton=(o={})=>{const q=axe(cyl(o.r||.012,o.l||1.5,BLANC));q.userData.maj=p=>{q.position.copy(point(p,'mains'));q.quaternion.setFromUnitVectors(V(1,0,0),p.mainL.clone().sub(p.mainR).normalize())};return q};
+// barre fixe à hauteur choisie : {y,z,l}
+OBJ.barrebasse=o=>{const g=new THREE.Group(),l=o.l||1.8,b=cyl(.015,l,ACIER);b.position.set(0,o.y,o.z||0);g.add(b);for(const s of[-1,1])g.add(post(s*l/2,0,o.y+.05,o.z||0,NOIR,.05),mesh(new THREE.BoxGeometry(.06,.03,.6),NOIR,s*l/2,.015,o.z||0));return g};

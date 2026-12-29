@@ -81,7 +81,7 @@ function studio(canvas){
   st.image=(t,az,el,zoom=1)=>{const e=st.ex,o=e.pi.at(t),p=st.pr;if(e.pre)e.pre(o,t);const err=p.pose(o);st.err=err;
     if(st.o.barre){const a=p.mainL,b=p.mainR;st.o.barre.position.copy(a).add(b).multiplyScalar(.5);const d=a.clone().sub(b).normalize();st.o.barre.quaternion.setFromUnitVectors(V(1,0,0),d)}
     for(const k of['ballon','medball'])if(st.o[k]){st.o[k].position.set(o.B[0],o.B[1],o.B[2]);st.o[k].rotation.set(o.B[3],0,0)}
-    for(const k in st.o)st.o[k].userData.maj?.(p,o);
+    for(const k in st.o)st.o[k].userData.maj?.(p,o,((az??e.cam.az)%360+540)%360-180);
     if(st.o.sac)st.o.sac.rotation.x=o.B[0]*D2R;
     if(st.o.piste)st.o.piste.position.z=-((t*(e.vit||0))%1.6);const c=e.cam,suivi=c.suit?o.p.map((v,i)=>(v-c.suit[i])*(c.fs?.[i]??1)):[0,0,0];lk.set(c.c[0]+suivi[0],c.c[1]+suivi[1],c.c[2]+suivi[2]);
     const a=(az??c.az)*D2R,b=(el??c.el)*D2R,asp=cam.aspect,half=Math.tan(cam.fov*D2R/2),dist=Math.max(c.h/2/half,c.l/2/(half*asp))*zoom;

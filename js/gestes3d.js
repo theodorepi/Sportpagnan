@@ -1,8 +1,6 @@
 // Démonstrations 3D : ce fichier reste léger, le moteur (demo3d/) n'est chargé qu'à la première démonstration affichée.
-export const GESTES = new Set(`back-squat developpe-couche-barre rowing-barre gainage-planche souleve-de-terre developpe-militaire-barre tirage-vertical-prise-neutre fente-arriere-halteres
-developpe-incline-halteres elevations-laterales-halteres curl-halteres extension-triceps-a-la-poulie developpe-couche-halteres tirage-vertical-prise-large ecarte-couche-halteres rowing-assis-a-la-poulie
-developpe-epaules-halteres curl-marteau barre-au-front souleve-de-terre-roumain leg-extension leg-curl-allonge mollets-debout presse-a-cuisses leg-curl-assis hip-thrust-barre mollets-assis gainage-lateral
-pompes tractions-pronation dips face-pull squat-bulgare-halteres epaule-debout muscle-up-barre world-s-greatest-stretch nordic-curl`.split(/\s+/));
+import { LISTE } from './gestes3d-liste.js';
+export const GESTES = new Set(LISTE.split(' '));
 const IC = { pause: '<path d="M8 5v14M16 5v14"/>', play: '<path d="M8 5l11 7-11 7z"/>' }, svg = k => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${IC[k]}</svg>`;
 const VUES = [['q', '3/4'], ['f', 'Face'], ['p', 'Profil'], ['d', 'Dos']];
 export const boite = id => GESTES.has(id) ? `<section class="g3" data-g3="${id}" aria-label="Démonstration du geste"><div class="g3s"><p class="g3w">Chargement du geste…</p></div><div class="g3c"></div></section>` : '';
@@ -25,6 +23,8 @@ function image() {
   S.fr.forEach((u, i) => { const a = e.etapes[i][0], b = e.etapes[i + 1]?.[0] ?? D; u.style.width = Math.min(1, Math.max(0, (S.t - a) / (b - a))) * 100 + '%'; });
   if (c !== S.c) { S.c = c; S.tx.innerHTML = `<b>${e.etapes[c][1]}</b> ${e.etapes[c][2]}`; }
   st.image(S.t, S.az, S.vel, 1.16);
+  // un geste qui ne revient pas à son départ s'efface brièvement avant de recommencer
+  toile.style.opacity = e.fondu && S.jeu ? Math.min(1, (D - S.t) / .25, S.t / .25 + .05) : 1;
 }
 const bouton = () => { const b = S.el.querySelector('.g3p'); b.innerHTML = svg(S.jeu ? 'pause' : 'play'); b.setAttribute('aria-label', S.jeu ? 'Mettre en pause' : 'Lire'); };
 function tour(n) {

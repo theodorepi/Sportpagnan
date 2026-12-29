@@ -1,0 +1,9 @@
+// usage: node dev.mjs sortie.png id "t:az:el,t:az:el" [w h cols zoom]
+import {chromium} from '/opt/node22/lib/node_modules/playwright/index.mjs';import fs from 'fs';import http from 'http';import path from 'path';
+const LOT=process.env.LOT;const inc=['moteur.js','scene.js','exos.js','gestes.js','commun.js',...(LOT?LOT.split(',').map(l=>'lots/'+l+'.js'):[])].map(f=>fs.readFileSync(f,'utf8')).join('\n');
+const srv=http.createServer((q,r)=>{let u=q.url.split('?')[0];if(u==='/'){r.setHeader('content-type','text/html');return r.end(fs.readFileSync('dev.html','utf8').replace('//INC',()=>inc))}const f=u.startsWith('/node_modules')?'.'+u:'site'+u;if(!fs.existsSync(f)){r.statusCode=404;return r.end()}r.setHeader('content-type',f.endsWith('js')?'text/javascript':'text/plain');r.end(fs.readFileSync(f))}).listen(0);
+const port=srv.address().port;const b=await chromium.launch({executablePath:'/usr/bin/google-chrome',args:['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});
+const p=await b.newPage();p.on('console',m=>{if(!/GPU stall|GL Driver/.test(m.text()))console.log('>',m.text())});p.on('pageerror',e=>console.log('ERR',e.stack));
+await p.goto(`http://localhost:${port}/`);await p.waitForFunction('window.ready',{timeout:60000});
+const[id,t0,t1,dt]=process.argv.slice(2);
+console.log(await p.evaluate(([id,t0,t1,dt])=>{const e=EX.find(e=>e.id===id);st.charge(e);st.taille(40,40);const r=[];for(let t=+t0;t<=+t1+1e-6;t+=+dt){st.image(t);const p=st.pr,S=p.p['upperarm01.L'],E=p.p['lowerarm01.L'].clone().sub(S),W=p.p['wrist.L'].clone().sub(S),f=v=>v.toArray().map(x=>x.toFixed(2).padStart(5)).join(' ');r.push(t.toFixed(2)+' ep '+f(S)+' | coude '+f(E)+' | poignet '+f(W)+' | barre '+f(p.mainL)+' angle '+Math.round(p.coudeL)+' '+JSON.stringify(st.err))}return r.join('\n')},[id,t0,t1,dt]));await b.close();process.exit()
