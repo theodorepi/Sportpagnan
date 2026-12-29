@@ -37,7 +37,8 @@ export function driveUI(x) {
   const land = DR.landing();
   async function boot() {
     if (!DR.CLIENT) return;
-    if (land?.err) { if (!land.quiet) { err = say(land.err); toast(err); } }
+    if (land?.f === 'cal' && !land.quiet) { later(4000); } // la réponse est pour l'agenda, voir agenda-sync.js
+    else if (land?.err) { if (!land.quiet) { err = say(land.err); toast(err); } }
     else if (land?.ok && !land.quiet) {
       DR.who().catch(() => {}).then(paint);
       if (!x.ready()) return load(); // premier lancement : on vient chercher ses données
@@ -57,5 +58,5 @@ export function driveUI(x) {
   // Accueil : seulement quand l'envoi automatique est bloqué depuis une semaine
   const note = () => DR.on() && !DR.live() && Date.now() - last() > (DR.state().again ? 864e5 : DR.WEEK) && DR.dirty(x.pack()) ? { ic: `<i class="sp rec">${ic('dl')}</i>`, t: 'Google Drive attend ton accord', s: 'Un appui pour envoyer tes dernières activités', a: 'drGo', d: '' } : null;
   const welcome = () => DR.CLIENT ? btn('drAsk', 'Retrouver mes données sur Google Drive', 'soft') : '';
-  return { box, note, welcome, acts, boot, later, last };
+  return { box, note, welcome, acts, boot, later, last, land };
 }

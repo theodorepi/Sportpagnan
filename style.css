@@ -404,3 +404,4 @@ dialog .ims{min-height:154px}dialog .ims.story{min-height:202px}dialog .ims~.seg
 .finf,.fins{margin-top:20px!important}
 @media(prefers-reduced-motion:no-preference){.anim .bd i{animation:fin-bar .42s cubic-bezier(.2,.7,.2,1) both}.anim .bo i,.anim .finr li{animation:fin-vu .3s ease-out both}.anim :is(.bd i,.bo i,.finr li){animation-delay:calc((var(--r) - var(--t))*1ms)}}
 @keyframes fin-bar{from{transform:scaleY(0)}}@keyframes fin-vu{from{opacity:0}}
+#agm:empty{display:none}dialog a.btn.main{color:var(--on)}
