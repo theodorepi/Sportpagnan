@@ -298,6 +298,11 @@ export function moveItem(items, from, to) {
   return items;
 }
 
+// Retire un exercice : l'enchaînement continue sans lui, et ne se colle pas à l'exercice d'après
+export function removeItem(items, n) {
+  const [x] = items.splice(n, 1); if (x && !x.ss && n) items[n - 1].ss = false; if (items.length) items.at(-1).ss = false; return x;
+}
+
 // Séances modèles par usage : { n: fois sur 60 jours, t: dernière fois }
 export function usage(logs, id, now) {
   const ls = logs.filter(l => l.tpl === id);

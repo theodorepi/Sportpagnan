@@ -18,7 +18,7 @@ export function geneUI(x) {
   const line = (p, k) => { const [a, b] = what(p), on = D.op === k, o = (v, t) => `<button data-a="gnTo" data-k="${k}" data-v="${v}" aria-pressed="${p.to === v}">${t}</button>`;
     return `<li><button data-a="gnOp" data-k="${k}" aria-expanded="${on}"><b class="${p.to === '-' ? 'gx' : ''}">${esc(a)}</b><span>${b}</span>${ic(on ? 'up' : 'down')}</button>${on ? `<div class="wrap gt">${p.opts.map(e => o(e.id, esc(e.name))).join('')}${o('=', 'Garder l’exercice')}${o('-', 'Le passer')}</div>` : ''}</li>`; };
   const list = () => [...D.main, ...D.fin];
-  const sheet = () => { const l = list(), z = GN.zones(l.flatMap(p => p.h)), left = D.n - l.filter(p => p.to === '-').length;
+  const sheet = () => { const l = list(), z = GN.zones(l.flatMap(p => p.h)), left = D.n - D.main.filter(p => p.to === '-').length; // un circuit de fin ne se lance pas sans séance avant
     return head(D.live ? 'Adapter la suite' : 'Adapter la séance') + `<p class="sub">${l.length > 1 ? `${l.length} exercices sollicitent` : 'Un exercice sollicite'} ${z}. Touche une ligne pour changer. ${D.live ? 'Ce que tu as déjà fait reste noté.' : 'Ta séance d’origine ne bouge pas.'}</p><ul class="rows">${l.map(line).join('')}</ul>
     ${left ? '' : `<p class="sub">Il ne reste aucun exercice. Garde-en un, ou choisis une autre séance.</p>`}<div class="bar">${btn('gnAsIs', D.live ? 'Ne rien changer' : 'Sans adapter', 'soft')}${left ? btn('gnGo', D.live ? 'Adapter' : `${ic('play')}Commencer`, 'go') : btn('choose', 'Autre séance', 'go')}</div>`; };
   const keep = () => { list().forEach(p => all().filter(g => p.h.some(h => h.id === g.id)).forEach(g => { (g.c ||= {})[p.e.id] = p.to; })); };
@@ -29,11 +29,11 @@ export function geneUI(x) {
     const main = GN.plan(items, all(), exo, x.exos(), opt()), used = main.map(p => p.to).filter(t => t.length > 1);
     const f = fin?.length ? GN.plan(fin, all(), exo, x.exos(), { ...opt(), has: [...items.map(i => i.ex), ...used] }) : [];
     if (![...main, ...f].some(p => p.to !== '=')) return false; // rien à adapter, ou tout a déjà été gardé
-    D = { main, fin: f, op: -1, n: items.length + (fin?.length || 0), ok: yes => yes ? ok(GN.apply(items, main, exo, x.fit), fin && GN.apply(fin, f, exo, x.fit)) : ok(items, fin) }; open(sheet); return true;
+    D = { main, fin: f, op: -1, n: items.length, ok: yes => yes ? ok(GN.apply(items, main, exo, x.fit), fin && GN.apply(fin, f, exo, x.fit)) : ok(items, fin) }; open(sheet); return true;
   }
   // Pendant la séance : seulement ce qui reste à faire
   function live() {
-    const v = S().live, idx = v.items.map((i, n) => n).filter(n => v.items[n].sets.some(s => !s.ok)), main = GN.plan(idx.map(n => v.items[n]), all(), exo, x.exos(), { ...opt(), has: v.items.map(i => i.ex) }).map(p => ({ ...p, n: idx[p.n] }));
+    const v = S().live, idx = v.items.map((i, n) => n).filter(n => v.items[n].sets.some(s => !s.ok && !s.re)), main = GN.plan(idx.map(n => v.items[n]), all(), exo, x.exos(), { ...opt(), has: v.items.map(i => i.ex) }).map(p => ({ ...p, n: idx[p.n] }));
     if (!main.length) { close(); return toast('Noté. Le reste de ta séance ne force pas dessus.'); }
     D = { main, fin: [], op: -1, n: Infinity, live: true, ok: yes => { close(); if (yes) x.swap(main); } }; open(sheet);
   }
