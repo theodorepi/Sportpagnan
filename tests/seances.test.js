@@ -136,3 +136,11 @@ test('défis : calcul, classement, lien et fusion', async () => {
   assert.deepEqual(D.rank({ ...d, m: 't', d: 5, r: [{ p: 'a', v: 0, at: 1 }, { p: 'b', v: 1500, at: 1 }, { p: 'c', v: 1400, at: 1 }] }).map(x => x.p + x.k), ['c1', 'b2', 'a0']);
   const bad = o => P.unpack(Buffer.from(JSON.stringify({ ...D.forLink(d), ...o })).toString('base64url')); assert.ok(bad({})); for (const o of [{ m: 'toString' }, { f: 'x' }, { to: '2026-01-01' }, { r: [['a b', 'x', 1, 1]] }, { r: [['pami', 'x', '9', 1]] }, { t: -1 }, { m: 'ex', ex: 'nul', xm: 'reps' }, { id: '<b>' }]) assert.equal(bad(o), null, JSON.stringify(o));
 });
+test('marche dans une séance de course : ni allure de course, ni faux record', async () => {
+  const S = await import('../js/seances.js'), { SPORTS } = await import('../js/sports.js'), run = SPORTS.find(s => s.id === 'running'), b = n => ({ b: [{ r: 1, st: [{ n, u: 't', v: 1320, z: 1 }] }] });
+  assert.equal(S.total(b('Marche'), run, 5).km, 2); assert.ok(S.total(b('Footing'), run, 5).km > 3);
+});
+test('annuler garde ce qui a été fait depuis, dans une même séance', async () => {
+  const { undo } = await import('../js/logic.js'), was = { l: [{ id: 'a', feel: 0, sets: [1, 2, 3] }] }, did = { l: [{ id: 'a', feel: 0, sets: [1, 3] }] }, now = { l: [{ id: 'a', feel: 4, sets: [1, 3] }] };
+  assert.deepEqual(undo(was, did, now), { l: [{ id: 'a', feel: 4, sets: [1, 2, 3] }] });
+});

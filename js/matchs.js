@@ -96,11 +96,14 @@ export function forTeam(list, team) {
     return { ext: m.ext, date: m.date, h: m.h, opp: team ? (home ? m.b : m.a) : [m.a, m.b].filter(Boolean).join(' - '), home, place: m.place, res: s || '', min: m.min || 0 };
   }).sort((x, y) => (x.date + x.h < y.date + y.h ? -1 : 1));
 }
+// Calendrier sans numéro de match : « date équipe équipe » sert de repère, un report se reconnaît aux mêmes équipes dans le même ordre
+const noDay = x => /^\d{4}-\d\d-\d\d ./.test(x || '') ? x.slice(10) : '';
+const moved = (events, list, m, sp) => noDay(m.ext) && events.find(x => x.kind === 'match' && (x.sp || 'volley') === sp && !x.res && noDay(x.ext) === noDay(m.ext) && !list.some(y => y.ext === x.ext) && Math.abs(Date.parse(x.date) - Date.parse(m.date)) < 1.2e10);
 // Ajoute les nouveaux matchs et met à jour les anciens (match reporté, score), sans toucher au ressenti
 export function merge(events, list, uid, sp = 'volley') {
   let add = 0, upd = 0;
   for (const m of list) {
-    const e = events.find(x => x.kind === 'match' && (x.sp || 'volley') === sp && (x.ext === m.ext || (!x.ext && x.date === m.date)));
+    const e = events.find(x => x.kind === 'match' && (x.sp || 'volley') === sp && (x.ext === m.ext || (!x.ext && x.date === m.date))) || moved(events, list, m, sp);
     const { min, ...o } = m;
     if (!e) { events.push({ id: uid(), ...(sp !== 'volley' && { sp }), kind: 'match', feel: 0, min: min || 90, ...o }); add++; continue; }
     const ch = Object.keys(o).filter(k => o[k] !== '' && o[k] !== null && o[k] !== e[k]); if (ch.length) upd++;

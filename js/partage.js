@@ -78,7 +78,7 @@ export function draw(cv, o) {
   if (o.photo) {
     const i = o.photo, k = Math.max(W / i.naturalWidth, H / i.naturalHeight), w = i.naturalWidth * k, h = i.naturalHeight * k; g.drawImage(i, (W - w) / 2, (H - h) / 2, w, h);
     const sh = (a, b, c) => { const l = g.createLinearGradient(0, a, 0, b); c.forEach(([p, x]) => l.addColorStop(p, `rgba(12,13,18,${x})`)); g.fillStyle = l; g.fillRect(0, Math.min(a, b), W, Math.abs(b - a)); };
-    sh(0, 260, [[0, .5], [1, 0]]); sh(H, H - (o.rows?.length ? 1100 : 800), [[0, .9], [.45, .66], [1, 0]]);
+    sh(0, 260, [[0, .5], [1, 0]]); sh(H, H - (o.rows?.length ? 1100 : 800) - (o.fmt === 'story' ? 300 : 0), [[0, .9], [.75, .66], [1, 0]]);
   } else { g.fillStyle = '#14151c'; g.fillRect(0, 0, W, H); }
   const mut = o.photo ? 'rgba(255,255,255,.8)' : '#a2a4b2', top = o.fmt === 'story' ? 250 : P + 30, bot = o.fmt === 'story' ? H - 260 : H - P;
   // En haut : le sport ou la période, et l'appli

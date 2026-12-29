@@ -35,3 +35,7 @@ test('saison : jours choisis, coupures et suppressions', () => {
   const s = { from: '2026-09-01', to: '2026-10-31', days: { 1: { h: '20:00', min: 120 } }, off: [{ from: '2026-10-17', to: '2026-11-02' }], skip: ['2026-09-14'] };
   assert.deepEqual(M.seasonDates(s, '2026-09-08', addDays, kdate).map(x => x.date), ['2026-09-21', '2026-09-28', '2026-10-05', '2026-10-12']);
 });
+test('match reporté sans numéro : déplacé, pas doublé', () => {
+  let n = 0; const uid = () => 'r' + n++, imp = t => M.forTeam(M.parseMatches(t), 'RENNES VB'), ev = []; M.merge(ev, imp('17/04/2027 20:00\nRENNES VB\nSAINT-MALO'), uid); assert.equal(ev.length, 1);
+  M.merge(ev, imp('18/04/2027 20:00\nRENNES VB\nSAINT-MALO'), uid); assert.equal(ev.length, 1); assert.equal(ev[0].date, '2027-04-18');
+});

@@ -204,7 +204,7 @@ export function warmup(w, bar = 0, step = 2.5) {
 // Recherche en français ou en anglais : « pull up », « pullups » et « tractions » trouvent les mêmes exercices.
 // Renvoie 0 (nom exact), 1 (début du nom), 2 (mots trouvés) ou -1.
 // Abréviations courantes, développées avant la recherche
-const ABBR = { dc: 'developpe couche', di: 'developpe incline', sdt: 'souleve de terre', sdtr: 'souleve de terre roumain', dm: 'developpe militaire', ohp: 'developpe militaire', bp: 'developpe couche', dl: 'souleve de terre', bss: 'squat bulgare', mu: 'muscle up', fl: 'front lever', bl: 'back lever', hspu: 'pompes en equilibre', ht: 'hip thrust', bw: 'poids du corps', kb: 'kettlebell', db: 'dumbbell', bb: 'barbell', cmj: 'countermovement jump' };
+const ABBR = { dvp: 'developpe', dc: 'developpe couche', di: 'developpe incline', sdt: 'souleve de terre', sdtr: 'souleve de terre roumain', dm: 'developpe militaire', ohp: 'developpe militaire', bp: 'developpe couche', dl: 'souleve de terre', bss: 'squat bulgare', mu: 'muscle up', fl: 'front lever', bl: 'back lever', hspu: 'pompes en equilibre', ht: 'hip thrust', bw: 'poids du corps', kb: 'kettlebell', db: 'dumbbell', bb: 'barbell', cmj: 'countermovement jump' };
 export const expand = q => ABBR[q] ? ABBR[q].replace(/ /g, '-') : q.split('-').map(w => ['kb', 'db', 'bb'].includes(w) ? ABBR[w] : w).join('-');
 // Nombre de fautes entre deux mots : lettre en trop, oubliée, changée ou inversée
 export function typos(a, b, max = 2) {
@@ -348,16 +348,19 @@ export const unlink = (items, n) => { groups(items).find(g => g.includes(items[n
 
 // Annuler une action sans toucher à ce qui a été fait depuis : was et did encadrent l'action, now est l'état actuel
 export function undo(was, did, now) {
-  const j = JSON.stringify, out = { ...now }, ids = l => Array.isArray(l) && l.every(x => x && typeof x === 'object' && x.id);
-  for (const k of new Set([...Object.keys(was), ...Object.keys(did)])) {
-    if (j(was[k]) === j(did[k])) continue;
-    if (j(now[k]) === j(did[k])) { out[k] = was[k]; continue; }
-    if (![was[k], did[k], now[k]].every(ids)) continue;
-    const w = new Map(was[k].map(x => [x.id, x])), d = new Map(did[k].map(x => [x.id, x])), l = now[k].filter(x => !d.has(x.id) || w.has(x.id)).map(x => w.has(x.id) && d.has(x.id) && j(w.get(x.id)) !== j(d.get(x.id)) ? w.get(x.id) : x);
-    was[k].forEach((x, n) => { if (!d.has(x.id)) l.splice(Math.min(n, l.length), 0, x); });
-    out[k] = l;
+  const j = JSON.stringify, L = Array.isArray, ids = l => l.every(x => x && typeof x === 'object' && x.id);
+  if (j(was) === j(did)) return now; if (j(now) === j(did)) return was;
+  if (![was, did, now].every(x => x && typeof x === 'object') || L(was) !== L(did) || L(was) !== L(now)) return now;
+  if (!L(was)) { const out = { ...now }; for (const k of new Set([...Object.keys(was), ...Object.keys(did)])) { const v = undo(was[k], did[k], now[k]); if (v === undefined) delete out[k]; else out[k] = v; } return out; }
+  if ([was, did, now].every(ids)) {
+    const w = new Map(was.map(x => [x.id, x])), d = new Map(did.map(x => [x.id, x])), l = now.filter(x => !d.has(x.id) || w.has(x.id)).map(x => w.has(x.id) && d.has(x.id) ? undo(w.get(x.id), d.get(x.id), x) : x);
+    was.forEach((x, n) => { if (!d.has(x.id)) l.splice(Math.min(n, l.length), 0, x); }); return l;
   }
-  return out;
+  if (was.length === did.length && did.length === now.length) return now.map((x, n) => undo(was[n], did[n], x));
+  if (now.length < did.length) return now; let a = 0, z = 0; // retrait ou ajout : on ne remet que la partie changée
+  while (a < Math.min(was.length, did.length) && j(was[a]) === j(did[a])) a++;
+  while (z < Math.min(was.length, did.length) - a && j(was.at(-1 - z)) === j(did.at(-1 - z))) z++;
+  return [...now.slice(0, a), ...was.slice(a, was.length - z), ...now.slice(did.length - z)];
 }
 
 // Valeurs qui ressemblent à une faute de frappe : renvoie la question à poser, ou une chaîne vide

@@ -298,9 +298,11 @@ const LENT = [[/traîneau/i, 40], [/burpees/i, 55], [/fentes|sur les mains/i, 45
 export const secs = (x, s, pace) => x.u === 't' ? x.v : x.u === 'd' ? x.v / 1000 * (s.k !== 'dist' && lent(x) ? lent(x) : s.id === 'triathlon' ? /natation/i.test(x.n) ? 23 : /vélo/i.test(x.n) ? 2.2 : 6 : pace || VIT[s.id] || 6) * MUL[x.z] * 60 : x.v * (UN[x.w] || 8);
 // Une étape « repos » d'un sport à distance ne compte que si l'on avance vraiment : pas en natation
 const moves = (x, s) => s.k === 'dist' && s.id !== 'ski' && s.id !== 'triathlon' && x.u === 't' && !(x.z === 0 && (s.m || /repos|pause|transition|contrôle/i.test(x.n)));
+// Allure d'une étape : marcher pendant une séance de course ne se compte pas à l'allure de course
+const vit = (x, s, pace) => ['running', 'trail'].includes(s.id) && /^marche/i.test(x.n) ? 11 : (pace || VIT[s.id] || 8) * MUL[x.z];
 export function total(q, s, pace) {
   let sec = 0, m = 0, est = false;
-  for (const x of flat(q)) { sec += secs(x, s, pace); if (x.u === 'd') m += x.v; else if (moves(x, s)) { m += x.v / 60 / ((pace || VIT[s.id] || 8) * MUL[x.z]) * 1000; est = true; } }
+  for (const x of flat(q)) { sec += secs(x, s, pace); if (x.u === 'd') m += x.v; else if (moves(x, s)) { m += x.v / 60 / vit(x, s, pace) * 1000; est = true; } }
   return { min: Math.max(1, Math.round(sec / 60)), km: s.k === 'dist' ? Math.round(m / (est ? 100 : 1)) / (est ? 10 : 1000) : 0, est };
 }
 export const qty = x => x.u === 't' ? x.v < 60 ? `${x.v} s` : x.v % 60 ? clock(x.v) : `${x.v / 60} min` : x.u === 'd' ? x.v >= 1000 && x.v % 1000 !== 0 && x.v < 10000 ? `${nf(x.v, 0)} m` : x.v >= 3000 ? `${nf(x.v / 1000, 1)} km` : `${nf(x.v, 0)} m` : `${x.v} ${x.v < 2 ? (x.w || 'répétitions').replace(/s( |$)/g, '$1') : x.w || 'répétitions'}`;
@@ -329,7 +331,7 @@ export function result(run, s, pace, now) {
   const st = flat(run), end = run.done || run.pausedAt || now, min = Math.max(1 / 60, (end - run.start - run.lost) / 6e4); let m = 0, est = false;
   const laps = [...run.laps, ...(run.done || run.n >= st.length ? [] : [{ n: run.n, s: (end - run.from) / 1000, part: true, ok: run.ok, ko: run.ko }])], out = [], gs = []; let nb = 0;
   for (const l of laps) {
-    const x = st[l.n]; if (x.u === 'd' && !l.part) m += x.v; else if (moves(x, s)) { m += l.s / 60 / ((pace || VIT[s.id] || 8) * MUL[x.z]) * 1000; est = true; }
+    const x = st[l.n]; if (x.u === 'd' && !l.part) m += x.v; else if (moves(x, s)) { m += l.s / 60 / vit(x, s, pace) * 1000; est = true; }
     if (l.ok) { nb += l.ok; if (x.g) gs.push(x.g); }
     if (l.ok + l.ko > 0) out.push({ t: `${x.n}${x.g ? `, ${x.g}` : ''}`, ok: l.ok, ko: l.ko }); else if (x.u === 'd' && !l.part) out.push({ t: `${qty(x)}, ${x.n[0].toLowerCase()}${x.n.slice(1)}`, s: l.s });
   }

@@ -41,7 +41,7 @@ export function plan(p, from, pg, get, sport, uid, pace = () => 0) {
 }
 // Copie modifiable d'un programme tout prêt : la semaine la plus courante sert de semaine type, les autres sont notées à part
 export function fromReady(r, uid) {
-  const p = { ...blank(uid()), name: r.name + ' (copie)', n: (r.run || r.w).length }, o = { p, seqs: [], tpls: [] }, ids = {}, days = [...r.days].sort((a, b) => (a + 6) % 7 - (b + 6) % 7);
+  const p = { ...blank(uid()), name: r.name + ' (copie)', test: 1, n: (r.run || r.w).length }, o = { p, seqs: [], tpls: [] }, ids = {}, days = [...r.days].sort((a, b) => (a + 6) % 7 - (b + 6) % 7);
   const weeks = (r.run || r.w).map((w, k) => w.map((x, i) => {
     const key = JSON.stringify(x);
     if (!ids[key]) { const id = uid(); if (r.run) o.seqs.push({ id, sp: r.sp, name: `${r.name}, semaine ${k + 1}${JSON.stringify(w[0]) !== JSON.stringify(w[1]) ? `, sortie ${i + 1}` : ''}`, b: build(x), pg: p.id }); else o.tpls.push({ id, name: r.t[x][0], cat: 'muscu', items: structuredClone(r.t[x][1]), pg: p.id }); ids[key] = id; }
