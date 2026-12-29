@@ -249,6 +249,8 @@ const weeksOf = (es, n, f, wk = monday(today())) => Array.from({ length: n }, (_
 const sum = (es, f) => es.reduce((n, e) => n + (e[f] || 0), 0);
 // ---------- Choix des sports
 let W = null;
+// Ouvert par un raccourci ou un lien, l'appli n'est pas passée par l'accueil : les sports se choisissent alors dans les réglages
+const spList = () => S.sports || (document.body.classList.contains('inwel') ? W.on : S.sports = []);
 const spPick = on => Object.entries(FAMS).map(([k, n]) => `<div class="fld">${n}<div class="wrap">${[...SPORTS, ...S.mine].filter(s => (s.f || 'aut') === k).map(s => `<button data-a="spTog" data-v="${s.id}" aria-pressed="${on.includes(s.id)}">${esc(s.name)}</button>`).join('')}</div></div>`).join('') + btn('spNew', 'Ajouter un autre sport', 'soft');
 const vWelcome = () => { W ||= { on: [], me: '' }; return `<section class="welc"><div class="fri" aria-hidden="true">${['muscu', 'volley', 'running', 'natation', 'foot', 'velo'].map(i => chip(i)).join('')}</div><h1>Quels sports tu pratiques ?</h1><p>La muscu et la préparation physique sont déjà incluses.</p></section>
   <section class="t">${spPick(W.on)}</section>
@@ -1528,10 +1530,10 @@ const A = {
   runSave: () => { A.runLog(); A.bok(); },
   runLog: () => { const v = S.run, s = spOf(v.sp), r = SQ.result(v, s, usualPace(v.sp), Date.now()), ev = S.events.some(e => e.id === v.ev && !L.evDone(e)) ? v.ev : ''; openLog(v.sp, { id: ev, kind: 'entr', wo: v.wo, ty: v.ty, name: v.name, min: r.min, ...((v.km || r.km) && { km: v.km || r.km }), date: dkey(v.start), h: new Date(v.start).toTimeString().slice(0, 5), gr: r.gr, nb: r.nb, laps: r.laps, est: false, guess: r.est && !v.km, run: true }); },
   // sports
-  spTog: d => { const l = S.sports ? S.sports : W.on, i = l.indexOf(d.v); if (i < 0) l.push(d.v); else l.splice(i, 1); save(); if (sheet.open) drawSheet(); else render(); },
+  spTog: d => { const l = spList(), i = l.indexOf(d.v); if (i < 0) l.push(d.v); else l.splice(i, 1); save(); if (sheet.open) drawSheet(); else render(); },
   welOk: () => { S.sports = W.on; if (W.me.trim()) S.set.me = W.me.trim(); W = null; save(); render(); scrollTo(0, 0); }, spEdit: () => open(spSheet),
   spNew: () => { N = { name: '', k: 'club' }; open(spNewSheet); }, nk: d => { N.k = d.v; drawSheet(); },
-  nok: () => { const name = N.name.trim(); if (!name) return toastIn('Donne un nom à ton sport.'); const s = { id: 'x-' + uid(), name, k: N.k, min: 60, ...(N.k === 'club' && { g: 'Match' }), ...(N.k === 'dist' && { pace: 'h' }) }; S.mine.push(s); (S.sports || W.on).push(s.id); save(); if (S.sports) open(spSheet); else close(); },
+  nok: () => { const name = N.name.trim(); if (!name) return toastIn('Donne un nom à ton sport.'); const s = { id: 'x-' + uid(), name, k: N.k, min: 60, ...(N.k === 'club' && { g: 'Match' }), ...(N.k === 'dist' && { pace: 'h' }) }; S.mine.push(s); spList().push(s.id); save(); if (S.sports) open(spSheet); else close(); },
   spGo: d => { ptab = d.v; go('progres'); }, sm: d => { sm = d.v; render(); }, sea: d => { sea = d.v; render(); }, spSea: () => { sea = ptab; mode = 'saison'; go('planning'); },
   hrAdd: d => openSor('', d.id), hrAt: d => { J.at = +d.v; drawSheet(); },
   hrOk: async () => { const me = J, o = J.acts[J.at], id = J.to, z = S.events.find(e => e.id !== id && R.known([e], o)); if (!o || me.go) return; if (z) return toastIn(`Cette activité est déjà dans ton journal, le ${fdate(z.date)}. Supprime-la d’abord pour la mettre ici.`);
