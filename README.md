@@ -32,6 +32,7 @@ Lancer : `npx http-server`. Tester : `npm test`. Après chaque modification : `n
 ## Photos, partage et bilans
 
 - `js/photos.js` range les photos dans IndexedDB (base `sportpagnan`). Une séance ou un événement ne garde que leurs identifiants dans `ph`. La sauvegarde les ajoute dans un champ `photos`, retiré à la restauration. Celles qui ne servent plus sont effacées au démarrage suivant.
-- `js/partage.js` fabrique les liens de séance (`#ajout-…`, contenu dans l'adresse après le `#`) et les images. `unpack` valide tout ce qui vient d'un lien : ne rien ajouter au format sans l'y contrôler.
+- `js/partage.js` fabrique les liens de séance (`#ajout-…`, contenu dans l'adresse après le `#`) et les images. `unpack` valide tout ce qui vient d'un lien : ne rien ajouter au format sans l'y contrôler. Un programme (`packPlan`) est compressé, son code commence par `z1` et passe par `open` avant `unpack`.
+- `ef` sur un exercice de séance ou de journal décrit le type d'effort et le tempo (voir `EFFORTS` dans `js/logic.js`). `varOf` met l'isométrique et l'excentrique à part de l'historique habituel.
 - `js/bilans.js` calcule les bilans, les objectifs réguliers (`S.obj`), les records par sport, les semaines d'affilée et le signal de fatigue.
 - `aide.html` et `legal.html` sont des pages fixes, avec `doc.css` et les captures de `img/`. Les relire à chaque changement d'écran.

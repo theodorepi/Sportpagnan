@@ -50,6 +50,10 @@ export function fromReady(r, uid) {
   const best = Object.entries(cnt).sort((a, b) => b[1] - a[1])[0], base = best[1] > 1 ? best[0] : JSON.stringify(weeks[0]), own = l => l.map(s => ({ ...s, id: uid() }));
   p.wk = own(JSON.parse(base)); weeks.forEach((w, k) => { if (JSON.stringify(w) !== base) p.ov[k] = { l: own(w) }; }); return o;
 }
+// Jours utilisés, et programme déplacé sur d'autres jours en gardant l'ordre de la semaine
+const wd = d => (d + 6) % 7, lists = p => [p.wk, ...Object.values(p.ov).map(v => v.l || [])];
+export const daysOf = p => [...new Set(lists(p).flat().map(s => s.d))].sort((a, b) => wd(a) - wd(b));
+export function remap(p, days) { const a = daysOf(p), b = [...days].sort((x, y) => wd(x) - wd(y)); if (a.length === b.length) lists(p).flat().forEach(s => { s.d = b[a.indexOf(s.d)]; }); return p; }
 const id = x => typeof x === 'string' && /^[a-z0-9-]+$/.test(x), num = (x, a, b) => typeof x === 'number' && x >= a && x <= b;
 const okS = s => !!s && id(s.id) && id(s.sp) && Number.isInteger(s.d) && num(s.d, 0, 6) && ['t', 's', 'f'].includes(s.k) && (s.k === 'f' || id(s.ref)) && num(s.min, 0, 1440) && (s.km === undefined || num(s.km, 0, 1000)) && (s.h === undefined || /^(\d\d:\d\d)?$/.test(s.h));
 export const okPlan = p => !!p && id(p.id) && typeof p.name === 'string' && Number.isInteger(p.n) && num(p.n, 1, MAX) && Array.isArray(p.wk) && p.wk.every(okS) && num(p.up, 0, 50) && Number.isInteger(p.light) && num(p.light, 0, 12) && num(p.cut, 0, 100) && !!p.ov && Object.entries(p.ov).every(([k, v]) => /^\d{1,2}$/.test(k) && !!v && (v.f === undefined || num(v.f, 0, 300)) && (v.l === undefined || (Array.isArray(v.l) && v.l.every(okS))));

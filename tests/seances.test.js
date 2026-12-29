@@ -90,3 +90,24 @@ test('programmes créés : progression, semaines à part, planning multisport', 
   const sh = R.again([o.events, o.plan], 'inst', 2, 1, () => false, '2027-01-04', uid); assert.equal(sh, 7); assert.equal(o.plan[1].date, '2027-01-25'); assert.equal(o.plan[0].date, '2027-01-04');
   for (const r of R.PROGS) { const c = P.fromReady(r, uid); assert.ok(P.okPlan(c.p), r.id); const all = P.plan(c.p, '2027-01-04', 'z', s => [...c.tpls, ...c.seqs].find(x => x.id === s.ref), sp, uid); assert.equal(all.events.length + all.plan.length, R.weeks(r) * r.per); const m = R.make(r, '2027-01-04', r.days, uid); assert.deepEqual([...all.events, ...all.plan].map(x => x.date).sort(), [...m.events, ...m.plan].map(x => x.date).sort()); }
 });
+
+test('type d’effort : tempo, historique à part, partage', async () => {
+  const L = await import('../js/logic.js'), P = await import('../js/partage.js');
+  assert.equal(L.effTxt({ k: 'exc', t: [5, 0, 0, 1] }), 'excentrique, tempo 5-0-X-1'); assert.equal(L.effTxt({ k: 'iso', s: 20 }), 'isométrique, tenue 20 s'); assert.equal(L.effTxt(undefined), '');
+  assert.equal(L.repSecs({ t: [3, 1, 0, 0] }), 5); assert.equal(L.setSecs({ lo: 6, hi: 10, ef: { t: [3, 1, 1, 0] } }), 40); assert.equal(L.setSecs({ lo: 8, hi: 8 }), 40);
+  const e = { t: [3, 0, 1, 0] }; assert.equal(L.paceAt(e, 2, 1).n, 'Place-toi'); assert.deepEqual([3.1, 6.2, 7.1].map(x => { const p = L.paceAt(e, 2, x); return [p.n, p.rep]; }), [['Excentrique', 0], ['Concentrique', 0], ['Excentrique', 1]]); assert.ok(L.paceAt(e, 2, 11.1).end);
+  const it = (a, ef) => ({ ex: 'back-squat', sets: [{ a, b: 1 }], ...(ef && { ef }) }), logs = [{ id: 'a', t: 1, items: [it(100)] }, { id: 'b', t: 2, items: [it(150, { k: 'iso', s: 10 })] }, { id: 'c', t: 3, items: [it(110)] }];
+  assert.deepEqual(L.historyOf(logs, 'back-squat').map(h => h.work[0].a), [100, 110]); assert.equal(L.historyOf(logs, 'back-squat', Infinity, 'iso').length, 1);
+  const ex = () => ({ id: 'back-squat', cat: 'muscu', type: 'kg' }); assert.equal(L.recordsIn(logs, logs[1], ex).length, 0); assert.equal(L.recordsIn(logs, logs[2], ex)[0].to, 110);
+  assert.ok(!L.okEf({ k: 'zz' })); assert.ok(!L.okEf({ t: [1, 2, 3] }));
+  const t = { name: 'S', cat: 'muscu', items: [{ ex: 'back-squat', sets: 3, lo: 5, hi: 5, rest: 90, ef: { k: 'exc', t: [5, 0, 1, 0] } }] }; assert.deepEqual(P.unpack(P.packTpl(t, ex)).t.items[0].ef, t.items[0].ef);
+});
+test('programme dans un lien : aller et retour, jours déplacés, refus', async () => {
+  const P = await import('../js/partage.js'), PL = await import('../js/plans.js'), R = await import('../js/programmes.js'), { spOf, SPORTS } = await import('../js/sports.js'), { EXOS } = await import('../js/exos.js'); let n = 0; const uid = () => 'u' + n++, exo = id => EXOS.find(e => e.id === id), sport = id => id === 'x-kin' ? { id, name: 'Kin-ball', k: 'club', min: 80 } : SPORTS.find(s => s.id === id);
+  for (const r of R.PROGS) {
+    const c = PL.fromReady(r, uid); c.p.wk.push({ id: 'f1', d: 3, k: 'f', sp: 'x-kin', min: 80, h: '20:00' }); const code = await P.packPlan(c.p, s => [...c.tpls, ...c.seqs].find(x => x.id === s.ref), exo, sport, id => id.startsWith('x-')); assert.ok(code.startsWith('z1') && code.length < 6000, r.id + code.length);
+    assert.equal(P.codeIn('https://exemple.fr/#ajout-' + code), code); const o = P.unpack(await P.open(code)); assert.equal(o.k, 'p'); assert.equal(o.p.n, c.p.n); assert.equal(o.p.wk.length, c.p.wk.length); assert.equal(o.p.wk.at(-1).m.name, 'Kin-ball'); assert.deepEqual(Object.keys(o.p.ov), Object.keys(c.p.ov)); assert.equal(o.s.length, c.tpls.length + c.seqs.length);
+  }
+  const m = PL.remap({ wk: [{ d: 1 }, { d: 3 }, { d: 0 }], ov: { 2: { l: [{ d: 3 }] } } }, [6, 2, 4]); assert.deepEqual(m.wk.map(s => s.d), [2, 4, 6]); assert.equal(m.ov[2].l[0].d, 4);
+  assert.equal(await P.open('z1' + 'A'.repeat(50)), ''); assert.equal(P.unpack(btoa(JSON.stringify({ v: 1, k: 'p', n: 'x', w: 900, up: 0, li: 0, cu: 40, wk: [], s: [] }))), null);
+});

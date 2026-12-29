@@ -19,11 +19,11 @@ export const labelA = t => ({ kg: 'Charge (kg)', pc: 'Lest (kg)', secl: 'Charge 
 
 export function fmtSet(t, s) {
   const b = isSec(t) ? (s.b >= 60 ? clock(s.b) : `${nf(s.b)} s`) : nf(s.b, 0);
-  if (t === 'kg') return s.a ? `${nf(s.a, 2)} kg × ${b}` : `${b} reps`;
+  if (t === 'kg') return s.a ? `${nf(s.a, 2)} kg × ${b}` : `${b} ${b === 1 ? 'rep' : 'reps'}`;
   if (t === 'cht') return s.a ? `${nf(s.a, 2)} s${s.b > 1 ? ` × ${b}` : ''}` : `${b} passage${s.b > 1 ? 's' : ''}`;
   if (t === 'cm') return s.a ? `${nf(s.a)} cm × ${b}` : `${b} sauts`;
   const lest = hasA(t) && s.a ? ` +${nf(s.a, 2)} kg` : '';
-  return isSec(t) ? b + lest : `${b} reps${lest}`;
+  return isSec(t) ? b + lest : `${b} ${b === 1 ? 'rep' : 'reps'}${lest}`;
 }
 export const fmtTarget = (t, i) => {
   const r = i.lo === i.hi || !i.hi ? `${i.lo}` : `${i.lo} à ${i.hi}`;
@@ -55,11 +55,30 @@ export const METRICS = {
 export const bestOf = (m, vs) => METRICS[m].low ? Math.min(...vs) : Math.max(...vs);
 export const metricsOf = (t, bw) => bw ? ['bw1', 'reps', 'lest', 'tot'] : ({ kg: ['e1', 'max', 'vol'], pc: ['reps', 'lest', 'tot'], rep: ['reps', 'tot'], sec: ['sec', 'tsec'], secl: ['sec', 'max', 'tsec'], cm: ['cm', 'tot'], cht: ['tm', 'tot'] }[t]);
 
+// ---------- Type d'effort et tempo, réglés sur un exercice d'une séance : ef = { k type, s secondes de tenue (iso), t [excentrique, pause étirée, concentrique (0 : explosif), pause contractée] }
+export const EFFORTS = { exc: 'Excentrique', iso: 'Isométrique', exp: 'Explosif', con: 'Concentrique' };
+export const canEf = type => ['kg', 'pc', 'rep'].includes(type);
+export const okEf = e => !!e && typeof e === 'object' && (e.k === undefined || Object.hasOwn(EFFORTS, e.k)) && (e.s === undefined || (Number.isInteger(e.s) && e.s > 0 && e.s <= 600)) && (e.t === undefined || (Array.isArray(e.t) && e.t.length === 4 && e.t.every(n => Number.isInteger(n) && n >= 0 && n <= 60)));
+export const isIso = e => e?.k === 'iso' && e.s > 0;
+// Isométrique et excentrique ne se comparent pas aux charges habituelles : ils ont leur propre historique
+export const varOf = i => ['iso', 'exc'].includes(i.ef?.k) ? i.ef.k : '';
+export const tempoTxt = t => t.map((n, i) => i === 2 && !n ? 'X' : n).join('-');
+export const effTxt = e => !e ? '' : [e.k && EFFORTS[e.k].toLowerCase(), isIso(e) ? `tenue ${e.s} s` : e.t && `tempo ${tempoTxt(e.t)}`].filter(Boolean).join(', ');
+const PH = ['Excentrique', 'Pause', 'Concentrique', 'Pause'];
+export const phases = e => isIso(e) ? [{ n: 'Tiens', d: e.s }] : e?.t ? e.t.map((d, i) => ({ n: i === 2 && !d ? 'Explosif' : PH[i], d: i === 2 && !d ? 1 : d })).filter(p => p.d) : [];
+export const repSecs = e => phases(e).reduce((n, p) => n + p.d, 0);
+export const setSecs = i => { const r = repSecs(i.ef); return r ? Math.max(10, r * ((i.lo + (i.hi || i.lo)) / 2 || 1)) : 40; };
+// Où en est-on du tempo après el secondes ? Trois secondes pour se placer
+export function paceAt(e, reps, el) {
+  const ps = phases(e), one = repSecs(e); if (el < 3) return { k: -1, n: 'Place-toi', left: 3 - el, rep: 0 }; let x = el - 3; const rep = Math.floor(x / one); if (rep >= reps) return { end: true, rep: reps }; x -= rep * one;
+  for (let k = 0; k < ps.length; k++) { if (x < ps[k].d) return { k: rep * ps.length + k, n: ps[k].n, left: ps[k].d - x, rep }; x -= ps[k].d; }
+  return { end: true, rep: reps };
+}
 // Toutes les fois où un exercice a été fait, de la plus ancienne à la plus récente
-export function historyOf(logs, ex, before = Infinity) {
+export function historyOf(logs, ex, before = Infinity, v = '') {
   const out = [];
   for (const l of logs) if (l.t < before) {
-    const its = l.items.filter(i => i.ex === ex);
+    const its = l.items.filter(i => i.ex === ex && varOf(i) === v);
     // un circuit et des séries classiques d'une même séance restent séparés
     for (const circ of [false, true]) { const sets = its.filter(i => !!(l.circ || i.c) === circ).flatMap(i => i.sets); if (work(sets).length) out.push({ t: l.t, log: l.id, circ, sets, work: work(sets) }); }
   }
@@ -79,12 +98,12 @@ export function peak(type, hist) {
 // Records battus dans une séance, par rapport à tout ce qui la précède
 export function recordsIn(logs, log, exo) {
   const out = [];
-  for (const ex of new Set(log.items.map(i => i.ex))) {
+  for (const ex of new Set(log.items.filter(i => !varOf(i)).map(i => i.ex))) {
     const e = exo(ex);
     if (!e || e.cat === 'mob' || e.cat === 'prev') continue;
     const prev = historyOf(logs.filter(l => l.id !== log.id), ex, log.t).flatMap(h => h.work);
     if (!prev.length) continue;
-    const now = work(log.items.filter(i => i.ex === ex).flatMap(i => i.sets));
+    const now = work(log.items.filter(i => i.ex === ex && !varOf(i)).flatMap(i => i.sets));
     for (const m of metricsOf(e.type)) {
       if (['vol', 'tot', 'tsec'].includes(m)) continue;
       const a = METRICS[m].f(prev), b = METRICS[m].f(now);
@@ -99,7 +118,7 @@ export const volume = (log, exo) => log.items.reduce((n, i) => {
   return t === 'kg' || t === 'pc' ? n + work(i.sets).reduce((m, s) => m + (s.a + w) * s.b, 0) : n;
 }, 0);
 export const countSets = log => log.items.reduce((n, i) => n + work(i.sets).length, 0);
-export const estimate = items => items.reduce((n, i) => n + (i.sets.length ?? i.sets) * (40 + (i.ss ? 0 : i.rest)), 0) / 60;
+export const estimate = items => items.reduce((n, i) => n + (i.sets.length ?? i.sets) * (setSecs(i) + (i.ss ? 0 : i.rest)), 0) / 60;
 
 // Conseil de progression : toutes les séries de travail ont atteint le haut de la fourchette
 export function advice(type, target, last, step = 2.5) {

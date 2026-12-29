@@ -6,7 +6,7 @@ import { PROGS, okProg } from './programmes.js';
 import { okPlan } from './plans.js';
 import { okHr } from './cardio.js';
 import { okObj } from './bilans.js';
-import { CIRC, METRICS, addDays, dkey, kdate, monday } from './logic.js';
+import { CIRC, METRICS, addDays, dkey, kdate, monday, okEf } from './logic.js';
 
 const KEY = 'elan.v1';
 export const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
@@ -59,11 +59,11 @@ export const isBackup = o => {
   const day = d => /^\d{4}-\d\d-\d\d$/.test(d);
   const id = x => str(x) && /^[a-z0-9-]+$/.test(x);
   const circ = c => c === undefined || (!!c && Object.hasOwn(CIRC, c.m) && [c.rounds, c.on, c.off, c.pause].every(n => Number.isInteger(n) && n >= 0 && n <= 600) && c.rounds > 0 && c.on > 0);
-  const its = l => arr(l) && l.every(i => id(i.ex) && [i.sets, i.lo, i.hi, i.rest].every(num));
+  const its = l => arr(l) && l.every(i => id(i.ex) && [i.sets, i.lo, i.hi, i.rest].every(num) && (i.ef === undefined || okEf(i.ef)));
   const fin = f => f === undefined || (!!f && !!f.circ && circ(f.circ) && its(f.items));
   return !!o && o.v === 1 && arr(o.tpls) && arr(o.logs) && arr(o.plan) && arr(o.custom) &&
     o.tpls.every(t => id(t.id) && circ(t.circ) && str(t.name) && its(t.items) && fin(t.fin)) &&
-    o.logs.every(l => id(l.id) && circ(l.circ) && circ(l.fin) && str(l.name) && typeof l.t === 'number' && arr(l.items) && l.items.every(i => id(i.ex) && arr(i.sets) && i.sets.every(set))) &&
+    o.logs.every(l => id(l.id) && circ(l.circ) && circ(l.fin) && str(l.name) && typeof l.t === 'number' && arr(l.items) && l.items.every(i => id(i.ex) && (i.ef === undefined || okEf(i.ef)) && arr(i.sets) && i.sets.every(set))) &&
     o.plan.every(p => id(p.id) && /^\d{4}-\d\d-\d\d$/.test(p.date)) &&
     o.custom.every(e => id(e.id) && str(e.name) && str(e.group) && arr(e.equip) && e.equip.every(id) && ['kg', 'pc', 'rep', 'sec', 'secl', 'cm', 'cht'].includes(e.type)) &&
     (o.events ?? []).every(e => id(e.id) && day(e.date) && ['entr', 'match'].includes(e.kind) && typeof e.min === 'number' && typeof e.feel === 'number' &&
