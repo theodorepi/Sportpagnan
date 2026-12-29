@@ -15,6 +15,7 @@ import * as PL from './plans.js';
 import { SPRITE, hasSol, teintes, barre } from './sols.js';
 import * as C from './charts.js';
 import * as G3 from './gestes3d.js';
+import * as GS from './gestes.js';
 import * as MU from './muscles.js';
 import * as C3 from './corps3d.js';
 import * as FD from './fond.js';
@@ -317,11 +318,11 @@ const qaRows = () => {
   const q = L.expand(slug(qa)), hit = n => slug(n).includes(q), row = (d, n, x, to, go) => `<li class="ag"><button data-a="go" data-to="${to}">${chip(d)}<span><b>${esc(n)}</b><span>${x}</span></span></button>${go ? `<button class="icb playb" ${go} aria-label="Commencer ${esc(n)}">${ic('play')}</button>` : ''}</li>`;
   const se = [...S.tpls.filter(t => !t.pg && hit(t.name)).map(t => row(t.circ ? 'circ' : hasSol(t.cat) ? t.cat : 'muscu', t.name, t.items.length ? L.dur(mins(t)) : 'Séance vide', `seance-${t.id}`, t.items.length && `data-a="start" data-id="${t.id}"`)), ...S.seqs.filter(x => !x.pg && hit(x.name)).map(x => row(x.sp, x.name, `${esc(spName(x.sp))} · ${L.dur(seqTot(x).min)}`, `sport-${x.id}`, SQ.flat(x).length && `data-a="runGo" data-id="${x.id}"`))];
   const ty = mySp().flatMap(s => SQ.typesOf(s).filter(t => hit(t.name) || hit(s.name)).map(t => `<li class="ag"><button data-a="seqNew" data-sp="${s.id}" data-v="${t.id}">${chip(s.id)}<span><b>${esc(t.name)}</b><span>${esc(s.name)} · ${esc(t.sub)}</span></span></button><button class="icb playb" data-a="tyGo" data-sp="${s.id}" data-v="${t.id}" aria-label="Commencer ${esc(t.name)}">${ic('play')}</button></li>`));
-  const fi = SKILLS.filter(s => hit(s.name)), ex = filtered({ q: qa }), sec = (n, h) => h ? `<section class="pan"><h2>${n}</h2><ul>${h}</ul></section>` : '';
-  return sec('Séances', se.join('')) + sec('Séances types', ty.slice(0, 8).join('')) + sec('Figures', fi.map(s => `<li class="ag"><button data-a="go" data-to="figure-${s.id}"><span><b>${esc(s.name)}</b><span>Étape par étape</span></span>${ic('right')}</button></li>`).join('')) + (ex.length ? `<section class="pan"><h2>Exercices</h2><ul class="rows">${ex.slice(0, 30).map(e => exoRow(e)).join('')}</ul>${ex.length > 30 ? '<p class="sub">Les 30 plus proches. Précise ta recherche pour les autres.</p>' : ''}</section>` : '') ||
+  const fi = SKILLS.filter(s => hit(s.name)), ex = filtered({ q: qa }), gs = gsHits(qa), sec = (n, h) => h ? `<section class="pan"><h2>${n}</h2><ul>${h}</ul></section>` : '';
+  return sec('Séances', se.join('')) + sec('Séances types', ty.slice(0, 8).join('')) + sec('Figures', fi.map(s => `<li class="ag"><button data-a="go" data-to="figure-${s.id}"><span><b>${esc(s.name)}</b><span>Étape par étape</span></span>${ic('right')}</button></li>`).join('')) + (ex.length ? `<section class="pan"><h2>Exercices</h2><ul class="rows">${ex.slice(0, 30).map(e => exoRow(e)).join('')}</ul>${ex.length > 30 ? '<p class="sub">Les 30 plus proches. Précise ta recherche pour les autres.</p>' : ''}</section>` : '') + (gs.length ? `<section class="pan"><h2>Gestes de sport</h2><ul class="rows">${gs.slice(0, 10).map(g => gsRow(g, true)).join('')}</ul></section>` : '') ||
     `<p class="sub">Aucun résultat${S.set.equip ? ' avec ton matériel' : ''}.</p>${btn('newExo', 'Créer un exercice', 'soft')}`;
 };
-const F = { cat: '', group: '', q: '' };
+const F = { sp: 'muscu', cat: '', group: '', q: '' };
 const allByUse = () => { const { used, rest } = byUse(); return [...used, ...rest]; };
 function vTpls() {
   // Une carte : le sol de la discipline en bandeau, puis le nom de la séance
@@ -331,7 +332,7 @@ function vTpls() {
   const sRow = q => { const l = lastWo(q.id)[0], f = SQ.flat(q).length; return card(q.sp, '', q.name, f ? L.dur(seqTot(q).min) + (l ? when(+kdate(l.date)) : '') : 'Séance vide', `sport-${q.id}`, f && `data-a="runGo" data-id="${q.id}"`); };
   const sec = (n, l, all = '') => l.length ? `<section class="pan">${all ? `<button class="ph2" data-a="stab" data-v="${all}"><h2>${n}</h2><span>Tout voir</span></button>` : `<h2>${n}</h2>`}<ul class="cds">${l.join('')}</ul></section>` : '';
   const ids = ['', 'muscu', ...mySp().map(s => s.id), ...new Set(S.seqs.filter(q => !q.pg).map(q => q.sp).filter(x => !(S.sports || []).includes(x)))]; if (!ids.includes(stab)) stab = '';
-  const head1 = top('Activité', '<button class="lk" data-a="newAny" aria-label="Créer une séance">Créer</button>' + meBtn()) + acTabs('seances') + `<label class="find ${qa ? 'on' : ''}">${ic('search')}<input id="qa" type="search" data-i="qa" value="${esc(qa)}" placeholder="Séance, exercice ou figure" aria-label="Chercher une séance, un exercice ou une figure" autocomplete="off"></label><div id="qa-l">${qa ? qaRows() : ''}</div>` + (ids.length > 2 ? `<div class="chips scroll ico">${ids.map(id => `<button data-a="stab" data-v="${id}" aria-pressed="${id === stab}">${id ? chip(id, 'xs') + esc(spName(id)) : 'Tout'}</button>`).join('')}</div>` : '');
+  const head1 = top('Activité', '<button class="lk" data-a="newAny" aria-label="Créer une séance">Créer</button>' + meBtn()) + acTabs('seances') + `<label class="find ${qa ? 'on' : ''}">${ic('search')}<input id="qa" type="search" data-i="qa" value="${esc(qa)}" placeholder="Séance, exercice ou geste" aria-label="Chercher une séance, un exercice, une figure ou un geste" autocomplete="off"></label><div id="qa-l">${qa ? qaRows() : ''}</div>` + (ids.length > 2 ? `<div class="chips scroll ico">${ids.map(id => `<button data-a="stab" data-v="${id}" aria-pressed="${id === stab}">${id ? chip(id, 'xs') + esc(spName(id)) : 'Tout'}</button>`).join('')}</div>` : '');
   if (stab && stab !== 'muscu') return `${head1}<div class="qa-b">${seqPage(spOf(stab))}</div>`;
   const sps = stab ? [] : ids.slice(2).map(spOf), full = sps.filter(s => seqsOf(s.id).length);
   return `${head1}<div class="qa-b">` + (S.tpls.length || full.length ? sec('Tes habituelles', used.map(row(true))) + full.map(s => sec(esc(s.name), seqsOf(s.id).slice(0, 4).map(sRow), s.id)).join('') + (stab || !used.length || modAll ? Object.keys(DN).map(c => sec(DN[c], rest.filter(t => cat(t) === c).map(row()))).join('') : rest.length ? btn('modAll', `Voir ${rest.length > 1 ? `les ${rest.length} autres séances` : 'l’autre séance'}`, 'soft') : '')
@@ -575,16 +576,30 @@ const exoRows = (f, sel) => {
 };
 // La bibliothèque : tous les exercices, rangés par zone. « 3D » ouvre la démonstration sans quitter la liste
 const libRow = e => `<li class="xr"><button data-a="go" data-to="exo-${e.id}"><b>${esc(e.name)}</b><span>${[enName(e), F.group ? CATS[e.cat] : ''].filter(Boolean).join(' · ')}${GU.mark(e)}</span></button>${G3.GESTES.has(e.id) ? `<button class="d3" data-a="geste" data-id="${e.id}" aria-label="Voir le geste en 3D : ${esc(e.name)}">3D</button>` : ''}${favBtn(e.id)}</li>`;
+const gsRow = (g, sp) => { const d = GS.demoDe(g), u = sp ? esc(spName(g.sp)) : g.exo ? '' : esc(g.c); return `<li class="xr"><button class="${sp ? 'wi' : ''}" ${g.exo ? `data-a="go" data-to="exo-${g.exo}"` : `data-a="gst" data-id="${g.cle}"`}>${sp ? chip(g.sp, 'xs') : ''}<b>${esc(g.nom)}</b>${u ? `<span class="un">${u}</span>` : ''}</button>${G3.GESTES.has(d) ? `<button class="d3" data-a="${g.exo ? 'geste' : 'gst'}" data-id="${g.exo || g.cle}" aria-label="Voir le geste en 3D : ${esc(g.nom)}">3D</button>` : ''}</li>`; };
+// Gestes trouvés dans tous les sports, les siens d'abord ; un geste qui est déjà un exercice n'est pas répété
+const gsHits = q => { const w = slug(q).split('-').filter(Boolean), mine = S.sports || []; return !w.length ? [] : GS.SPORTS_G.flatMap(sp => { const n = slug(spName(sp)); return GS.gestes(sp).filter(g => !g.exo).map(g => [g, slug(g.nom), n]); }).filter(([, a, n]) => w.every(x => `-${a}-${n}`.includes('-' + x))).sort((a, b) => (F.sp === b[0].sp) - (F.sp === a[0].sp) || mine.includes(b[0].sp) - mine.includes(a[0].sp) || b[1].startsWith(w[0]) - a[1].startsWith(w[0])).map(x => x[0]); };
 const libRows = () => {
+  const bl = (n, k, mot, h) => `<div class="ph2"><h2>${esc(n)}</h2><span>${pl(k, mot)}</span></div><ul class="rows">${h}</ul>`;
+  if (F.q) {
+    const ex = filtered(F), far = ex.length && L.searchRank(keysOf(ex[0]).n, keysOf(ex[0]).x, L.expand(slug(F.q))) > 3, gs = gsHits(F.q), E = ex.length && !(far && gs.length) ? (far ? '<p class="sub">Rien d’exact. Voici ce qui s’en rapproche.</p>' : '') + bl('Exercices', ex.length, 'trouvé', ex.map(libRow).join('')) : '', H = gs.length ? bl('Gestes de sport', gs.length, 'trouvé', gs.slice(0, 40).map(g => gsRow(g, true)).join('')) + (gs.length > 40 ? '<p class="sub">Les 40 plus proches. Précise ta recherche pour les autres.</p>' : '') : '';
+    return (F.sp === 'muscu' ? E + H : H + E) || `<p class="sub">Aucun résultat${S.set.equip ? ' avec ton matériel' : ''}. Tu peux créer ton propre exercice.</p>`;
+  }
+  if (F.sp !== 'muscu') return GS.parAtelier(F.sp).filter(x => !F.group || x[0] === F.group).map(([n, l]) => bl(n, l.length, 'geste', l.map(g => gsRow(g)).join(''))).join('');
   const l = filtered(F), ul = l => `<ul class="rows">${l.map(libRow).join('')}</ul>`; if (!l.length) return `<p class="sub">Aucun exercice${S.set.equip ? ' avec ton matériel' : ''}. Tu peux créer le tien.</p>`;
-  if (F.q) return (L.searchRank(keysOf(l[0]).n, keysOf(l[0]).x, L.expand(slug(F.q))) > 3 ? '<p class="sub">Rien d’exact. Voici ce qui s’en rapproche.</p>' : '') + ul(l);
   const fav = F.group ? [] : l.filter(e => xs(e.id).fav), by = new Map(); l.forEach(e => by.set(e.group, [...(by.get(e.group) || []), e]));
   return [...(fav.length ? [['Favoris', fav]] : []), ...libZones().filter(g => by.has(g)).map(g => [g, by.get(g)])].map(([g, x]) => `<div class="ph2"><h2>${esc(g)}</h2><span>${pl(x.length, 'exercice')}</span></div>${ul(x)}`).join('');
 };
 const libZones = () => [...new Set(store.allExos().filter(e => !F.cat || e.cat === F.cat).map(e => e.group))];
-const vExos = () => top('Activité', '<button class="lk" data-a="newExo" aria-label="Créer un exercice">Créer</button>' + meBtn()) + acTabs('exos') + `<label class="find ${F.q ? 'on' : ''}">${ic('search')}<input id="q-lib" type="search" data-i="q" data-l="lib" value="${esc(F.q)}" placeholder="Chercher parmi ${store.allExos().length} exercices" aria-label="Chercher un exercice, en français ou en anglais" autocomplete="off"></label>
-  ${chips('libCat', F.cat, [['', 'Tout'], ...Object.entries(CATS)])}<div class="zon">${chips('libGrp', F.group, [['', 'Toutes les zones'], ...libZones().map(g => [g, g])])}</div>
-  <div class="lks libl"><button class="lk" data-a="gear">Matériel : ${S.set.equip ? pl(S.set.equip.length, 'type choisi', 'types choisis') : 'tout'}</button><button class="lk" data-a="go" data-to="figures">Figures</button></div><div id="list-lib">${libRows()}</div>`;
+const libTy = () => head('Type d’exercice') + `<ul class="rows">${[['', 'Tous les types'], ...Object.entries(CATS)].map(([v, n]) => `<li><button data-a="libCat" data-v="${v}" aria-pressed="${v === F.cat}"><b>${n}</b>${v === F.cat ? ic('check') : ''}</button></li>`).join('')}</ul>`;
+const libAll = () => head('Choisir un sport') + Object.entries(FAMS).map(([k, n]) => { const l = SPORTS.filter(s => (s.f || 'aut') === k && GS.gestes(s.id).length); return l.length ? `<h3 class="lh">${n}</h3><div class="pk">${l.map(s => `<button data-a="libSp" data-v="${s.id}">${chip(s.id)}<span>${esc(s.name)}</span></button>`).join('')}</div>` : ''; }).join('');
+const vExos = () => {
+  const mu = F.sp === 'muscu', ids = [...new Set(['muscu', ...(S.sports || []).filter(x => GS.gestes(x).length), F.sp])], zs = mu ? libZones() : GS.parAtelier(F.sp).map(x => x[0]);
+  return top('Activité', '<button class="lk" data-a="newExo" aria-label="Créer un exercice">Créer</button>' + meBtn()) + acTabs('exos') + `<label class="find ${F.q ? 'on' : ''}">${ic('search')}<input id="q-lib" type="search" data-i="q" data-l="lib" value="${esc(F.q)}" placeholder="Exercice ou geste" aria-label="Chercher un exercice ou un geste dans tous les sports" autocomplete="off"></label>
+  <div class="chips scroll ico libs"><button data-a="libAll" aria-label="Choisir parmi tous les sports">${GS.SPORTS_G.length} sports</button>${ids.map(id => `<button data-a="libSp" data-v="${id}" aria-pressed="${id === F.sp}">${chip(id, 'xs')}${esc(spName(id))}</button>`).join('')}</div>
+  <div class="zon">${chips('libGrp', F.group, [['', mu ? 'Toutes les zones' : 'Tous les gestes'], ...zs.map(g => [g, g])])}</div>
+  ${mu ? `<div class="lks libl"><button class="lk" data-a="libTy">Type : ${F.cat ? esc(low(CATS[F.cat])) : 'tous'}</button><button class="lk" data-a="gear">Matériel : ${S.set.equip ? pl(S.set.equip.length, 'choisi') : 'tout'}</button><button class="lk" data-a="go" data-to="figures">Figures</button></div>` : ''}<div id="list-lib">${libRows()}</div>`;
+};
 
 let P = null;
 const pickSheet = () => head(P.title) + filters(P, 'pk') + `<div id="list-pk">${exoRows(P, P.sel)}</div><div class="bar wrp">${P.ss && P.sel.length > 1 ? `<label class="sw"><span>En superset, sans repos entre eux</span><input type="checkbox" data-c="pss" ${P.link ? 'checked' : ''}></label>` : ''}${btn('newExo', 'Créer un exercice', 'soft')}${P.multi ? btn('pickOk', P.sel.length ? `Ajouter (${P.sel.length})` : 'Ajouter', 'main', P.sel.length ? '' : 'disabled') : ''}</div>`;
@@ -1535,7 +1550,8 @@ const A = {
   addItems: d => { const t = eT(), o = blk(d); picker({ title: d.b ? 'Exercices du circuit' : 'Ajouter des exercices', has: o.items.map(x => x.ex), multi: true, ss: !o.circ, cat: d.b ? '' : t.cat, cb: ids => { const n = o.items.length; o.items.push(...ids.map(defItem)); if (P.link && ids.length > 1) L.superset(o.items, ids.map((_, k) => n + k)); openItem = -1; } }); },
   pick: d => { if (!P.multi) { P.cb([d.id]); save(); close(); return render(); } P.sel = P.sel.includes(d.id) ? P.sel.filter(x => x !== d.id) : [...P.sel, d.id]; drawSheet(); },
   pickOk: () => { P.cb(P.sel); save(); close(); render(); },
-  libCat: d => { F.cat = d.v; F.group = ''; render(); }, libGrp: d => { F.group = d.v; render(); const z = $('.zon'), y = z.nextElementSibling.offsetTop - z.offsetHeight - 8; if (scrollY > y) scrollTo(0, y); },
+  libCat: d => { F.cat = d.v; F.group = ''; close(); render(); }, libTy: () => open(libTy), libAll: () => open(libAll), libSp: d => { if (sheet.open) close(); F.sp = d.v; F.group = ''; render(); scrollTo(0, 0); $('.libs [aria-pressed=true]')?.scrollIntoView({ block: 'nearest', inline: 'center' }); },
+  gst: d => { const g = GS.geste(d.id), k = GS.demoDe(g), on = G3.GESTES.has(k); open(() => head(esc(g.nom)) + `<div class="gst">${chip(g.sp, 'xs')}<span>${esc(spName(g.sp))}</span></div><p class="cons">${esc(g.c)}.</p>` + (on ? G3.boite(k) : '')); if (on) G3.monter(sheet.querySelector('.g3'), k); }, libGrp: d => { F.group = d.v; render(); const z = $('.zon'), y = z.nextElementSibling.offsetTop - z.offsetHeight - 8; if (scrollY > y) scrollTo(0, y); },
   pkCat: d => { P.cat = d.v; P.group = ''; drawSheet(); }, pkGrp: d => { P.group = d.v; drawSheet(); },
   gear: () => { const back = sheet.open && sheetFn === pickSheet; gearBack = back; open(gearSheet); },
   gearOk: () => { if (gearBack) open(pickSheet); else close(); render(); },

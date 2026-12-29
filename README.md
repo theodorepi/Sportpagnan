@@ -92,3 +92,9 @@ Lancer : `npx http-server`. Tester : `npm test`. Après chaque modification : `n
 - `js/muscles-liste.js` est généré par `node tools/muscles.mjs` à partir des champs `fort` et `aide` des démonstrations 3D. À relancer quand ils changent, un test le vérifie.
 - Une série compte 1 pour un muscle principal, 0,5 pour un muscle qui aide (doi 10.1007/s40279-025-02344-w). Paliers de 5 et 10 séries par semaine : doi 10.1080/02640414.2016.1210197. Le barème des sports est estimé à la main. Tout nouveau sport de `js/sports.js` doit y avoir sa ligne.
 - `js/corps3d.js` colore le personnage de `demo3d/` (écran `#muscles`). Il dépend de `st.pr.champs` et `st.pr.heat`, dans l'ordre de `MUS` (`tools/gestes3d/moteur.js`).
+
+## Gestes de sport
+
+`js/gestes.js` contient les gestes techniques des sports avec leur consigne, affichés dans Activité puis Exercices. Le nom est celui de `js/ateliers.js`, à l'identique, et la clé est `sport:nom-du-geste`, par exemple `boxe:jab`. `Nom=identifiant` renvoie à un exercice de `js/exos.js`.
+
+Pour brancher une démonstration 3D, ajoute la clé et l'identifiant de l'animation dans `js/gestes-demo.js`. Le bouton 3D apparaît partout où le geste est listé. `tests/gestes.test.js` vérifie les noms, les consignes et les démonstrations.
