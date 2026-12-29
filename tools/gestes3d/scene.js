@@ -74,14 +74,14 @@ function studio(canvas){
   const persos={},st={R,S,cam,key,sol,ex:null};
   const perso=s=>{if(!persos[s]){persos[s]=new Perso(s);S.add(persos[s].mesh)}return persos[s]};
   st.ambiance=n=>{PAL=AMBIANCES[n];teinte();for(const k in persos)persos[k].couleurs();if(FIL)FIL.color.set(PAL.filet);sol.material.opacity=PAL.ombre;sol.material.color.set(PAL.sol);S.environmentIntensity=.62*PAL.env;key.intensity=1.75*PAL.env;if(st.ex){const e=st.ex;st.charge(e)}};
-  st.charge=e=>{if(st.g){S.remove(st.g);st.g.traverse(o=>o.geometry?.dispose())}for(const k in persos)persos[k].mesh.visible=false;st.ex=e;const p=st.pr=perso(e.sexe);p.mesh.visible=true;p.muscles(e.fort,e.aide);p.couleurs();
+  st.charge=e=>{if(st.g){S.remove(st.g);st.g.traverse(o=>o.geometry?.dispose())}for(const k in persos)persos[k].mesh.visible=false;st.ex=e;const p=st.pr=perso(e.sexe);p.mesh.visible=true;p.muscles(e.fort,e.aide);p.couleurs();st.p2=null;if(e.duo){const q=st.p2=perso(e.duo.sexe||(e.sexe==='m'?'f':'m'));q.mesh.visible=true;q.muscles([],[]);q.couleurs();e.duo.pi??=piste(e.duo.k,e.boucle)}
     e.pi??=piste(e.k,e.boucle);st.g=new THREE.Group();st.o={};for(const[k,o]of Object.entries(e.objets||{})){const x=OBJ[k](o===1?{}:o);if(x){st.o[k]=x;st.g.add(x)}}S.add(st.g)};
   st.ambiance('clair');
   const lk=V();
-  st.image=(t,az,el,zoom=1)=>{const e=st.ex,o=e.pi.at(t),p=st.pr;if(e.pre)e.pre(o,t);const err=p.pose(o);st.err=err;
+  st.image=(t,az,el,zoom=1)=>{const e=st.ex,o=e.pi.at(t),p=st.pr;if(e.pre)e.pre(o,t);const err=p.pose(o);st.err=err;const o2=e.duo?e.duo.pi.at(t):null;if(o2){e.duo.pre?.(o2,t,p);const q=st.p2.pose(o2);for(const k in q)err['duo_'+k]=q[k]}
     if(st.o.barre){const a=p.mainL,b=p.mainR;st.o.barre.position.copy(a).add(b).multiplyScalar(.5);const d=a.clone().sub(b).normalize();st.o.barre.quaternion.setFromUnitVectors(V(1,0,0),d)}
     for(const k of['ballon','medball'])if(st.o[k]){st.o[k].position.set(o.B[0],o.B[1],o.B[2]);st.o[k].rotation.set(o.B[3],0,0)}
-    for(const k in st.o)st.o[k].userData.maj?.(p,o,((az??e.cam.az)%360+540)%360-180);
+    for(const k in st.o)st.o[k].userData.maj?.(p,o,((az??e.cam.az)%360+540)%360-180,st.p2,o2);
     if(st.o.sac)st.o.sac.rotation.x=o.B[0]*D2R;
     if(st.o.piste)st.o.piste.position.z=-((t*(e.vit||0))%1.6);const c=e.cam,suivi=c.suit?o.p.map((v,i)=>(v-c.suit[i])*(c.fs?.[i]??1)):[0,0,0];lk.set(c.c[0]+suivi[0],c.c[1]+suivi[1],c.c[2]+suivi[2]);
     const a=(az??c.az)*D2R,b=(el??c.el)*D2R,asp=cam.aspect,half=Math.tan(cam.fov*D2R/2),dist=Math.max(c.h/2/half,c.l/2/(half*asp))*zoom;

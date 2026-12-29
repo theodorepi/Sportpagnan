@@ -1,0 +1,81 @@
+{
+ "natation": {
+  "Crawl facile": "crawl",
+  "Crawl soutenu": "crawl",
+  "Crawl régulier": "crawl",
+  "Crawl au seuil": "crawl",
+  "Dos": "dos-crawle",
+  "Brasse": "brasse",
+  "Papillon": "nage-papillon",
+  "Coulées": "coulee",
+  "Ondulations": "ondulations",
+  "Battements avec planche": "battements-planche",
+  "Départs plongés": "depart-plonge"
+ },
+ "triathlon": {
+  "Course, facile": "footing"
+ },
+ "velo": {
+  "Montée assise": "pedalage-assis",
+  "Montée en danseuse": "danseuse"
+ },
+ "ht": {},
+ "vtt": {},
+ "ski": {
+  "Virages parallèles": "virage-ski",
+  "Skating soutenu": "skating",
+  "Pas alternatif": "pas-alternatif",
+  "Double poussée": "double-poussee"
+ },
+ "escalade": {
+  "Voies faciles": "grimpe-verticale",
+  "Suspension, prise de 20 mm": "suspension-poutre",
+  "Suspension bras tendus": "suspension-poutre",
+  "Tractions": "tractions-pronation",
+  "Gainage": "gainage-planche",
+  "Pompes, antagonistes": "pompes",
+  "Lolottes et crochets": "lolotte"
+ },
+ "marche": {
+  "Pas rapide": "marche-rapide",
+  "Marche avec bâtons": "marche-batons",
+  "Escaliers": "montee-escalier"
+ },
+ "rando": {},
+ "trail": {
+  "Escaliers": "montee-escalier",
+  "Descente technique": "descente-trail",
+  "Fentes": "fentes-marchees",
+  "Mollets": "mollets-debout",
+  "Chaise": "chaise-au-mur",
+  "Gainage": "gainage-planche"
+ },
+ "athle": {
+  "Départs en blocs": "depart-blocs",
+  "Haies": "passage-de-haie",
+  "Longueur, élan réduit": "saut-en-longueur",
+  "Longueur, élan complet": "saut-en-longueur",
+  "Hauteur": "saut-en-hauteur",
+  "Poids": "lancer-de-poids",
+  "Disque": "lancer-de-disque",
+  "Javelot": "lancer-de-javelot",
+  "Montées de genoux": "montees-de-genoux",
+  "Talons-fesses": "talons-fesses",
+  "Griffés": "griffes",
+  "Pas chassés": "pas-chasses-rapides",
+  "Foulées bondissantes": "foulees-bondissantes",
+  "Cloche-pied": "cloche-pied-enchaine",
+  "Sauts de haies": "sauts-de-haies"
+ },
+ "running": {
+  "Footing facile": "footing",
+  "Côte courte": "cote-courte",
+  "Escaliers": "montee-escalier",
+  "Montées de genoux": "montees-de-genoux",
+  "Talons-fesses": "talons-fesses",
+  "Foulées bondissantes": "foulees-bondissantes",
+  "Mollets": "mollets-debout",
+  "Fentes": "fentes-marchees",
+  "Gainage": "gainage-planche"
+ }
+}

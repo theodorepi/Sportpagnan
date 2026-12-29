@@ -43,3 +43,12 @@ Pour chaque id : `ok` ou `réserve : raison` (geste retiré du fichier, ou trop 
 - `fondu:1` : l’image s’efface brièvement en fin de boucle, pour un geste qui ne revient pas à son départ (dernier recours, préfère un vrai retour ou `boucle:1`).
 - `sac`, `cible`, `poulie` et `mur` s’effacent quand ils cachent le geste.
 - En l’air, vérifie que le bassin suit une parabole et que la durée de vol est crédible (h = 1,226·t² pour t = durée totale de vol).
+
+## Lots S : gestes techniques des sports
+- La liste `lots/S?.txt` donne les gestes à faire et les noms des étapes d’ateliers. Chaque entrée porte `nom:'…'` (titre affiché, français, simple : « Cross, direct du bras arrière »). Vérifie que ton id n’existe ni dans `js/exos.js` du dépôt, ni dans un autre lot (`grep -l "'id'" lots/*.js lots/S*.txt`).
+- Écris aussi `lots/<LOT>.json` : `{"sport":{"Nom exact de l’étape":"id", …}, …}`. Tu peux y utiliser aussi les 309 id de la bibliothèque (`js/gestes3d-liste.js` du dépôt) quand une étape est exactement ce geste (« Pompes » → `pompes`, « Low kick » en boxe et en muay → même id). Pas de correspondance approximative : une étape de jeu, d’allure, de repos ou un enchaînement libre n’a pas de geste.
+- Droitier par défaut : garde de combat pied gauche devant, coups forts à droite.
+- Deux personnages : `duo:{sexe:'f',k:[[t,pose]…],pre(o2,t,p){}}` (l’autre mannequin, forcément de l’autre `sexe` que le premier, mêmes canaux, même durée). `pre` reçoit la pose déjà calculée du premier (`p.mainL`, `p.p['foot.L']`…) pour accrocher une main. Les écarts du second sortent avec le préfixe `duo_`. `heurt`, `pen` et `ctl` ne contrôlent que le premier : regarde les images de près.
+- Tu connais la technique : décris-toi chaque geste phase par phase (appuis, hanches, épaules, bras, regard) avant d’écrire, et vérifie à l’image que la chaîne pieds, hanches, épaules, main est dans le bon ordre. Un geste rapide porte `lent` autour de .3 à .5.
+- Objet lancé ou frappé : il part de la main, de la raquette ou du pied à l’instant exact du contact, dans la bonne direction, puis suit une parabole et sort du cadre.
+- Mieux vaut 15 gestes impeccables que 25 moyens : mets en réserve sans hésiter.
