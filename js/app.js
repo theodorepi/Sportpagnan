@@ -1990,7 +1990,7 @@ document.addEventListener('visibilitychange', () => { wake(); if (!document.hidd
 
 // Affiché après le message de l'action en cours, qui sinon le recouvre aussitôt. Une fois par minute tant que ça dure
 let failAt = 0;
-store.onSaveFail(() => { if (Date.now() - failAt < 6e4) return; failAt = Date.now(); setTimeout(() => toast('Attention : ce navigateur ne garde pas les données. Fais une sauvegarde dans les réglages.', '<button data-a="go" data-to="reglages">Voir</button>')); });
+store.onSaveFail(() => setTimeout(() => { if (sheet.open || Date.now() - failAt < 6e4) return; failAt = Date.now(); toast('Attention : ce navigateur ne garde pas les données. Fais une sauvegarde dans les réglages.', '<button data-a="go" data-to="reglages">Voir</button>'); }));
 // Changements faits dans une autre fenêtre de l'appli
 const joinIn = () => { if (!document.hidden && store.join() && !sheet.open && !document.activeElement?.matches?.('input,textarea,select')) render(); };
 addEventListener('storage', e => { if (e.key === 'elan.v1') joinIn(); }); document.addEventListener('visibilitychange', joinIn);
