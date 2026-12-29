@@ -1,7 +1,7 @@
 // Bilans d'une semaine, d'un mois ou d'une année, objectifs par sport, records, régularité et fatigue. Aucun accès à l'écran ici.
 // Une activité : { sp, date, min, l (séance de muscu) ou e (événement) }
 import { gradeRank as rank } from './seances.js';
-import { DAY, addDays, kdate, loadOf, monday } from './logic.js';
+import { DAY, addDays, kdate, loadOf, monday, won } from './logic.js';
 const p2 = n => String(n).padStart(2, '0');
 export const keyOf = (per, day) => per === 'week' ? monday(day) : day.slice(0, per === 'month' ? 7 : 4);
 // Bornes d'une période (to exclu), et clés des périodes voisines
@@ -49,6 +49,16 @@ export function bests(es, s) {
   }
   if (s.id === 'escalade') [['bloc', /[A-C]/, 'Meilleur bloc'], ['voie', /[a-c]/, 'Meilleure voie']].forEach(([k, re, n]) => { top(k, n, 'gr', e => re.test(e.gr || '') ? rank(e.gr) : 0); });
   if (s.k !== 'club') top('min', 'Plus longue durée', 'min', e => e.min);
+  return out;
+}
+// Ce qui complète les records dans le profil : plus grosse semaine, victoires, résultats notés à la main
+const HIGH = ['corde', 'arc', 'gym'], numOf = t => +(String(t).match(/\d+(?:[.,]\d+)?/)?.[0] || '0').replace(',', '.'), secs = t => { const x = String(t).match(/\d+(?::\d\d){1,2}/)?.[0]; return x ? x.split(':').reduce((n, v) => n * 60 + +v, 0) : 0; };
+export function extras(es, s) {
+  const wk = {}, f = s.k === 'dist' ? 'km' : 'min', out = { week: null, win: null, mark: null, last: [] };
+  es.forEach(e => { const k = monday(e.date); wk[k] = (wk[k] || 0) + (e[f] || 0); });
+  const w = Object.entries(wk).sort((a, b) => b[1] - a[1])[0]; if (w?.[1] > 0) out.week = { d: w[0], v: w[1], u: f };
+  const ms = es.filter(e => e.kind === 'match' && won(e.res) !== null); if (ms.length) { let n = 0, run = 0; ms.forEach(e => { n = won(e.res) > 0 ? n + 1 : 0; run = Math.max(run, n); }); out.win = { n: ms.filter(e => won(e.res) > 0).length, of: ms.length, run }; }
+  if (s.mark && s.id !== 'escalade') { const g = es.filter(e => e.gr), v = s.id === 'hyrox' ? e => secs(e.gr) : e => numOf(e.gr), l = g.filter(e => v(e) > 0); if (s.id === 'hyrox' || HIGH.includes(s.id)) out.mark = l.reduce((a, b) => !a || (s.id === 'hyrox' ? v(b) < v(a) : v(b) > v(a)) ? b : a, null); else out.last = g.slice(-6).reverse(); }
   return out;
 }
 // Records battus ce jour-là : il faut déjà quelques activités pour que cela veuille dire quelque chose

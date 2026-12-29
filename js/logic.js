@@ -69,6 +69,13 @@ export function historyOf(logs, ex, before = Infinity) {
 export const mainMetric = (t, hist, bw) => metricsOf(t, bw).map(m => [m, METRICS[m].low ? 1e3 * Math.min(1, series(hist, m).length) : series(hist, m).length]).reduce((a, b) => b[1] > a[1] ? b : a, [undefined, 0])[0];
 export const series = (hist, m) => hist.map(h => ({ t: h.t, v: METRICS[m].f(h.work, bodyAt(h.t)) })).filter(p => p.v > 0);
 
+// Meilleure performance d'un exercice : la série elle-même (a charge, b répétitions ou secondes), sa date, et le 1RM estimé
+export function peak(type, hist) {
+  let m = null; const all = hist.flatMap(h => h.work.map(s => ({ ...s, t: h.t }))), low = type === 'cht', key = type === 'kg' || type === 'cm' || low ? 'a' : 'b', o = key === 'a' ? 'b' : 'a';
+  for (const s of all) if (s[key] > 0 && (!m || (low ? s[key] < m[key] : s[key] > m[key] || (s[key] === m[key] && (s[o] || 0) > (m[o] || 0))))) m = s;
+  if (!m) return null; const e1 = type === 'kg' ? Math.max(...all.map(e1rm)) : 0, lest = type === 'pc' || type === 'secl' ? all.filter(s => s.a > 0 && s.b > 0).sort((x, y) => y.a - x.a || y.b - x.b)[0] : null;
+  return { a: m.a, b: m.b, t: m.t, e1, lest: lest || null };
+}
 // Records battus dans une séance, par rapport à tout ce qui la précède
 export function recordsIn(logs, log, exo) {
   const out = [];

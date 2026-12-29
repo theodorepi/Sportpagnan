@@ -64,3 +64,14 @@ test('programmes : conformes à leurs sources, planifiés et reportables', async
   const o = P.make(run, '2026-12-28', [1, 3, 5], uid), id = o.prog.id; o.events[0].ok = true; P.again(o.events, id, 0, 3, e => !!e.ok, '2026-12-29', uid); assert.equal(o.events.length, 28); assert.equal(o.events[0].date, '2026-12-28'); assert.equal(o.events[1].date, '2027-01-06'); assert.equal(o.events.at(-1).date, '2027-01-04'); assert.equal(o.events.at(-1).pw, 0);
   P.again(o.events, id, 0, 3, e => !!e.ok, '2027-02-01', uid); assert.equal(o.events.length, 28); assert.deepEqual(P.last(o.events, id, 0, 3).map(x => x.date), ['2027-02-01', '2027-02-03', '2027-02-05']);
 });
+
+test('profil : meilleures performances et compléments', async () => {
+  const L = await import('../js/logic.js'), B = await import('../js/bilans.js'), h = (t, ...work) => ({ t, work });
+  const p = L.peak('kg', [h(1, { a: 100, b: 5 }), h(2, { a: 110, b: 1 }, { a: 110, b: 2 })]); assert.deepEqual([p.a, p.b, p.t], [110, 2, 2]); assert.ok(p.e1 > 117.2 && p.e1 < 117.4);
+  const c = L.peak('pc', [h(1, { a: 0, b: 12 }), h(2, { a: 20, b: 5 })]); assert.equal(c.b, 12); assert.equal(c.lest.a, 20);
+  assert.equal(L.peak('cht', [h(1, { a: 1.9, b: 1 }), h(2, { a: 1.8, b: 1 }, { a: 0, b: 1 })]).a, 1.8); assert.equal(L.peak('kg', []), null);
+  const e = (date, o) => ({ date, min: 60, kind: 'entr', ...o });
+  assert.equal(B.extras([e('2026-01-01', { gr: '1:18:30' }), e('2026-02-01', { gr: '1:12:05' })], { id: 'hyrox', k: 'temps', mark: 'Temps' }).mark.gr, '1:12:05');
+  assert.deepEqual(B.extras([e('2026-01-01', { kind: 'match', res: '3-1' }), e('2026-01-08', { kind: 'match', res: '3-0' }), e('2026-01-15', { kind: 'match', res: '1-3' })], { id: 'volley', k: 'club' }).win, { n: 2, of: 3, run: 2 });
+  assert.deepEqual(B.extras([e('2026-01-05', { km: 5 }), e('2026-01-07', { km: 7 }), e('2026-01-13', { km: 10 })], { id: 'running', k: 'dist' }).week, { d: '2026-01-05', v: 12, u: 'km' });
+});
