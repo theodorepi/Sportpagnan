@@ -67,3 +67,12 @@ export function spark(pts) {
   const xy = v.map((n, i) => [3 + i / (v.length - 1) * 56, hi === lo ? 14 : 24 - (n - lo) / (hi - lo) * 20]);
   return `<svg class="spark" width="64" height="28" aria-hidden="true"><polyline points="${xy.map(p => p.map(n => n.toFixed(1)).join()).join(' ')}"/><circle cx="${xy.at(-1)[0]}" cy="${xy.at(-1)[1]}" r="3"/></svg>`;
 }
+
+// Petits dessins des tuiles, étirés à la largeur de la tuile
+export function trend(pts) {
+  const v = pts.slice(-10).map(p => p.v), lo = Math.min(...v), hi = Math.max(...v), xy = v.map((n, i) => [6 + i / (v.length - 1) * 128, hi === lo ? 23 : 38 - (n - lo) / (hi - lo) * 30]);
+  return `<svg class="art" viewBox="0 0 142 46" aria-hidden="true"><polyline points="${xy.map(p => p.map(n => n.toFixed(1)).join()).join(' ')}"/><circle cx="${xy.at(-1)[0]}" cy="${xy.at(-1)[1]}" r="6"/></svg>`;
+}
+const share = p => Math.max(0, Math.min(1, p)) * 100, arc = p => p > 0 ? `pathLength="100" stroke-dasharray="${share(p).toFixed(1)} 200"` : 'visibility="hidden"';
+export const gauge = p => `<svg class="art gg" viewBox="0 0 142 50" aria-hidden="true"><path d="M10 44Q71 -28 132 44"/><path class="v" d="M10 44Q71 -28 132 44" ${arc(p)}/></svg>`;
+export const ring = p => `<svg class="ring" viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="18"/><circle class="v" cx="22" cy="22" r="18" transform="rotate(-90 22 22)" ${arc(p)}/></svg>`;

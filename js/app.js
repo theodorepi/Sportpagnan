@@ -15,7 +15,7 @@ const pl = (n, w, ws = w + 's') => `${nf(n, 0)} ${n < 2 ? w : ws}`;
 const go = h => { if (location.hash === '#' + h) render(); else location.hash = h; };
 
 const PATHS = {
-  home: 'M4 11 12 4l8 7v9h-5v-6H9v6H4z', list: 'M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01', cal: 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4',
+  home: 'M4 11 12 4l8 7v9h-5v-6H9v6H4z', list: 'M5 5h6v6H5zM13 5h6v6h-6zM5 13h6v6H5zM13 13h6v6h-6z', cal: 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4',
   chart: 'M4 20V10M10 20V4M16 20v-7M21 20H3', gear: 'M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4', plus: 'M12 5v14M5 12h14', minus: 'M5 12h14', left: 'm15 5-7 7 7 7', right: 'm9 5 7 7-7 7',
   down: 'm5 9 7 7 7-7', up: 'm5 15 7-7 7 7', check: 'm5 12.5 4.5 4.5L19 7', search: 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-4-4', swap: 'M4 8h14l-4-4M20 16H6l4 4',
   star: 'm12 4 2.4 5.1 5.6.7-4.1 3.9 1 5.6L12 16.6l-4.9 2.7 1-5.6L4 9.8l5.6-.7z', play: 'M8 5v14l11-7z', pause: 'M8 5v14M16 5v14', prev: 'M18 6 9 12l9 6zM6 6v12', nextp: 'M6 6l9 6-9 6zM18 6v12', grip: 'M5 9h14M5 15h14',
@@ -24,7 +24,11 @@ const PATHS = {
 const ic = n => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="${PATHS[n]}" ${n === 'dots' ? 'stroke-width="3.5"' : ''}/></svg>`;
 const vm = (m, v) => `${nf(v, L.METRICS[m].d ?? 1)} ${L.METRICS[m].unit}`;
 const xs = id => S.ex[id] || {}, setX = (id, o) => { S.ex[id] = { ...xs(id), ...o }; };
-const ball = `<svg class="ball" viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="100" r="96" class="b1"/><path class="b2" d="M100 100C92 60 104 24 134 10 170 24 194 58 196 96 162 78 128 80 100 100Z"/><path class="b2" d="M100 100C138 114 164 142 166 169 136 194 96 202 62 188 94 168 106 136 100 100Z"/><path class="b2" d="M100 100C70 126 34 134 9 126 -2 90 12 50 41 24 42 62 64 88 100 100Z"/><path class="b3" d="M100 100C92 60 104 24 134 10M100 100C128 80 162 78 196 96M100 100C138 114 164 142 166 169M100 100C106 136 94 168 62 188M100 100C70 126 34 134 9 126M100 100C64 88 42 62 41 24M117 90C113 56 128 32 154 21M101 122C133 139 144 162 139 186M83 91C53 108 28 106 7 94"/><circle cx="100" cy="100" r="96" class="b3"/></svg>`;
+const ball = `<svg class="ball" viewBox="0 0 200 200" aria-hidden="true"><defs><radialGradient id="bsh" cx=".34" cy=".3" r=".8"><stop offset="0" stop-color="#fff" stop-opacity=".5"/><stop offset=".35" stop-color="#fff" stop-opacity="0"/><stop offset=".7" stop-color="#061a5c" stop-opacity=".12"/><stop offset="1" stop-color="#061a5c" stop-opacity=".62"/></radialGradient></defs><circle cx="100" cy="100" r="96" class="b1"/><path class="b2" d="M100 100C92 60 104 24 134 10 170 24 194 58 196 96 162 78 128 80 100 100ZM100 100C138 114 164 142 166 169 136 194 96 202 62 188 94 168 106 136 100 100ZM100 100C70 126 34 134 9 126-2 90 12 50 41 24 42 62 64 88 100 100Z"/><path class="b3" d="M100 100C92 60 104 24 134 10M100 100C128 80 162 78 196 96M100 100C138 114 164 142 166 169M100 100C106 136 94 168 62 188M100 100C70 126 34 134 9 126M100 100C64 88 42 62 41 24M117 90C113 56 128 32 154 21M101 122C133 139 144 162 139 186M83 91C53 108 28 106 7 94"/><circle cx="100" cy="100" r="96" fill="url(#bsh)"/></svg>`;
+const play = (a, label, data) => `<button class="play" data-a="${a}" aria-label="${label}" ${data}>${ic('play')}</button>`;
+// Tuile carrée : un libellé, un petit dessin, un chiffre, une précision
+const tile = (to, label, num, sub, { art = '', cls = '', a = 'go', data = `data-to="${to}"` } = {}) => `<button class="t ${cls}" data-a="${a}" ${data}><span class="lb">${label}</span>${art}<span><b class="n">${num}</b><span class="sb">${sub}</span></span></button>`;
+const unit = (v, u) => `${v}<small> ${u}</small>`;
 const btn = (a, label, cls = '', data = '') => `<button class="btn ${cls}" data-a="${a}" ${data}>${label}</button>`;
 const ico = (a, name, label, data = '', cls = '') => `<button class="icb ${cls}" data-a="${a}" aria-label="${label}" ${data}>${ic(name)}</button>`;
 const seg = (a, cur, opts, data = '') => `<div class="seg" role="group">${opts.map(([v, n]) => `<button ${data} data-a="${a}" data-v="${v}" aria-pressed="${v === cur}">${n}</button>`).join('')}</div>`;
@@ -77,26 +81,33 @@ function vHome() {
   const week = Array.from({ length: 7 }, (_, i) => addDays(wk, i));
   const n = S.logs.filter(l => dkey(l.t) >= wk).length, rate = S.events.filter(e => L.toRate(e, Date.now())).sort((a, b) => a.date < b.date ? 1 : -1), st = L.streak(S.logs, k), last = [...S.logs].sort((a, b) => b.t - a.t)[0];
   const up = S.plan.filter(p => p.date > k && !p.log && tpl(p.tpl)).sort((a, b) => a.date < b.date ? -1 : 1)[0];
-  const upBtn = up ? btn('plan', 'Voir la prochaine séance', 'ghost', `data-id="${up.id}"`) : '';
+  const upBtn = up ? btn('plan', 'Prochaine séance', 'ghost', `data-id="${up.id}"`) : '';
+  // act : bouton lecture rond, ou bouton avec texte sous le titre
+  const card = (kick, name, sub, act, more = '') => `${ball}<div class="hk"><p>${kick}</p>${more}</div><div class="ft"><div><h2 class="${name.length > 9 ? 'lg' : ''}">${name}</h2><p>${sub}</p></div>${act.includes('class="play"') ? act : ''}</div>${act.includes('class="play"') ? '' : act}`;
   let hero;
-  if (S.live) hero = `<p>Séance en cours</p><h2>${esc(S.live.name)}</h2><p>${S.live.circ ? circTxt(S.live.circ) : pl(S.live.items.flatMap(i => i.sets).filter(s => s.ok).length, 'série validée', 'séries validées')}</p>${btn('go', 'Reprendre', 'go', 'data-to="live"')}`;
-  else if (next[0]) { const t = tpl(next[0].p.tpl); hero = `<p>Au programme</p><h2>${esc(t.name)}</h2><p>${summary(t)}</p>${btn('start', 'Commencer', 'go', `data-id="${t.id}" data-plan="${next[0].p.id}"`)}${btn('plan', 'Voir le contenu', 'ghost', `data-id="${next[0].p.id}"`)}`; }
-  else if (games.some(g => !g.done)) { const { e } = games.find(g => !g.done); hero = `<p>Aujourd'hui</p><h2>${EV[e.kind]}</h2><p>${esc([e.opp && `Contre ${e.opp}`, evInfo(e) || L.dur(e.min)].filter(Boolean).join(' · '))}</p>${rate.includes(e) ? '' : btn('ev', 'Voir le détail', 'go', `data-id="${e.id}"`)}`; }
-  else if (items.some(i => i.done && !i.e)) hero = `<p>Aujourd'hui</p><h2>Séance faite</h2><p>${up ? `Prochaine : ${esc(tpl(up.tpl).name)}, ${fdate(up.date, { weekday: 'long' })}` : 'Rien d’autre de prévu'}</p>${btn('go', 'Voir le bilan', 'go', `data-to="bilan-${items.find(i => i.done && !i.e).done}"`)}${upBtn}`;
-  else hero = `<p>Rien de prévu</p><h2>On s'entraîne ?</h2><p>${up ? `Prochaine : ${esc(tpl(up.tpl).name)}, ${fdate(up.date, { weekday: 'long' })}` : 'Choisis une séance et lance-toi'}</p>${btn('choose', 'Choisir une séance', 'go')}${upBtn}`;
-  const more = S.live ? next.filter(i => i.p.id !== S.live.plan && i.p.tpl !== S.live.tpl) : next.slice(1), mt = S.events.filter(e => e.kind === 'match' && e.date > k).sort((a, b) => a.date < b.date ? -1 : 1)[0], jm = mt && Math.round((kdate(mt.date) - kdate(k)) / L.DAY);
-  return top(cap(fdate(k)), ico('go', 'gear', 'Réglages', 'data-to="reglages"')) + demoBar() +
-    `<section class="hero">${ball}<div>${hero}</div></section>
-    ${rate.length ? `<section><h2>Comment c'était ?</h2>${rateCards(rate)}</section>` : ''}
+  if (S.live) hero = card('Séance en cours', esc(S.live.name), S.live.circ ? circTxt(S.live.circ) : pl(S.live.items.flatMap(i => i.sets).filter(s => s.ok).length, 'série validée', 'séries validées'), play('go', 'Reprendre la séance', 'data-to="live"'));
+  else if (next[0]) { const t = tpl(next[0].p.tpl); hero = card('Au programme', esc(t.name), summary(t), play('start', `Commencer ${esc(t.name)}`, `data-id="${t.id}" data-plan="${next[0].p.id}"`), btn('plan', 'Voir le contenu', 'ghost', `data-id="${next[0].p.id}"`)); }
+  else if (games.some(g => !g.done)) { const { e } = games.find(g => !g.done); hero = card('Aujourd’hui', EV[e.kind], esc([e.opp && `Contre ${e.opp}`, evInfo(e) || L.dur(e.min)].filter(Boolean).join(' · ')), rate.includes(e) ? '' : btn('ev', 'Voir le détail', 'go', `data-id="${e.id}"`)); }
+  else if (items.some(i => i.done && !i.e)) hero = card('Aujourd’hui', 'Séance faite', up ? `Prochaine : ${esc(tpl(up.tpl).name)}, ${fdate(up.date, { weekday: 'long' })}` : 'Rien d’autre de prévu', btn('go', 'Voir le bilan', 'go', `data-to="bilan-${items.find(i => i.done && !i.e).done}"`), upBtn);
+  else hero = card('Rien de prévu', 'On s’entraîne ?', up ? `Prochaine : ${esc(tpl(up.tpl).name)}, ${fdate(up.date, { weekday: 'long' })}` : 'Choisis une séance et lance-toi', btn('choose', 'Choisir une séance', 'go'), upBtn);
+  const more = S.live ? next.filter(i => i.p.id !== S.live.plan && i.p.tpl !== S.live.tpl) : next.slice(1), mt = matchTile(k), left = S.plan.filter(p => !p.log && tpl(p.tpl) && p.date >= k && p.date < addDays(wk, 7)).length;
+  // deux tuiles de progression : tes objectifs d'abord, puis tes exercices les plus faits
+  const prog = [...S.goals.filter(g => goalNow(g).cur !== null).slice(0, 2).map(goalTile), ...topEx(S.logs.filter(l => l.t >= +kdate(addDays(k, -90)))).filter(x => x.s.length > 2 && !goalOf('ex', x.e.id)).slice(0, 2).map(exTile)].slice(0, 2);
+  return top(`<small>${cap(fdate(k))}</small>Aujourd’hui`, ico('go', 'gear', 'Réglages', 'data-to="reglages"')) + demoBar() +
+    `<section class="hero">${hero}</section>
+    ${rate.length ? `<section class="rates">${rateCards(rate)}</section>` : ''}
     ${games.some(g => !rate.includes(g.e)) && (S.live || next[0] || games.every(g => g.done)) ? `<div class="ev">${games.filter(g => !rate.includes(g.e)).map(evBtn).join('')}</div>` : ''}
     ${weekCard(k)}
     ${more.length ? `<ul class="rows">${more.map(i => `<li><button data-a="plan" data-id="${i.p.id}"><b>${esc(i.name)}</b><span>Aussi prévue aujourd'hui</span></button></li>`).join('')}</ul>` : ''}
-    <section><div class="week">${week.map(d => { const it = dayItems(d); return `<button data-a="day" data-k="${d}" class="${d === k ? 'now' : ''}" aria-label="${fdate(d)}, ${it.length ? it.map(i => esc(i.name)).join(', ') : 'rien'}"><span>${fdate(d, { weekday: 'narrow' })}</span><b>${kdate(d).getDate()}</b><span class="dots">${dots(it)}</span></button>`; }).join('')}</div></section>
-    <section class="figs"><div><b>${n}</b><span>${n < 2 ? 'séance' : 'séances'} cette semaine</span></div><div><b>${st}</b><span>${st < 2 ? 'semaine' : 'semaines'} d'affilée</span></div></section>
-    ${mt ? `<section><h2>Prochain match</h2><ul class="rows"><li><button data-a="ev" data-id="${mt.id}"><b>${esc(mt.opp || 'Match')}</b><span>${esc([cap(fdate(mt.date)), evInfo(mt)].filter(Boolean).join(', '))}</span><em>${jm === 1 ? 'Demain' : `Dans ${jm} jours`}</em></button></li></ul></section>` : ''}
-    ${last ? `<section><h2>Dernier bilan</h2><ul class="rows">${logRow(last)}</ul></section>` : ''}
+    <section class="t w"><div class="week">${week.map(d => { const it = dayItems(d); return `<button data-a="day" data-k="${d}" class="${d === k ? 'now' : ''}" aria-label="${fdate(d)}, ${it.length ? it.map(i => esc(i.name)).join(', ') : 'rien'}"><span>${fdate(d, { weekday: 'narrow' })}</span><b>${kdate(d).getDate()}</b><span class="dots">${dots(it)}</span></button>`; }).join('')}</div></section>
+    <div class="g">${mt}${tile('', mt ? 'Semaine' : 'Cette semaine', left ? unit(n, `sur ${n + left}`) : unit(n, n < 2 ? 'séance' : 'séances'), mt ? `${pl(st, 'semaine')} d’affilée` : left ? 'séances' : 'depuis lundi', { art: left ? C.ring(n / (n + left)) : '', data: `data-to="semaine-${wk}"` })}${mt ? '' : tile('historique', 'Régularité', unit(st, st < 2 ? 'semaine' : 'semaines'), 'd’affilée')}${prog.join('')}</div>
+    ${last ? `<ul class="rows"><li class="cap">Dernière séance</li>${logRow(last)}</ul>` : ''}
     <div class="two">${btn('choose', 'Autre séance', 'soft')}${btn('free', 'Séance libre', 'soft')}${games.length ? '' : btn('volNow', 'Noter un volley', 'soft')}</div>`;
 }
+const matchTile = k => { const m = S.events.filter(e => e.kind === 'match' && e.date > k).sort((a, b) => a.date < b.date ? -1 : 1)[0], j = m && Math.round((kdate(m.date) - kdate(k)) / L.DAY); return m ? tile('', m.opp ? `Match : ${esc(m.opp)}` : 'Match', j === 1 ? 'Demain' : unit(j, 'jours'), esc([cap(fdate(m.date, { weekday: 'long', day: 'numeric', month: 'short' })), m.h].filter(Boolean).join(', ')), { cls: `night ${j === 1 ? 'txt' : ''}`, a: 'ev', data: `data-id="${m.id}"` }) : ''; };
+const goalTile = g => { const s = goalNow(g), u = goalU(g); return tile(`${g.kind === 'meas' ? 'mesure' : 'exo'}-${g.key}`, esc(g.kind === 'meas' ? TQ(g.key).name : exo(g.key).name), unit(nf(s.cur, u.d), u.unit), `Objectif ${goalVal(g, g.v)}`, { art: C.gauge(s.pct), cls: 'md' }); };
+const topEx = logs => [...new Set(logs.flatMap(l => l.items.map(i => i.ex)))].map(id => { const e = exo(id), h = L.historyOf(logs, id), m = L.mainMetric(e.type, h, e.bw); return { e, h, m, s: m ? L.series(h, m) : [] }; }).filter(x => x.m && x.e.cat !== 'mob').sort((a, b) => b.h.length - a.h.length);
+const exTile = ({ e, m, s }) => tile(`exo-${e.id}`, esc(e.name), unit(nf(s.at(-1).v, L.METRICS[m].d ?? 1), L.METRICS[m].unit), L.METRICS[m].name, { art: C.trend(s), cls: 'md' });
 const dots = it => it.slice(0, 3).map(i => `<i class="${i.e ? i.e.kind === 'match' ? 'gm' : 'vol' : i.done ? 'done' : i.late ? 'late' : 'todo'}"></i>`).join('');
 const logRow = l => { const r = L.recordsIn(S.logs, l, exo).length; return `<li><button data-a="go" data-to="bilan-${l.id}"><b>${esc(l.name)}</b><span>${cap(fdate(dkey(l.t), { weekday: 'short', day: 'numeric', month: 'short' }))} · ${L.dur(l.min)} · ${pl(L.countSets(l), 'série')}</span>${r ? `<em>${pl(r, 'record')}</em>` : ''}${ic('right')}</button></li>`; };
 
@@ -105,10 +116,12 @@ const libTabs = cur => seg('go2', cur, [['seances', 'Séances'], ['exos', 'Exerc
 const F = { cat: '', group: '', q: '' };
 const allByUse = () => { const { used, rest } = byUse(); return [...used, ...rest]; };
 function vTpls() {
-  const { u, used, rest } = byUse(), row = t => `<li><button data-a="go" data-to="seance-${t.id}"><b>${esc(t.name)}</b><span>${u.get(t).t ? `${cap(ago(u.get(t).t))} · ${L.dur(mins(t))}` : summary(t)}</span>${ic('right')}</button></li>`;
-  const sec = (n, ts) => ts.length ? `<section><h2>${n}</h2><ul class="rows">${ts.map(row).join('')}</ul></section>` : '';
+  const { u, used, rest } = byUse(), when = t => u.get(t).t ? cap(ago(u.get(t).t).replace('faite ', '')) + `, ${L.dur(mins(t))}` : `${pl(t.items.length, 'exercice')}, ${L.dur(mins(t))}`;
+  const card = t => `<button class="t sess ${{ explo: 'yel', cali: 'night' }[t.cat] || ''}" data-a="go" data-to="seance-${t.id}"><span class="mini" aria-hidden="true">${t.items.slice(0, 9).map(i => `<i style="height:${t.circ ? 14 : Math.min(5, i.sets) * 6}px"></i>`).join('')}</span><span><b>${esc(t.name)}</b><span class="sb">${when(t)}</span></span></button>`;
+  const sec = (n, ts) => ts.length ? `<section>${n ? `<h2>${n}</h2>` : ''}<div class="g">${ts.map(card).join('')}</div></section>` : '';
+  const f = used[0], best = f ? `<section class="t blue feat">${ball}<button class="ov" data-a="go" data-to="seance-${f.id}"><span class="lb">Ta plus fréquente</span><span><b class="${f.name.length > 9 ? 'lg' : ''}">${esc(f.name)}</b><span class="sb">${when(f)}</span></span></button>${f.items.length ? play('start', `Commencer ${esc(f.name)}`, `data-id="${f.id}"`) : ''}</section>` : '';
   return top('Séances', ico('newTpl', 'plus', 'Créer une séance')) + libTabs('seances') +
-    (S.tpls.length ? sec('Tes habituelles', used) + Object.entries({ ...CATS, circ: 'Circuits chronométrés' }).map(([c, n]) => sec(n, rest.filter(t => t.circ ? c === 'circ' : (CATS[t.cat] ? t.cat : 'muscu') === c))).join('')
+    (S.tpls.length ? best + sec('', used.slice(1)) + Object.entries({ ...CATS, circ: 'Circuits chronométrés' }).map(([c, n]) => sec(n, rest.filter(t => t.circ ? c === 'circ' : (CATS[t.cat] ? t.cat : 'muscu') === c))).join('')
       : empty('Aucune séance', 'Crée la tienne en choisissant tes exercices.')) +
     `<div class="two">${btn('newTpl', 'Créer une séance', 'main')}${TEMPLATES.some(t => !tpl(t.id)) ? btn('restore', 'Remettre les modèles', 'soft') : ''}</div>`;
 }
@@ -209,10 +222,11 @@ function vPlan() {
   const k = today(), wk = monday(ref), first = ref.slice(0, 8) + '01', m0 = monday(first);
   const title = mode === 'sem' ? `${fdate(wk, { day: 'numeric', month: 'short' })} au ${fdate(addDays(wk, 6), { day: 'numeric', month: 'short' })}` : cap(fdate(first, { month: 'long', year: 'numeric' }));
   const nW = Math.ceil(((kdate(first).getDay() + 6) % 7 + new Date(+ref.slice(0, 4), +ref.slice(5, 7), 0).getDate()) / 7);
+  const duo = mode === 'sem' && wk === monday(k) && loadTile(wk) && matchTile(k); // match et charge côte à côte, sinon la charge détaillée en bas
   return top('Planning', ico('planOn', 'plus', 'Planifier une séance', `data-k="${k}"`)) + seg('mode', mode, [['sem', 'Semaine'], ['mois', 'Mois'], ['saison', 'Saison']]) + (mode === 'saison' ? vSeason() :
     `<div class="pager">${ico('page', 'left', 'Précédent', 'data-d="-1"')}<button class="lk" data-a="now">${title}</button>${ico('page', 'right', 'Suivant', 'data-d="1"')}</div>` +
-    (mode === 'sem' ? `<ul class="days">${Array.from({ length: 7 }, (_, i) => addDays(wk, i)).map(d => `<li class="${d === k ? 'now' : ''}"><div class="dt"><span>${fdate(d, { weekday: 'short' })}</span><b>${kdate(d).getDate()}</b></div><div class="ev">${dayItems(d).map(evBtn).join('')}${clash(d) ? `<p class="sub">Grosse séance jambes ${clash(d)}</p>` : ''}</div>${ico('planOn', 'plus', `Planifier le ${fdate(d)}`, `data-k="${d}"`)}</li>`).join('')}</ul>${loadBox(wk)}${wk <= k ? btn('go', 'Bilan de la semaine', 'soft', `data-to="semaine-${wk}"`) : ''}`
-      : `<div class="month">${['L', 'M', 'M', 'J', 'V', 'S', 'D'].map(x => `<span>${x}</span>`).join('')}${Array.from({ length: nW * 7 }, (_, i) => addDays(m0, i)).map(d => { const it = dayItems(d); return `<button data-a="day" data-k="${d}" class="${d.slice(0, 7) === ref.slice(0, 7) ? '' : 'out'} ${d === k ? 'now' : ''}" aria-label="${fdate(d)}, ${pl(it.length, 'séance')}"><b>${kdate(d).getDate()}</b><span>${dots(it)}</span></button>`; }).join('')}</div>
+    (mode === 'sem' ? `${duo ? `<div class="g">${matchTile(k)}${loadTile(wk)}</div>` : ''}<ul class="days">${Array.from({ length: 7 }, (_, i) => addDays(wk, i)).map(d => `<li class="${d === k ? 'now' : S.events.some(e => e.date === d && e.kind === 'match') ? 'md' : ''}"><div class="dt"><span>${fdate(d, { weekday: 'short' })}</span><b>${kdate(d).getDate()}</b></div><div class="ev">${dayItems(d).map(evBtn).join('') || '<p class="sub">Rien de prévu</p>'}${clash(d) ? `<p class="sub">Grosse séance jambes ${clash(d)}</p>` : ''}</div>${ico('planOn', 'plus', `Planifier le ${fdate(d)}`, `data-k="${d}"`)}</li>`).join('')}</ul>${duo ? '' : loadBox(wk)}${wk <= k ? btn('go', 'Bilan de la semaine', 'soft', `data-to="semaine-${wk}"`) : ''}`
+      : `<div class="month t">${['L', 'M', 'M', 'J', 'V', 'S', 'D'].map(x => `<span>${x}</span>`).join('')}${Array.from({ length: nW * 7 }, (_, i) => addDays(m0, i)).map(d => { const it = dayItems(d); return `<button data-a="day" data-k="${d}" class="${d.slice(0, 7) === ref.slice(0, 7) ? '' : 'out'} ${d === k ? 'now' : ''}" aria-label="${fdate(d)}, ${pl(it.length, 'séance')}"><b>${kdate(d).getDate()}</b><span>${dots(it)}</span></button>`; }).join('')}</div>
       <p class="key"><i class="done"></i>Faite<i class="todo"></i>Prévue<i class="late"></i>Manquée<i class="vol"></i>Volley<i class="gm"></i>Match</p>`));
 }
 // Séance jambes prévue le jour ou la veille d'un match
@@ -228,6 +242,7 @@ const loadBox = wk => {
     <div class="split" aria-hidden="true">${vol ? `<i class="v" style="flex:${vol}"></i>` : ''}${gym ? `<i class="g" style="flex:${gym}"></i>` : ''}</div><p class="key"><i class="vol"></i>Volley ${nf(vol, 0)}<i class="done"></i>Séances ${nf(gym, 0)}</p>
     ${r > 1.3 ? `<p>C'est nettement plus que d'habitude (+${nf((r - 1) * 100, 0)} %).</p>` : ''}<p class="sub">Durée en minutes multipliée par l'effort ressenti sur 10. Une séance sans ressenti compte comme « Soutenu ».</p></section>`;
 };
+const loadTile = wk => { const { gym, vol } = L.weekLoad(S.logs, S.events, wk), us = L.usualLoad(S.logs, S.events, wk); return gym + vol ? tile('', 'Charge', nf(gym + vol, 0), us ? `Habituelle : ${nf(us, 0)}` : 'Voir le détail', { art: us ? C.gauge((gym + vol) / us / 1.3) : '', cls: 'md', a: 'load', data: `data-k="${wk}"` }) : ''; };
 const evBtn = i => i.e ? `<button class="volley" data-a="ev" data-id="${i.e.id}">${i.done ? ic('check') : ''}<b>${esc(i.name)}</b><span>${i.e.res && i.done ? esc(i.e.res) : i.late ? 'À noter' : esc(i.e.h || L.dur(i.e.min))}</span></button>` : `<button class="${i.done ? 'done' : i.late ? 'late' : ''}" ${i.done ? `data-a="go" data-to="bilan-${i.done}"` : `data-a="plan" data-id="${i.p.id}"`}>${i.done ? ic('check') : ''}<b>${esc(i.name)}</b>${i.late ? '<span>Manquée</span>' : ''}</button>`;
 const daySheet = k => () => head(cap(fdate(k))) + `<div class="ev">${dayItems(k).map(evBtn).join('') || '<p class="sub">Rien de prévu.</p>'}</div><div class="bar">${btn('planOn', 'Planifier une séance', 'main', `data-k="${k}"`)}</div>`;
 let Q = null;
@@ -420,11 +435,11 @@ function vProg() {
   const recs = logs.reduce((n, l) => n + L.recordsIn(S.logs, l, exo).length, 0);
   const grp = {}; logs.forEach(l => l.items.forEach(i => { const g = exo(i.ex).group; grp[g] = (grp[g] || 0) + i.sets.filter(s => !s.k).length; }));
   const gs = Object.entries(grp).sort((a, b) => b[1] - a[1]), gm = gs[0]?.[1];
-  const exs = [...new Set(logs.flatMap(l => l.items.map(i => i.ex)))].map(id => { const e = exo(id), h = L.historyOf(logs, id), m = L.mainMetric(e.type, h, e.bw); return { e, h, m, s: m ? L.series(h, m) : [] }; }).filter(x => x.m && x.e.cat !== 'mob').sort((a, b) => b.h.length - a.h.length);
+  const exs = topEx(logs), lead = exs.find(x => x.s.length > 2);
   return top('Progrès', `<button class="lk" data-a="go" data-to="historique">Historique</button>`) + demoBar() + tabs + seg('range', range, [['30', '30 jours'], ['90', '3 mois'], ['365', '1 an'], ['0', 'Tout']]) + (ptab === 'exo' ? `${exs.length ? `<ul class="rows">${exs.map(exProg).join('')}</ul>` : '<p class="sub">Aucun exercice sur cette période.</p>'}` :
-    `<section class="figs f3"><div><b>${logs.length}</b><span>${logs.length < 2 ? 'Séance' : 'Séances'}</span></div><div><b>${L.dur(vals.min(logs) || 0)}</b><span>Temps total</span></div><div><b>${recs}</b><span>${recs < 2 ? 'Record battu' : 'Records battus'}</span></div></section>
+    `<section class="t blue wks"><div class="hdn"><p><span class="lb">${logs.length < 2 ? 'Séance' : 'Séances'}</span><b class="n">${logs.length}</b></p><p class="sb">${L.dur(vals.min(logs) || 0)}<br>au total</p></div><div class="chart" id="cw"></div>${seg('wm', wm, [['n', 'Séances'], ['min', 'Durée'], ['vol', 'Volume'], ['load', 'Charge']])}${wm === 'load' ? '<p class="sb">Séances et volley, en minutes × effort sur 10.</p>' : ''}</section>
+    <div class="g">${tile('historique', recs < 2 ? 'Record battu' : 'Records battus', recs, 'Voir l’historique', { cls: `yel ${lead ? '' : 'w'}` })}${lead ? exTile(lead) : ''}</div>
     ${goalRows()}
-    <section><h2>Par semaine</h2>${seg('wm', wm, [['n', 'Séances'], ['min', 'Durée'], ['vol', 'Volume'], ['load', 'Charge']])}${wm === 'load' ? '<p class="sub">Séances et volley, en minutes × effort sur 10.</p>' : ''}<div class="chart" id="cw"></div></section>
     ${btn('go', 'Bilan de la semaine', 'soft', `data-to="semaine-${k}"`)}
     ${gs.length ? `<section><h2>Séries par zone</h2><ul class="hb">${gs.map(([g, n]) => `<li><span>${esc(g)}</span><i><u style="width:${n / gm * 100}%"></u></i><b>${n}</b></li>`).join('')}</ul></section>` : ''}`);
 }
@@ -486,7 +501,7 @@ function vMeas(k) {
   if (p.length > 1) charts.push(() => C.line($('#cm'), p, q.unit, q.d, goalLine(goalOf('meas', k))));
   return top(q.name, '', 'progres') + (q.how ? `<p class="cue">${q.how}</p>` : '<p class="cue">Ton poids compte dans les tractions, les dips et le muscle-up.</p>') +
     `<div class="add"><label class="fld">Valeur (${q.unit})<input id="mval" inputmode="decimal" autocomplete="off"></label><label class="fld">Date<input type="date" id="mday" value="${today()}" max="${today()}"></label>${btn('measAdd', 'Noter', 'main', `data-k="${k}"`)}</div>
-    ${p.length > 1 ? '<div class="chart" id="cm"></div>' : ''}${goalSlot('meas', k)}${p.length ? `<section class="figs"><div><b>${nf(l.v, q.d)}<small> ${q.unit}</small></b><span>Dernière valeur</span></div>${k === 'poids' ? '' : `<div><b>${nf(best, q.d)}<small> ${q.unit}</small></b><span>Record</span></div>`}${(k === 'attaque' || k === 'contre') && S.set.reach && best > S.set.reach ? `<div><b>${nf(best - S.set.reach, 0)}<small> cm</small></b><span>Au-dessus de ton allonge</span></div>` : ''}</section>` : ''}
+    ${p.length > 1 ? '<section><div class="chart" id="cm"></div></section>' : ''}${goalSlot('meas', k)}${p.length ? `<section class="figs"><div><b>${nf(l.v, q.d)}<small> ${q.unit}</small></b><span>Dernière valeur</span></div>${k === 'poids' ? '' : `<div><b>${nf(best, q.d)}<small> ${q.unit}</small></b><span>Record</span></div>`}${(k === 'attaque' || k === 'contre') && S.set.reach && best > S.set.reach ? `<div><b>${nf(best - S.set.reach, 0)}<small> cm</small></b><span>Au-dessus de ton allonge</span></div>` : ''}</section>` : ''}
     ${k === 'attaque' || k === 'contre' ? `<label class="fld">Ta hauteur bras levé, pieds au sol (cm)<input id="reach" inputmode="numeric" data-i="reach" value="${S.set.reach || ''}" autocomplete="off"></label>` : ''}
     ${p.length ? `<section><h2>Historique</h2><ul class="mh">${[...p].reverse().slice(0, 60).map(x => `<li><b>${nf(x.v, q.d)} ${q.unit}</b><span>${fdate(x.d, { day: 'numeric', month: 'long', year: 'numeric' })}${x.id ? '' : ', en séance'}</span>${x.id ? ico('measDel', 'trash', 'Supprimer', `data-id="${x.id}"`) : ''}</li>`).join('')}</ul></section>` : ''}`;
 }
@@ -610,7 +625,7 @@ const A = {
   // planning
   mode: d => { mode = d.v; render(); }, now: () => { ref = today(); render(); },
   page: d => { if (mode === 'sem') ref = addDays(ref, 7 * d.d); else { const x = kdate(ref.slice(0, 8) + '01'); x.setMonth(x.getMonth() + +d.d); ref = dkey(x); } render(); },
-  day: d => open(daySheet(d.k)), plan: d => open(planMenu(d.id)),
+  load: d => open(() => head('Charge') + loadBox(d.k)), day: d => open(daySheet(d.k)), plan: d => open(planMenu(d.id)),
   planOn: d => { if (!S.tpls.length) return go('seances'); Q = { date: d.k, tpl: allByUse()[0].id, rep: '1', kind: '', min: 120, h: '', opp: '' }; open(planSheet); },
   planTpl: d => { Q = { date: today(), tpl: d.id, rep: '1', kind: '', min: 120, h: '', opp: '' }; open(planSheet); }, prep: d => { Q.rep = d.v; drawSheet(); },
   planOk: () => { if (!Q.date) return; const n = Q.rep === 's' ? Math.floor((kdate(S.season.to) - kdate(Q.date)) / 6048e5 + 1.01) : +Q.rep, serie = n > 1 ? uid() : undefined; for (let i = 0; i < n; i++) { const date = addDays(Q.date, 7 * i); if (Q.kind) S.events.push({ id: uid(), date, kind: Q.kind, min: Math.max(1, Q.min || 90), feel: 0, serie, h: Q.h, ...(Q.kind === 'match' && { opp: Q.opp.trim(), home: null, place: '', res: '' }) }); else S.plan.push({ id: uid(), date, tpl: Q.tpl, serie }); } save(); close(); render(); toast(n > 1 ? `Planifié sur ${n} semaines.` : `Planifié ${fdate(Q.date)}.`); },
@@ -731,7 +746,7 @@ function render() {
   C.reset(); charts = []; L.setBody(S.meas.filter(m => m.k === 'poids'));
   const chipX = [...main.querySelectorAll('.chips')].map(c => c.scrollLeft);
   main.innerHTML = f(id); main.className = 'v-' + r; document.body.classList.toggle('inlive', r === 'live');
-  nav.innerHTML = NAV.map(([h, i, n], k) => `<a href="#${h}" ${TAB[r] === k || (!V[r] && !k) ? 'aria-current="page"' : ''}>${ic(i)}<span>${n}</span>${!k && S.live ? '<i></i>' : ''}</a>`).join('');
+  nav.innerHTML = `<div>${NAV.map(([h, i, n], k) => `<a href="#${h}" ${TAB[r] === k || (!V[r] && !k) ? 'aria-current="page"' : ''}>${ic(i)}<span>${n}</span>${!k && S.live ? '<i></i>' : ''}</a>`).join('')}</div>`;
   charts.forEach(c => c());
   if (lastR !== location.hash) { scrollTo(0, 0); lastR = location.hash; }
   else { main.querySelectorAll('.chips').forEach((c, i) => { c.scrollLeft = chipX[i] || 0; }); if (key) (key[0] === '#' ? document.getElementById(key.slice(1)) : [...main.querySelectorAll('[data-a]')].find(b => JSON.stringify({ ...b.dataset }) === key))?.focus({ preventScroll: true }); }
