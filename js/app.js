@@ -28,6 +28,7 @@ import * as DF from './defis.js';
 import { formeUI } from './forme-ui.js';
 import * as FI from './fin.js';
 import { agendaUI } from './agenda.js'; import { agendaSync } from './agenda-sync.js';
+import * as GE from './geant.js';
 import * as store from './store.js';
 import { S, save, uid, exo, tpl } from './store.js';
 
@@ -43,7 +44,7 @@ const go = h => { if (location.hash === '#' + h) render(); else location.hash = 
 const PATHS = { user: 'M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM4.500 20.500c.8-4 3.700-6 7.500-6s6.700 2 7.500 6',
   dl: 'M12 4v11M7 11l5 5 5-5M4 20h16', home: 'M4 11 12 4l8 7v9h-5v-6H9v6H4z', list: 'M5 5h6v6H5zM13 5h6v6h-6zM5 13h6v6H5zM13 13h6v6h-6z', cal: 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4',
   watch: 'M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10zM9 7.500l.500-4.500h5l.500 4.500M9 16.500l.500 4.500h5l.500-4.500M12 9.800V12l1.500 1', flag: 'M6 21V4M6 4.5h11l-2.5 4 2.5 4H6', chart: 'M4 20V10M10 20V4M16 20v-7M21 20H3', gear: 'M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4', plus: 'M12 5v14M5 12h14', minus: 'M5 12h14', left: 'm15 5-7 7 7 7', right: 'm9 5 7 7-7 7',
-  down: 'm5 9 7 7 7-7', up: 'm5 15 7-7 7 7', check: 'm5 12.5 4.5 4.5L19 7', search: 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-4-4', swap: 'M4 8h14l-4-4M20 16H6l4 4',
+  grand: 'M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5', down: 'm5 9 7 7 7-7', up: 'm5 15 7-7 7 7', check: 'm5 12.5 4.5 4.5L19 7', search: 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-4-4', swap: 'M4 8h14l-4-4M20 16H6l4 4',
   star: 'm12 4 2.4 5.1 5.6.7-4.1 3.9 1 5.6L12 16.6l-4.9 2.7 1-5.6L4 9.8l5.6-.7z', play: 'M8 5v14l11-7z', pause: 'M8 5v14M16 5v14', prev: 'M18 6 9 12l9 6zM6 6v12', nextp: 'M6 6l9 6-9 6zM18 6v12', grip: 'M5 9h14M5 15h14',
   vol: 'M4 9v6h4l5 4V5L8 9zM16.500 8.500a5 5 0 0 1 0 7M19 6a8.500 8.500 0 0 1 0 12', mute: 'M4 9v6h4l5 4V5L8 9zM17 9.500l5 5M22 9.500l-5 5', body: 'M12 3a2.500 2.500 0 1 0 0 5 2.500 2.500 0 0 0 0-5zM6 10.500h12M9 10.500V21M15 10.500V21M9 15h6',
   copy: 'M9 9h11v11H9zM5 15H4V4h11v1', share: 'M12 15V4M8 8l4-4 4 4M5 12v8h14v-8', cam: 'M4 8h4l1.5-3h5L16 8h4v11H4zM12 10a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7z', bat: 'M4 8h14v8H4zM18 11h2v2h-2M7 11v2', trash: 'M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13', info: 'M12 11v6M12 7.5v.01M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z', x: 'M6 6l12 12M18 6 6 18', dots: 'M5 12h.01M12 12h.01M19 12h.01', edit: 'M4 20h4L19 9l-4-4L4 16z', link: 'M9 15l6-6M10 7l2-2a4 4 0 0 1 6 6l-2 2M14 17l-2 2a4 4 0 0 1-6-6l2-2',
@@ -524,7 +525,7 @@ function vRun() {
     ${t ? `<b class="ct" id="rt">${clock(Math.ceil(x.v - el))}</b>` : `<b class="ct big">${esc(SQ.qty(x))}</b><p class="cr">Temps : <span id="rt">${clock(el)}</span></p>`}<i class="cb"><u id="rb" style="width:${t ? Math.max(0, 1 - el / x.v) * 100 : v.n / st.length * 100}%"></u></i><div><h2>${esc(x.n)}</h2>${x.g ? `<p class="tg">${esc(x.g)}</p>` : ''}</div></section>
     ${cnt ? `<div class="okko">${btn('runOk', `Raté${v.ko ? ` (${v.ko})` : ''}`, 'soft', 'data-v="ko"')}${btn('runOk', `Réussi${v.ok ? ` (${v.ok})` : ''}`, 'main', 'data-v="ok"')}</div><p class="sub">${v.ok + v.ko} sur ${x.v}. La suite s’affiche quand tout est compté.</p>` : ''}
     <div class="cc">${ico('runPrev', 'prev', 'Étape précédente')}<button class="cp" data-a="runPause" aria-label="${v.pausedAt ? 'Reprendre' : 'Mettre en pause'}">${ic(v.pausedAt ? 'play' : 'pause')}</button>${ico('runNext', 'nextp', 'Étape suivante')}</div>
-    ${t || cnt ? '' : btn('runNext', 'C’est fait, étape suivante', 'main')}<p class="sub cr">${v.pausedAt ? 'En pause' : t ? 'La suite s’enchaîne toute seule.' : 'Le chrono relève ton temps.'}</p>
+    ${t || cnt ? '' : btn('runNext', 'C’est fait, étape suivante', 'main')}<p class="sub cr">${v.pausedAt ? 'En pause' : t ? 'La suite s’enchaîne toute seule.' : 'Le chrono relève ton temps.'}</p>${GE.entree()}
     ${nx.length ? `<section class="pan"><h2>Ensuite</h2><ul class="runl">${nx.map(y => `<li><b>${esc(y.n)}</b><span>${esc([SQ.qty(y), y.g].filter(Boolean).join(' · '))}</span></li>`).join('')}</ul></section>` : '<p class="sub cr">Dernière étape</p>'}`;
 }
 function runTick() {
@@ -844,13 +845,13 @@ function vCirc(v) {
   }
   const s = steps[p.n], idle = !v.go, e = exo(v.items[s.i].ex), nw = steps.slice(p.n + 1).find(x => x.k === 'work'), tgt = i => c.m === 'emom' ? `${i.lo} ${isSec(exo(i.ex).type) ? 's' : 'reps'}${exo(i.ex).uni ? ' par côté' : ''}` : '';
   if (idle) return hd('') + `<h2 class="big1">Prêt ?</h2><p>${circTxt(c)}${c.pause ? `, ${clock(c.pause)} entre les tours` : ''}</p><p class="sub">Durée totale : ${clock(L.circLen(c, v.items.length))}. Tu as ${L.PREP} secondes pour te placer, puis l’appli sonne à chaque changement.</p>
-    <ol class="rows">${v.items.map(i => `<li><button data-a="go" data-to="exo-${i.ex}"><b>${esc(exo(i.ex).name)}</b><span>${tgt(i) || `${c.on} s`}</span>${ic('right')}</button></li>`).join('')}</ol><div class="two">${v.main ? btn('finBack', 'Revenir à la séance', 'soft') + btn('finSkip', 'Terminer sans le circuit', 'soft') : btn('abandon', 'Annuler', 'soft')}</div><div class="dock">${btn('circGo', 'Lancer', 'go')}</div>`;
+    <ol class="rows">${v.items.map(i => `<li><button data-a="go" data-to="exo-${i.ex}"><b>${esc(exo(i.ex).name)}</b><span>${tgt(i) || `${c.on} s`}</span>${ic('right')}</button></li>`).join('')}</ol><div class="two">${v.main ? btn('finBack', 'Revenir à la séance', 'soft') + btn('finSkip', 'Terminer sans le circuit', 'soft') : btn('abandon', 'Annuler', 'soft')}</div>${GE.entree()}<div class="dock">${btn('circGo', 'Lancer', 'go')}</div>`;
   return hd('<button class="lk" data-a="circStop">Arrêter</button>') + `<section class="circ ${s.k}"><p class="ph">${{ prep: 'Place-toi', work: 'Effort', rest: 'Repos', pause: 'Pause' }[s.k]}<span>Tour ${s.r} sur ${c.rounds}</span></p>
     <b class="ct" id="ct">${clock(Math.ceil(p.left))}</b><i class="cb"><u id="cb"></u></i>
     <div><p>${s.k === 'work' ? 'Maintenant' : 'À suivre'}</p><h2>${esc(e.name)}</h2><p class="tg">${tgt(v.items[s.i]) || '&nbsp;'}</p></div></section>
     <p class="cnx">${s.k !== 'work' ? esc(e.cue) : nw ? `Ensuite : <b>${esc(exo(v.items[nw.i].ex).name)}</b>` : 'Dernier effort'}</p>
     <div class="cc">${ico('circSkip', 'prev', 'Étape précédente', 'data-d="-1"')}${`<button class="cp" data-a="circPause" aria-label="${v.pausedAt ? 'Reprendre' : 'Mettre en pause'}">${ic(v.pausedAt ? 'play' : 'pause')}</button>`}${ico('circSkip', 'nextp', 'Étape suivante', 'data-d="1"')}</div>
-    <p class="sub cr">${v.pausedAt ? 'En pause' : `Encore <span id="cl">${clock(circTotal(v) - el)}</span>`}</p>`;
+    <p class="sub cr">${v.pausedAt ? 'En pause' : `Encore <span id="cl">${clock(circTotal(v) - el)}</span>`}</p>${GE.entree()}`;
 }
 function circTick(v, now) {
   if (v.done || v.pausedAt) return;
@@ -873,7 +874,7 @@ function vLive() {
   const inp = (f, label, val) => `<div class="big"><span>${label}</span><div>${ico('ls', 'minus', `${label} : moins`, `data-f="${f}" data-d="-1"`)}<input id="l${f}" data-i="ls" data-f="${f}" inputmode="decimal" value="${String(val).replace('.', ',')}" aria-label="${label}" autocomplete="off">${ico('ls', 'plus', `${label} : plus`, `data-f="${f}" data-d="1"`)}</div></div>`;
   const nx = v.items[v.cur + 1], all = v.items.every(i => curSet(i) < 0);
   return headr + `<div class="segs">${v.items.map((i, n) => `<button data-a="jump" data-n="${n}" aria-label="${esc(exo(i.ex).name)}" ${n === v.cur ? 'aria-current="true"' : ''}><i><u style="width:${i.sets.filter(s => s.ok).length / i.sets.length * 100}%"></u></i></button>`).join('')}</div>
-    ${(g => g.length > 1 ? `<p class="sst">${ic('link')}Superset, exercice ${g.indexOf(it) + 1} sur ${g.length}<button data-a="ssOff" data-n="${v.cur}" class="lk">Séparer</button></p>` : '')(L.groups(v.items).find(g => g.includes(it)))}<p class="nex">Exercice ${v.cur + 1} sur ${v.items.length}</p><div class="ttl"><h2 class="${e.name.length > 26 ? 'lg' : ''}">${esc(e.name)}</h2>${ico('liveMenu', 'dots', 'Actions sur l’exercice')}</div>
+    ${(g => g.length > 1 ? `<p class="sst">${ic('link')}Superset, exercice ${g.indexOf(it) + 1} sur ${g.length}<button data-a="ssOff" data-n="${v.cur}" class="lk">Séparer</button></p>` : '')(L.groups(v.items).find(g => g.includes(it)))}<p class="nex">Exercice ${v.cur + 1} sur ${v.items.length}${GE.entree()}</p><div class="ttl"><h2 class="${e.name.length > 26 ? 'lg' : ''}">${esc(e.name)}</h2>${ico('liveMenu', 'dots', 'Actions sur l’exercice')}</div>
     ${e.bar && c >= 0 ? `<div class="brr" id="plates">${platesTxt(it.ex, it.sets[c].a)}</div>` : ''}
     <div class="goal"><p>Objectif ${fmtTarget(t, it)}${e.uni ? ' par côté' : ''}${it.ss && nx ? `, puis ${esc(exo(nx.ex).name)}` : ''}</p><button class="lk" data-a="cue" aria-expanded="${cueOn}">Consigne ${ic(cueOn ? 'up' : 'down')}</button></div>
     ${it.ef ? `<button class="efl" data-a="effLive">${ic('body')}<span>${cap(L.effTxt(it.ef))}</span>${ic('right')}</button>` : ''}${cueOn ? `<p class="cue">${enName(e) ? `<span lang="en">${enName(e)}</span>` : ''}${esc(e.cue) || 'Pas de consigne pour cet exercice.'}</p>${G3.GESTES.has(it.ex) ? `<button class="adv" data-a="geste" data-id="${it.ex}"><span>Voir le geste en 3D</span>${ic('right')}</button>` : ''}` : ''}
@@ -1596,7 +1597,7 @@ const A = {
     const v = S.live, it = v.items[v.cur], n = curSet(it), s = it.sets[n]; audio();
     if (v.pace) paceEnd(v);
     if (v.hold) { if (Date.now() >= v.hold) s.b = Math.max(1, Math.round((Date.now() - v.hold) / 1000)); v.hold = 0; } v.side = 0; // avant le départ, la durée prévue reste
-    if (!s.b) { toast('Indique au moins 1.'); return $('#lb').focus(); }
+    if (!s.b) { toast('Indique au moins 1.'); return $('#lb')?.focus(); }
     if (!v.auto) {
       const e = exo(it.ex), h = [...L.historyOf(S.logs, it.ex, Infinity, L.varOf(it)).flatMap(x => x.work), ...it.sets.filter(x => x.ok)], w = L.oddSet(e.type, s, { a: Math.max(0, ...h.map(x => x.a)), b: Math.max(0, ...h.map(x => x.b)) });
       if (odd(w ? `${w === 'a' ? `${nf(s.a, 2)} kg` : isSec(e.type) ? VX.time(s.b) : pl(s.b, 'répétition')}, c’est bien ça ?` : e.type === 'kg' && !e.bar && !s.a && !s.k && !it.sets.some(x => x.ok) ? 'Série sans charge ?' : '', `s${it.ex}${n}|${s.a}|${s.b}`, toast)) return;
@@ -1618,7 +1619,7 @@ const A = {
     save(); render(); if (moved) scrollTo(0, 0);
   },
   rest: d => { const v = S.live; v.restEnd += d.d * 1000; v.restDur = Math.max(1, v.restDur + +d.d); save(); tick(); }, skip: () => { S.live.restEnd = 0; if (S.live.auto) autoNext(S.live, 5); save(); render(); },
-  liveMenu: () => open(liveMenu),
+  liveMenu: () => open(liveMenu), geant: () => { audio(); GE.entrer(); }, geantOff: () => GE.sortir(),
   liveAdd: () => picker({ title: 'Ajouter un exercice', multi: true, ss: true, cb: ids => { const v = S.live, was = v.items.length; v.items.push(...ids.map(x => mkItem(defItem(x)))); if (P.link && ids.length > 1) L.superset(v.items, ids.map((_, k) => was + k)); if (!was || curSet(v.items[v.cur]) < 0) v.cur = was; } }),
   liveSwap: () => { const v = S.live, o = v.items[v.cur], e = exo(o.ex); picker({ title: 'Remplacer', gx: o.ex, not: o.ex, cat: e.cat, group: e.group, cb: ([id]) => { const same = isSec(exo(id).type) === isSec(e.type), d = defItem(id), n = mkItem({ ...o, ex: id, sets: Math.max(1, o.sets.filter(s => !s.ok).length || o.sets.length), lo: same ? o.lo : d.lo, hi: same ? o.hi : d.hi }); const done = o.sets.filter(s => s.ok); v.hold = 0; if (done.length) { o.sets = done; const ss = o.ss; o.ss = false; n.ss = ss; v.items.splice(++v.cur, 0, n); } else v.items[v.cur] = n; } }); },
   liveLater: () => { const v = S.live, [i] = v.items.splice(v.cur, 1); if (v.cur) v.items[v.cur - 1].ss = false; i.ss = false; v.items.push(i); v.hold = 0; save(); close(); render(); },
@@ -1773,7 +1774,7 @@ const FU = formeUI({ S: () => S, save, render, top, btn, seg, acts, today, fcMax
 Object.assign(A, FU.acts);
 
 // ---------- Rendu
-const V = { aujourdhui: vHome, seances: vTpls, sport: vSeq, modif: vSeq, guide: vRun, seance: vTpl, edit: vTpl, exos: vExos, exo: vExo, figures: vSkills, figure: vSkill, planning: vPlan, live: vLive, bilan: vLog, fin: vFin, progres: vProg, historique: vHist, mesure: vMeas, corps: vBody, profil: vProfil, muscles: vMus, programmes: vProgs, programme: vProgr, etape: vPgWk, forme: () => FU.view(), semaine: vWeek, mois: vRecap('month'), annee: vRecap('year'), retro: id => RU.view(id), ajout: vAdd, defi: vDefi, reglages: vSet };
+const V = { aujourdhui: vHome, seances: vTpls, sport: vSeq, modif: vSeq, guide: () => GE.html() || vRun(), seance: vTpl, edit: vTpl, exos: vExos, exo: vExo, figures: vSkills, figure: vSkill, planning: vPlan, live: () => GE.html() || vLive(), bilan: vLog, fin: vFin, progres: vProg, historique: vHist, mesure: vMeas, corps: vBody, profil: vProfil, muscles: vMus, programmes: vProgs, programme: vProgr, etape: vPgWk, forme: () => FU.view(), semaine: vWeek, mois: vRecap('month'), annee: vRecap('year'), retro: id => RU.view(id), ajout: vAdd, defi: vDefi, reglages: vSet };
 const TAB = { aujourdhui: 0, seances: 2, sport: 2, modif: 2, seance: 2, edit: 2, exos: 2, exo: 2, figures: 2, figure: 2, planning: 1, progres: 3, historique: 3, muscles: 3, programmes: 2, programme: 2, etape: 2, forme: 3, semaine: 3, mois: 3, annee: 3, retro: 3, bilan: 3, fin: 0, defi: 3, ajout: 2 };
 let charts = [], lastR = '', depth = 0;
 const NAV = [['aujourdhui', 'home', 'Accueil'], ['planning', 'cal', 'Planning'], ['seances', 'list', 'Séances'], ['progres', 'chart', 'Progrès']];
@@ -1854,7 +1855,7 @@ function tick() {
     if (it && s >= it.lo && !holdRang) { holdRang = true; ring(); }
   }
 }
-FD.clock(() => { tick(); bg(); testTick(); });
+FD.clock(() => { tick(); GE.tic(); bg(); testTick(); });
 // Séance en cours : l'appli reste active écran verrouillé, et répond aux boutons de l'écran verrouillé
 let bgK = '', bgAt = 0;
 function bg() {
@@ -1887,6 +1888,7 @@ store.onSaveFail(() => toast('Attention : ce navigateur ne garde pas les donnée
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEv = e; if (route()[0] === 'reglages') render(); });
 Object.assign(A, DU.acts, GA.acts); store.onSave(() => { DU.later(); GA.later(); });
 Object.assign(A, DU.acts, RU.acts); Object.assign(K, RU.chg); store.onSave(() => DU.later());
+GE.init({ A, get S() { return S; }, exo, sport: spOf, esc, ic, route, go, render, audio, toast });
 render(); save(); shared();
 if (!store.broken && store.durable) setTimeout(async () => { try { const l = await CP.list(); PH.sweep(new Set([...store.photoIds(), ...l.flatMap(c => { const o = JSON.parse(c.txt); return [...(o.logs || []), ...(o.events || [])].flatMap(x => x.ph || []); })])).catch(() => {}); } catch {} }, 4000);
 if (store.broken) toast('Tes données étaient illisibles. Une copie a été gardée ; restaure une sauvegarde dans les réglages.');

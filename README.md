@@ -38,6 +38,8 @@ Lancer : `npx http-server`. Tester : `npm test`. Après chaque modification : `n
 
 `vTpl` (muscu) et `vSeq` (autres sports) sont à la fois la fiche et l’éditeur d’une séance : tout s’enregistre au fur et à mesure et « Commencer » reste en bas. Ne pas remettre d’écran de modification à part. `edit-…` et `modif-…` restent acceptées pour les anciennes adresses. Le bouton + (`addSheet`) a trois onglets : Lancer, Noter, Prévoir.
 
+`js/geant.js` est le mode géant (`#live-geant`, `#guide-geant`) : `vue` dit quoi montrer selon l’état de la séance, et le bouton appelle les actions de l’écran normal. Tout nouvel état d’une séance doit y avoir son affichage ; `null` rend la main à l’écran normal. Valider demande un appui tenu, et le bouton ignore les appuis pendant une seconde quand il change de rôle.
+
 ## Photos, partage et bilans
 
 - `js/photos.js` range les photos dans IndexedDB (base `sportpagnan`). Une séance ou un événement ne garde que leurs identifiants dans `ph`. La sauvegarde les ajoute dans un champ `photos`, retiré à la restauration. Celles qui ne servent plus sont effacées au démarrage suivant.
