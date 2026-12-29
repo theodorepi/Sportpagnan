@@ -203,11 +203,24 @@ export function warmup(w, bar = 0, step = 2.5) {
 
 // Recherche en français ou en anglais : « pull up », « pullups » et « tractions » trouvent les mêmes exercices.
 // Renvoie 0 (nom exact), 1 (début du nom), 2 (mots trouvés) ou -1.
+// Abréviations courantes, développées avant la recherche
+const ABBR = { dc: 'developpe couche', di: 'developpe incline', sdt: 'souleve de terre', sdtr: 'souleve de terre roumain', dm: 'developpe militaire', ohp: 'developpe militaire', bp: 'developpe couche', dl: 'souleve de terre', bss: 'squat bulgare', mu: 'muscle up', fl: 'front lever', bl: 'back lever', hspu: 'pompes en equilibre', ht: 'hip thrust', bw: 'poids du corps', kb: 'kettlebell', db: 'dumbbell', bb: 'barbell', cmj: 'countermovement jump' };
+export const expand = q => ABBR[q] ? ABBR[q].replace(/ /g, '-') : q.split('-').map(w => ['kb', 'db', 'bb'].includes(w) ? ABBR[w] : w).join('-');
+// Nombre de fautes entre deux mots : lettre en trop, oubliée, changée ou inversée
+export function typos(a, b, max = 2) {
+  if (Math.abs(a.length - b.length) > max) return max + 1; let p2 = [], p = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) { const c = [i]; for (let k = 1; k <= b.length; k++) { c[k] = Math.min(p[k] + 1, c[k - 1] + 1, p[k - 1] + (a[i - 1] !== b[k - 1])); if (i > 1 && k > 1 && a[i - 1] === b[k - 2] && a[i - 2] === b[k - 1]) c[k] = Math.min(c[k], p2[k - 2] + 1); } p2 = p; p = c; }
+  return p[b.length];
+}
 export function searchRank(names, extra, q) {
   const all = names.join('-') + '-' + extra, flat = all.replace(/-/g, ''), one = q.replace(/s$/, '');
   if (names.includes(q) || names.includes(one)) return 0;
   if (names.some(n => n.startsWith(one))) return 1;
-  return q.split('-').every(w => all.includes(w) || (w.length > 3 && all.includes(w.replace(/s$/, '')))) || (one.length > 3 && flat.includes(one.replace(/-/g, ''))) ? 2 : -1;
+  if (names.some(n => ('-' + n).includes('-' + one))) return 2;
+  if (q.split('-').every(w => ('-' + all).includes('-' + w) || (w.length > 4 && (all.includes(w) || all.includes(w.replace(/s$/, ''))))) || (one.length > 3 && flat.includes(one.replace(/-/g, '')))) return 3;
+  // Fautes de frappe : une par mot, deux dans un mot long
+  const ws = all.split('-').filter(w => w.length > 2);
+  return q.length > 3 && q.split('-').every(w => w.length < 4 ? ws.some(x => x.startsWith(w)) : ws.some(x => { const m = w.length > 6 ? 2 : 1; return typos(w, x, m) <= m || (x.length > w.length && typos(w, x.slice(0, w.length), m) <= m); })) ? 4 : -1;
 }
 
 // Circuits chronométrés. Un tour = tous les exercices de la liste une fois.
@@ -345,4 +358,20 @@ export function undo(was, did, now) {
     out[k] = l;
   }
   return out;
+}
+
+// Valeurs qui ressemblent à une faute de frappe : renvoie la question à poser, ou une chaîne vide
+export function oddLog(s, { km = 0, min = 0 }) {
+  const v = km && min ? km / min * 60 : 0, top = s.pace === '100' ? 9 : s.pace === 'h' ? 90 : ['trail', 'rando', 'marche'].includes(s.id) ? 22 : 25;
+  if (min > 1440) return `${dur(min)}, c’est bien ça ?`; if (km && v > top) return `${fmtKm(s, km)} en ${dur(min)}, c’est bien ça ?`;
+  return s.k !== 'dist' && min > 600 ? `${dur(min)}, c’est bien ça ?` : '';
+}
+export function oddMeas(q, v, last) {
+  if (q.k === 'poids' && (v < 30 || v > 250)) return true; if (!(last > 0)) return false; const r = v / last;
+  return q.body ? r > 1.15 || r < .85 : r > 1.6 || r < .6;
+}
+// best : la plus grosse valeur déjà faite sur cet exercice
+export function oddSet(type, { a, b }, best = {}) {
+  if (['kg', 'pc', 'secl'].includes(type) && (a > 500 || (best.a > 0 && a > best.a * 1.6 && a > best.a + 20))) return 'a';
+  if (['sec', 'secl'].includes(type) ? b > 3600 : ['kg', 'pc', 'rep'].includes(type) && (b > 300 || (best.b > 0 && b > best.b * 4 && b > 60))) return 'b'; return '';
 }

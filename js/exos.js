@@ -487,3 +487,6 @@ export const TESTS = [
   { k: 'navette', name: 'Navette 5-10-5', unit: 's', d: 2, low: true, ex: 'navette-5-10-5', m: 'tm', how: 'Teste toujours en partant du même côté.' },
   { k: 'tractions', name: 'Tractions max', unit: 'reps', d: 0, ex: 'tractions-pronation', m: 'reps', how: 'Pronation, bras tendus en bas, sans élan.' },
 ];
+
+// Mouvements les plus courants, proposés en premier dans la recherche
+export const TOP = ['back-squat', 'developpe-couche-barre', 'souleve-de-terre', 'tractions-pronation', 'pompes', 'dips', 'developpe-militaire-barre', 'rowing-barre', 'hip-thrust-barre', 'souleve-de-terre-roumain', 'developpe-incline-halteres', 'developpe-couche-halteres', 'curl-halteres', 'curl-barre', 'tirage-vertical-prise-large', 'presse-a-cuisses', 'squat-bulgare-halteres', 'elevations-laterales-halteres', 'extension-triceps-a-la-poulie', 'leg-curl-allonge', 'leg-extension', 'mollets-debout', 'tractions-supination', 'front-squat', 'rowing-haltere-a-un-bras', 'fentes-marchees', 'muscle-up-barre', 'releve-de-jambes-suspendu', 'face-pull', 'l-sit-au-sol', 'squat-au-poids-du-corps', 'burpees'];

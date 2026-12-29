@@ -153,3 +153,15 @@ test('annuler ne touche pas à ce qui a été fait depuis', async () => {
   assert.deepEqual(undo({ live: { id: 'l' } }, { live: null }, { live: null }).live, { id: 'l' });
   assert.deepEqual(undo({ p: [] }, { p: [e('z')] }, { p: [e('z'), e('y')] }).p, [e('y')]);
 });
+
+test('recherche : fautes, abréviations, mouvements courants', async () => {
+  const { TOP } = await import('../js/exos.js'), ids = new Set(EXOS.map(e => e.id)); assert.deepEqual(TOP.filter(x => !ids.has(x)), []);
+  const rk = (e, q) => L.searchRank([slug(e.name), ...e.alt.split(' / ').map(slug)], slug(e.group), L.expand(slug(q))), top = q => EXOS.map(e => [e, rk(e, q)]).filter(x => x[1] >= 0).sort((a, b) => Math.max(1, a[1]) - Math.max(1, b[1]) || (TOP.indexOf(a[0].id) + 1 || 999) - (TOP.indexOf(b[0].id) + 1 || 999))[0]?.[0].id;
+  for (const [q, id] of [['squatt', 'back-squat'], ['dc', 'developpe-couche-barre'], ['traction', 'tractions-pronation'], ['devlopé couché', 'developpe-couche-barre'], ['sdt', 'souleve-de-terre'], ['soulevé de tere', 'souleve-de-terre'], ['pompe', 'pompes'], ['ohp', 'developpe-militaire-barre'], ['dips', 'dips'], ['curl', 'curl-halteres']]) assert.equal(top(q), id, q);
+  assert.equal(L.typos('squatt', 'squat'), 1); assert.equal(L.typos('sqaut', 'squat'), 1);
+});
+test('valeurs improbables', () => {
+  const run = { id: 'running', k: 'dist', pace: 'km' }; assert.ok(L.oddLog(run, { km: 500, min: 10 })); assert.equal(L.oddLog(run, { km: 10, min: 50 }), ''); assert.equal(L.oddLog({ id: 'velo', k: 'dist', pace: 'h' }, { km: 40, min: 60 }), '');
+  assert.ok(L.oddMeas({ k: 'poids', body: true }, 745)); assert.ok(!L.oddMeas({ k: 'poids', body: true }, 74.5, 75)); assert.ok(L.oddMeas({ k: 'taille', body: true }, 120, 80));
+  assert.equal(L.oddSet('kg', { a: 600, b: 5 }, { a: 60 }), 'a'); assert.equal(L.oddSet('kg', { a: 70, b: 5 }, { a: 60 }), ''); assert.equal(L.oddSet('kg', { a: 60, b: 5 }, {}), ''); assert.equal(L.oddSet('rep', { a: 0, b: 1000 }), 'b');
+});

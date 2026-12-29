@@ -11,7 +11,12 @@ writeFileSync(root + 'sw.js', `// Généré par tools/build-sw.mjs, ne pas modif
 const V = 'sportpagnan-${h.digest('hex').slice(0, 12)}';
 const FILES = ${JSON.stringify(['./', ...files])};
 const D = 'gestes3d-${h3.digest('hex').slice(0, 12)}';
-self.addEventListener('install', e => e.waitUntil(caches.open(V).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting())));
+const H = ${JSON.stringify(Object.fromEntries(['./', ...files].map(f => [f, createHash('sha256').update(readFileSync(root + (f === './' ? 'index.html' : f))).digest('hex').slice(0, 16)])))};
+// Une version n'est gardée que si tous ses fichiers sont arrivés entiers : pas de mélange entre deux versions
+const grab = async (c, f) => { const r = await fetch(new Request(f, { cache: 'reload' })), k = r.clone(); if (!r.ok) throw Error(f); if (self.crypto?.subtle) { const h = [...new Uint8Array(await crypto.subtle.digest('SHA-256', await r.arrayBuffer()))].slice(0, 8).map(x => x.toString(16).padStart(2, '0')).join(''); if (h !== H[f]) throw Error('version ' + f); } await c.put(f, k); };
+self.addEventListener('install', e => e.waitUntil(caches.open(V).then(c => Promise.all(FILES.map(f => grab(c, f))))));
+// La page choisit le bon moment pour passer à la nouvelle version : jamais pendant une séance
+self.addEventListener('message', e => { if (e.data === 'maj') self.skipWaiting(); });
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => (k.startsWith('sportpagnan-') && k !== V) || (k.startsWith('gestes3d-') && k !== D)).map(k => caches.delete(k)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {
   const u = new URL(e.request.url);

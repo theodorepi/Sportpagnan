@@ -18,7 +18,7 @@ const fresh = () => ({
   seqs: [], run: null, // séances des autres sports, séance guidée en cours
   obj: [], // objectifs par sport et par période
   goals: [], tv: 2, // version des séances modèles
-  set: { sound: true, vib: true, step: 2.5, equip: null, bar: 20, plates: [25, 20, 15, 10, 5, 2.5, 1.25], reach: 0, team: '', rir: true, voice: false, fcm: 0 }, saved: 0,
+  set: { sound: true, vib: true, step: 2.5, equip: null, bar: 20, plates: [25, 20, 15, 10, 5, 2.5, 1.25], reach: 0, team: '', rir: true, voice: false, fcm: 0, bg: 'mix' }, saved: 0,
 });
 // Complète un état plus ancien ; les séances modèles ajoutées depuis n'arrivent qu'une fois
 function load(o) {

@@ -41,6 +41,10 @@ Lancer : `npx http-server`. Tester : `npm test`. Après chaque modification : `n
 - `js/partage.js` fabrique les liens de séance (`#ajout-…`, contenu dans l'adresse après le `#`) et les images. `unpack` valide tout ce qui vient d'un lien : ne rien ajouter au format sans l'y contrôler. Un programme (`packPlan`) est compressé, son code commence par `z1` et passe par `open` avant `unpack`.
 - `ef` sur un exercice de séance ou de journal décrit le type d'effort et le tempo (voir `EFFORTS` dans `js/logic.js`). `varOf` met l'isométrique et l'excentrique à part de l'historique habituel.
 - `js/bilans.js` calcule les bilans, les objectifs réguliers (`S.obj`), les records par sport, les semaines d'affilée et le signal de fatigue.
+- `js/fond.js` garde un son inaudible pendant un chrono pour tenir écran verrouillé (`S.set.bg` : `mix`, `solo`, `off`), et `js/tic.js` donne le rythme depuis un worker. Non garanti : dépend du téléphone.
+- `js/copies.js` garde des copies de l'état dans IndexedDB (`sportpagnan-copies`). `sw.js` n'accepte une version que si l'empreinte de chaque fichier est bonne, puis attend le message `maj`, envoyé par `majApply` hors séance et après une copie.
+- `js/montre.js` écrit une séance au format FIT « workout ». Vérifié avec le SDK officiel de Garmin, pas sur une montre.
+- `an: 1` sur une séance veut dire que son nom est encore automatique.
 - `aide.html` et `legal.html` sont des pages fixes, avec `doc.css` et les captures de `img/`. Les relire à chaque changement d'écran.
 
 ## Démonstrations 3D

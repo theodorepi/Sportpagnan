@@ -111,3 +111,12 @@ test('programme dans un lien : aller et retour, jours déplacés, refus', async 
   const m = PL.remap({ wk: [{ d: 1 }, { d: 3 }, { d: 0 }], ov: { 2: { l: [{ d: 3 }] } } }, [6, 2, 4]); assert.deepEqual(m.wk.map(s => s.d), [2, 4, 6]); assert.equal(m.ov[2].l[0].d, 4);
   assert.equal(await P.open('z1' + 'A'.repeat(50)), ''); assert.equal(P.unpack(btoa(JSON.stringify({ v: 1, k: 'p', n: 'x', w: 900, up: 0, li: 0, cu: 40, wk: [], s: [] }))), null);
 });
+
+test('fichier pour montre : entête, sommes de contrôle et répétitions', async () => {
+  const M = await import('../js/montre.js'), o = M.ofSeq({ name: 'Été', sp: 'running', b: [{ r: 1, st: [{ n: 'Échauffement', u: 't', v: 600, z: 1 }] }, { r: 10, st: [{ n: 'Vite', u: 'd', v: 400, z: 3 }, { n: 'Repos', u: 't', v: 90, z: 0 }] }] }, () => ''); assert.equal(o.steps.length, 4); assert.deepEqual(o.steps[3], { dt: 6, dv: 1, tv: 10 }); assert.equal(o.steps[1].dv, 40000);
+  const b = M.fit(o); assert.equal(String.fromCharCode(...b.slice(8, 12)), '.FIT'); assert.equal(M.crc(b), 0); assert.equal(new DataView(b.buffer).getUint32(4, true), b.length - 16);
+  const g = M.ofGym('A', [[{ id: 'back-squat', name: 'Squat', sets: 3, lo: 5, hi: 5, rest: 120 }]]); assert.deepEqual(g.steps.map(s => s.dt), [29, 0, 6]); assert.equal(g.steps[0].cat, 28);
+});
+test('copies de sécurité : cinq jours et trois mises à jour', async () => {
+  const { extra } = await import('../js/copies.js'), l = [...Array.from({ length: 7 }, (_, i) => ({ t: i, why: 'jour' })), ...Array.from({ length: 4 }, (_, i) => ({ t: 100 + i, why: 'maj' }))]; assert.deepEqual(extra(l).map(c => c.t).sort((a, b) => a - b), [0, 1, 100]);
+});
