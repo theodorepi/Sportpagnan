@@ -176,6 +176,7 @@ test('graphiques : jamais deux fois la même valeur sur l’axe', async () => {
   const { ticks } = await import('../js/charts.js'), txt = l => l.map(v => L.nf(v, 1));
   const l = txt(ticks(3.15, 3.24, 3, .1)); assert.equal(new Set(l).size, l.length);
   assert.deepEqual(ticks(0, 140), [0, 50, 100, 150]);
+});
 test('superset : retirer un exercice ne l’enchaîne pas à celui d’après', () => {
   const l = (...x) => x.map(([ex, ss]) => ({ ex, ss })), t = l => l.map(i => i.ex + (i.ss ? '+' : '')).join(' ');
   let a = l(['a', true], ['b', false], ['c', false]); assert.equal(L.removeItem(a, 1).ex, 'b'); assert.equal(t(a), 'a c');
