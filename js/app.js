@@ -71,7 +71,7 @@ function toast(msg, act = '') {
 }
 // Message à l'intérieur d'une fenêtre ouverte
 const toastIn = m => { const p = sheet.querySelector('#zn'); if (p) { p.textContent = m; p.setAttribute('role', 'alert'); } };
-const undoable = (msg, f) => { undoSnap = store.snapshot(); f(); save(); render(); toast(msg, '<button data-a="undo">Annuler</button>'); };
+const undoable = (msg, f) => { const was = store.snapshot(); f(); undoSnap = [was, store.snapshot()]; save(); render(); toast(msg, '<button data-a="undo">Annuler</button>'); };
 
 // ---------- Accueil
 // Sport d'un événement : sans indication, c'est du volley (données d'avant le choix des sports)
@@ -765,7 +765,7 @@ const liveMenu = () => { const v = S.live, n = v.cur; return head(esc(exo(v.item
 const finSheet = () => { const ss = S.live.items.flatMap(i => i.sets), left = ss.filter(s => !s.ok).length, ok = ss.length - left; return head('Terminer la séance ?') + `<p class="sub">${ok ? `${pl(ok, 'série validée', 'séries validées')}${left ? `, ${pl(left, 'non faite', 'non faites')}` : ''}.` : 'Aucune série validée pour l’instant.'}</p><div class="stack">${S.live.fin && ok ? btn('finGo', 'Passer au circuit de fin', 'main') : ''}${ok ? btn('finishOk', 'Terminer et voir le bilan', S.live.fin ? 'soft' : 'main') : ''}${btn('close', 'Continuer', 'soft')}${btn('abandon', 'Abandonner sans enregistrer', 'soft')}</div>`; };
 function finish() {
   const v = S.live, now = Date.now(), end = v.last && now - v.last > 12e5 ? v.last : now;
-  const items = v.items.map(i => ({ ex: i.ex, sets: i.sets.filter(s => s.ok).map(s => ({ a: hasA(exo(i.ex).type) ? s.a : 0, b: s.b, ...(s.k && { k: 'w' }), ...(s.r !== undefined && { r: s.r }) })), ...(i.ef && { ef: i.ef }), ...(i.c && { c: 1 }) })).filter(i => i.sets.length);
+  const items = v.items.map(i => ({ ex: i.ex, sets: i.sets.filter(s => s.ok || (s.re && s.b)).map(s => ({ a: hasA(exo(i.ex).type) ? s.a : 0, b: s.b, ...(s.k && { k: 'w' }), ...(s.r !== undefined && { r: s.r }) })), ...(i.ef && { ef: i.ef }), ...(i.c && { c: 1 }) })).filter(i => i.sets.length);
   if (!items.length) return open(finSheet);
   const l = { id: v.id, tpl: v.tpl || '', name: v.name, ...(v.circ && (v.main ? { fin: v.circ } : { circ: v.circ })), t: v.start, min: Math.max(1, Math.round((end - v.start) / 6e4)), feel: 0, note: '', items };
   S.logs.push(l);
@@ -1106,12 +1106,12 @@ let onExo = null;
 const A = {
   go: d => { close(); go(d.to); }, go2: d => go(d.v),
   back: d => { if (d.to === 'hist' && depth > 0) history.back(); else go(d.to === 'hist' ? (S.live ? 'live' : 'aujourdhui') : d.to); },
-  close, undo: () => { if (undoSnap) { store.replaceState(JSON.parse(undoSnap)); undoSnap = null; toastEl.hidden = true; render(); } },
+  close, undo: () => { if (undoSnap) { store.replaceState(L.undo(...undoSnap.map(x => JSON.parse(x)), JSON.parse(store.snapshot()))); undoSnap = null; toastEl.hidden = true; render(); } },
   choose: () => { gymM = 'go'; open(gymSheet); }, free: () => begin({ name: 'Séance libre', items: [] }),
   start: d => { const t = tpl(d.id); if (!t.items.length) return go('edit-' + t.id); begin({ tpl: t.id, name: t.name, plan: d.plan, items: t.items, ...(t.circ && { circ: t.circ }), ...(finOf(t) && { fin: structuredClone(t.fin) }) }); },
   trainSkill: d => { const s = SKILLS.find(x => x.id === d.id), { cur } = L.skillStep(s, S.logs, S.skills); begin({ name: s.name, items: s.steps.slice(Math.max(0, cur - 1), cur + 1).reverse().map(([ex, sets, g]) => ({ ex, sets, lo: Math.max(1, Math.ceil(g * .6)), hi: g, rest: 120 })) }); },
   tick: d => { const s = SKILLS.find(x => x.id === d.s), k = d.s + d.n; S.skills[k] = !L.skillStep(s, S.logs, S.skills).ok[d.n]; save(); render(); },
-  newTpl: () => { const t = newTpl(); openItem = -1; go('edit-' + t.id); },
+  newTpl: () => { const t = newTpl(); blankId = t.id; openItem = -1; go('edit-' + t.id); },
   restore: () => { TEMPLATES.forEach(t => tpl(t.id) || S.tpls.push(structuredClone(t))); save(); render(); },
   tplMenu: d => open(() => head(esc(tpl(d.id).name)) + `<div class="stack">${btn('dupTpl', 'Dupliquer', 'soft', `data-id="${d.id}"`)}${btn('delTpl', 'Supprimer', 'soft', `data-id="${d.id}"`)}</div>`),
   dupTpl: d => { const t = newTpl({ ...structuredClone(tpl(d.id)), id: uid(), name: tpl(d.id).name + ' (copie)' }); close(); go('edit-' + t.id); },
@@ -1150,6 +1150,7 @@ const A = {
   bday: d => { if (d.v === 'x') B.pick = true; else { B.date = d.v; B.pick = false; } drawSheet(); if (d.v === 'x') $('#bdate').showPicker?.(); },
   bnot: () => { const id = B.id; close(); undoable('Retiré du planning.', () => { S.events = S.events.filter(e => e.id !== id); }); },
   bok: () => {
+    if (B.kind !== 'match' && !(B.min >= 1 / 6)) { toastIn('Indique la durée.'); return $('#bm').focus(); }
     const s = spOf(B.sp), { id, sp, kind, km, min, feel, date, h, opp, res, name, url, ty, wo, gr, nb, laps, ph, run } = B, dp = L.num(B.dp); if (!(min > 0) && !(km > 0)) return toastIn('Indique au moins une durée.'); if (s.k === 'dist' && s.id !== 'ski' && !(km > 0)) return toastIn('Indique la distance.');
     const o = { date, kind, min: Math.round(min * 100) / 100, feel, h, ok: true, own: true, ...(ph.length && { ph }), ...(km && { km: Math.round(km * 1000) / 1000 }), ...(dp && { dp }), ...(name.trim() && { name: name.trim() }), ...(url && { url }), ...(kind === 'entr' && { ...(ty && { ty }), ...(wo && { wo }), ...(String(gr).trim() && { gr: String(gr).trim() }), ...(nb > 0 && { nb: +nb }), ...(laps?.length && { laps }) }), ...(kind === 'match' && { opp: opp.trim(), res: res.trim(), home: null, place: '' }) };
     close(); undoable(`${esc(evName({ ...o, ...spF(sp) }))} : noté.`, () => { const e = S.events.find(x => x.id === id); if (e) { const { home, place } = e; Object.assign(e, o, home !== undefined && { home, place }); } else S.events.push({ id: uid(), ...spF(sp), ...o }); S.sports ||= []; if (!S.sports.includes(sp)) S.sports.push(sp); if (run) S.run = null; }); if (run) go('aujourdhui');
@@ -1157,7 +1158,7 @@ const A = {
   sel: d => { sel = d.k; render(); },
   // séances des autres sports
   stab: d => { stab = d.v; render(); scrollTo(0, 0); }, goSeqs: () => { close(); stab = ''; go('seances'); }, newAny: () => mySp().length ? stab && stab !== 'muscu' ? open(newSpSheet(stab)) : stab ? A.newTpl() : open(newAnySheet) : open(newAnySheet), newSp: d => open(newSpSheet(d.v)),
-  seqNew: d => { const s = spOf(d.sp), t = SQ.typeOf(s, d.v), q = { id: uid(), sp: s.id, name: t ? t.name : 'Nouvelle séance', ...(t && { ty: t.id }), b: t ? SQ.build(t.b) : [{ r: 1, st: [] }] }; S.seqs.push(q); stab = s.id; save(); close(); go('modif-' + q.id); },
+  seqNew: d => { const s = spOf(d.sp), t = SQ.typeOf(s, d.v), q = { id: uid(), sp: s.id, name: t ? t.name : 'Nouvelle séance', ...(t && { ty: t.id }), b: t ? SQ.build(t.b) : [{ r: 1, st: [] }] }; S.seqs.push(q); if (!t) blankId = q.id; stab = s.id; save(); close(); go('modif-' + q.id); },
   seqMenu: d => open(() => head(esc(seq(d.id).name)) + `<div class="stack">${btn('seqDup', 'Dupliquer', 'soft', `data-id="${d.id}"`)}${btn('seqDel', 'Supprimer', 'soft', `data-id="${d.id}"`)}</div>`),
   seqDup: d => { const q = { ...structuredClone(seq(d.id)), id: uid(), name: seq(d.id).name + ' (copie)' }; S.seqs.push(q); save(); close(); go('modif-' + q.id); },
   seqDel: d => { close(); location.replace('#seances'); undoable('Séance supprimée. Ce qui est planifié reste au planning.', () => { S.seqs = S.seqs.filter(q => q.id !== d.id); }); },
@@ -1318,7 +1319,7 @@ const A = {
   adv: d => { const it = S.live.items[S.live.cur]; it.sets.forEach(s => { if (!s.ok && !s.k) { s.a = s.a0 = +d.v; if (d.w !== 'more') s.b = it.lo; } }); save(); render(); },
   warm: d => { const it = S.live.items[S.live.cur], s = it.sets[d.n]; s.k = s.k ? undefined : 'w'; it.nowarm = true; save(); render(); toast(s.k ? 'Série d’échauffement, hors statistiques.' : 'Série de travail.'); },
   rir: d => { const s = S.live.items.flatMap(i => i.sets).find(s => s.ask); if (!s) return; if (s.r === +d.v) delete s.r; else s.r = +d.v; save(); render(); },
-  redo: d => { const v = S.live, s = v.items[v.cur].sets[d.n]; s.ok = false; delete s.ask; delete s.r; v.restEnd = 0; save(); render(); },
+  redo: d => { const v = S.live, s = v.items[v.cur].sets[d.n]; s.ok = false; s.re = 1; delete s.ask; delete s.r; v.restEnd = 0; save(); render(); },
   setAdd: () => { const it = S.live.items[S.live.cur], s = it.sets.at(-1); it.sets.push({ a: s.a, a0: s.a, b: s.b, ok: false }); save(); render(); },
   setDel: () => { const a = S.live.items[S.live.cur].sets; a.splice(curSet({ sets: a }) >= 0 ? a.findLastIndex(s => !s.ok) : a.length - 1, 1); save(); render(); },
   eff: d => { FX = { i: blk(d).items[d.n] }; open(effSheet); }, effLive: () => { FX = { i: S.live.items[S.live.cur], live: true }; S.live.pace = null; open(effSheet); },
@@ -1334,7 +1335,7 @@ const A = {
     it.sets.slice(n + 1).forEach(x => { if (!x.ok && !x.k && !s.k && x.a0 === s.a0 && exo(it.ex).type !== 'cht') x.a = x.a0 = s.a; });
     v.items.forEach(i => i.sets.forEach(x => { delete x.ask; }));
     if (S.set.rir && !s.k && ['kg', 'pc', 'rep'].includes(exo(it.ex).type) && exo(it.ex).cat !== 'mob' && !L.isIso(it.ef)) { s.ask = 1; delete s.r; }
-    s.a0 = s.a; s.ok = true; v.last = Date.now(); const r = L.nextStep(v.items, v.cur), moved = r.i !== v.cur; v.cur = r.i;
+    const re = s.re; delete s.re; s.a0 = s.a; s.ok = true; v.last = Date.now(); if (re) { save(); return render(); } const r = L.nextStep(v.items, v.cur), moved = r.i !== v.cur; v.cur = r.i;
     const rest = s.k ? Math.min(60, it.rest) : it.rest; // pause courte à l'échauffement
     if (r.rest && rest) { v.restDur = rest; v.restEnd = Date.now() + rest * 1000; }
     if (r.rest && rest) say(`Repos, ${VX.time(rest)}.`); else if (moved) setSay(v, 'Enchaîne avec'); else if (v.items.every(i => curSet(i) < 0)) say('Dernière série faite. Bravo.');
@@ -1476,7 +1477,10 @@ document.addEventListener('pointerdown', e => {
 document.addEventListener('input', e => { const d = e.target.dataset; if (d.i) { I[d.i](e.target, d); if (!['q', 'x', 'pmin', 'popp', 'ph', 'obv', 'atq', 'mtxt', 'zd', 'go'].includes(d.i)) save(); } });
 document.addEventListener('change', e => { const d = e.target.dataset; if (d.c) { K[d.c](e.target, d); save(); } });
 document.addEventListener('focusin', e => { if (e.target.matches('.big input,.edr input,.cres input,.stp input,.hms input')) e.target.select(); });
-addEventListener('hashchange', () => { depth++; if (route()[0] !== 'bilan') edit = false; if (!toastEl.querySelector('button')) toastEl.hidden = true; close(); render(); });
+// Séance créée puis quittée sans rien y mettre : on ne la garde pas
+let blankId = '';
+const dropBlank = () => { if (!blankId || location.hash.endsWith('-' + blankId)) return; const t = tpl(blankId), q = seq(blankId), id = blankId; blankId = ''; if (S.plan.some(p => p.tpl === id) || S.events.some(e => e.wo === id)) return; if (t && !t.pg && !t.items.length && !t.fin && t.name === 'Nouvelle séance') S.tpls = S.tpls.filter(x => x !== t); else if (q && !q.pg && !q.b.some(b => b.st.length) && q.name === 'Nouvelle séance') S.seqs = S.seqs.filter(x => x !== q); else return; save(); };
+addEventListener('hashchange', () => { depth++; dropBlank(); if (route()[0] !== 'bilan') edit = false; if (!toastEl.querySelector('button')) toastEl.hidden = true; close(); render(); });
 
 // ---------- Chronos, son, écran allumé
 let ac, lock;

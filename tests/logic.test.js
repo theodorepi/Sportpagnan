@@ -145,3 +145,11 @@ test('cardio : moyenne, pic isolé écarté, zones, pauses', async () => {
   assert.equal(h.x, 160); assert.ok(Math.abs(h.a - 140) <= 1); assert.equal(h.c.length, 48); const z = H.zones(h, 200); assert.ok(Math.abs(z[1] - 299) < 3 && Math.abs(z[3] - 300) < 3, z.join()); assert.ok(H.okHr(h)); assert.ok(!H.okHr({ a: 'x', x: 1 }));
   assert.equal(H.heart([[0, 100]]), null); const p = [...l.slice(0, 50), ...l.slice(50, 100).map(q => [q[0] + 6e5, q[1]])]; assert.ok(H.heart(p).b.slice(1).reduce((a, b) => a + b) < 101);
 });
+
+test('annuler ne touche pas à ce qui a été fait depuis', async () => {
+  const { undo } = await import('../js/logic.js'), e = (id, x = 1) => ({ id, x });
+  const was = { events: [e('a'), e('b'), e('c')], live: null, set: { u: 1 } }, did = { events: [e('a'), e('c')], live: null, set: { u: 1 } }, now = { events: [e('a', 5), e('c'), e('n')], live: { id: 'l' }, set: { u: 2 } };
+  assert.deepEqual(undo(was, did, now), { events: [e('a', 5), e('b'), e('c'), e('n')], live: { id: 'l' }, set: { u: 2 } });
+  assert.deepEqual(undo({ live: { id: 'l' } }, { live: null }, { live: null }).live, { id: 'l' });
+  assert.deepEqual(undo({ p: [] }, { p: [e('z')] }, { p: [e('z'), e('y')] }).p, [e('y')]);
+});

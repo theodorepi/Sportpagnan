@@ -332,3 +332,17 @@ export function superset(items, idx, rest) {
   items.splice(0, items.length, ...out.flat()); return items;
 }
 export const unlink = (items, n) => { groups(items).find(g => g.includes(items[n]))?.forEach(x => { x.ss = false; }); return items; };
+
+// Annuler une action sans toucher à ce qui a été fait depuis : was et did encadrent l'action, now est l'état actuel
+export function undo(was, did, now) {
+  const j = JSON.stringify, out = { ...now }, ids = l => Array.isArray(l) && l.every(x => x && typeof x === 'object' && x.id);
+  for (const k of new Set([...Object.keys(was), ...Object.keys(did)])) {
+    if (j(was[k]) === j(did[k])) continue;
+    if (j(now[k]) === j(did[k])) { out[k] = was[k]; continue; }
+    if (![was[k], did[k], now[k]].every(ids)) continue;
+    const w = new Map(was[k].map(x => [x.id, x])), d = new Map(did[k].map(x => [x.id, x])), l = now[k].filter(x => !d.has(x.id) || w.has(x.id)).map(x => w.has(x.id) && d.has(x.id) && j(w.get(x.id)) !== j(d.get(x.id)) ? w.get(x.id) : x);
+    was[k].forEach((x, n) => { if (!d.has(x.id)) l.splice(Math.min(n, l.length), 0, x); });
+    out[k] = l;
+  }
+  return out;
+}
