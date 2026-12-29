@@ -48,7 +48,7 @@ test('liens : chaque type de séance et chaque modèle fait l’aller-retour', (
 test('liens abîmés ou hostiles refusés', () => {
   const mk = o => Buffer.from(JSON.stringify(o)).toString('base64url'), st = { n: 'a', u: 't', v: 60, z: 1 };
   for (const c of ['', 'abc', 'abcdefghijklmnop', mk({ v: 2, k: 's' }), mk({ v: 1, k: 's', sp: '<img>', n: 'a', b: [{ r: 1, st: [st] }] }), mk({ v: 1, k: 's', sp: 'velo', n: 'a', b: [{ r: 1e9, st: [st] }] }), mk({ v: 1, k: 'g', n: 'a', i: [{ ex: 'inconnu', sets: 3, lo: 8, hi: 8, rest: 60 }] }), mk({ v: 1, k: 'g', n: 'a', i: [{ ex: '__proto__', sets: 3, lo: 8, hi: 8, rest: 60 }] }), mk({ v: 1, k: 's', sp: 'velo', n: 'a', b: [{ r: 1, st: [{ ...st, z: '0" onx' }] }] })]) assert.equal(P.unpack(c), null, c);
-  assert.equal(P.codeIn('Regarde https://a.b/#ajout-abc_-1 super'), 'abc_-1');
+  assert.equal(P.codeIn('Regarde https://a.b/#ajout-abc_-1 super'), 'abc_-1'); assert.equal(P.codeIn('La séance : https://a.b/#ajout-abc_-1 Le défi : https://a.b/#defi-xyz_2'), 'xyz_2');
 });
 test('sauvegarde : photos et objectifs vérifiés', () => {
   const o = JSON.parse(JSON.stringify(S)); assert.ok(isBackup(o)); assert.ok(isBackup({ ...o, obj: [{ id: 'a', sp: '', m: 'km', per: 'year', v: 5 }] })); assert.ok(!isBackup({ ...o, obj: [{ id: 'a', sp: '"', m: 'km', per: 'year', v: 5 }] }));

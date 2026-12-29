@@ -65,7 +65,7 @@ function parse(o, root) {
     return { k: 'g', t: { id: 'recue', name, cat: Object.hasOwn(CATS, o.c) ? o.c : 'muscu', items: l, ...(c && { circ: c }), ...(f && { fin: f }) }, x };
   } catch { return null; }
 }
-export const codeIn = txt => String(txt).match(/#(?:ajout|defi)-([\w-]+)/)?.[1] || (/^[\w-]{40,}$/.test(String(txt).trim()) ? String(txt).trim() : '');
+export const codeIn = txt => (String(txt).match(/#defi-([\w-]+)/) || String(txt).match(/#ajout-([\w-]+)/))?.[1] || (/^[\w-]{40,}$/.test(String(txt).trim()) ? String(txt).trim() : '');
 
 // ---------- Image : photo de la séance ou fond de l'appli, avec les chiffres par-dessus
 const F = '"Instrument Sans", system-ui, sans-serif', D = 'Newsreader, Georgia, serif', ENC = '#a5b1ff', INK = '#eeeef2', LIG = '#3a3d4a';
@@ -96,10 +96,10 @@ export function draw(cv, o) {
   if (o.bars?.length) { const t = o.bars.reduce((n, b) => n + b[0], 0), gp = o.bars.length > 60 ? 2 : 5, w = W - 2 * P - gp * (o.bars.length - 1); let x = P; for (const [n, z] of o.bars) { const bw = Math.max(1, w * n / t), h = [22, 48, 78, 108, 132][z]; g.fillStyle = z > 2 ? ENC : ['#4e515e', '#777a89', '#a2a4b2'][z]; g.beginPath(); g.rect(x, y - h, bw, h); g.fill(); x += bw + gp; } y -= 132 + 60; }
   // Sans photo, le chiffre principal occupe la place
   if (hero) { const [t, s] = fit(hero[0], 360, 400, W - 2 * P, 120), c = top + (y - 300 - top) / 2 + s * .4; g.fillStyle = ENC; g.fillText(t, P - s * .04, c); g.fillStyle = mut; font(44, 500); g.fillText(hero[1], P, c + 74); }
-  const rows = (o.rows || []).slice(0, 5); for (const [n, v, p] of [...rows].reverse()) { for (const [c, w] of [[o.photo ? 'rgba(255,255,255,.25)' : '#282a36', W - 2 * P], [ENC, Math.max(12, (W - 2 * P) * p)]]) { g.fillStyle = c; g.beginPath(); g.roundRect(P, y - 12, w, 12, 6); g.fill(); } g.textAlign = 'right'; g.fillStyle = mut; font(34, 500); g.fillText(v, W - P, y - 36); const vw = g.measureText(v).width; g.textAlign = 'left'; g.fillStyle = INK; g.fillText(fit(n, 36, 600, W - 2 * P - vw - 30)[0], P, y - 36); y -= 104; }
+  const ts = o.photo || o.rows?.length > 5 ? 112 : 150, L = wrap(o.title, ts, 400, W - 2 * P, 3), rows = (o.rows || []).slice(0, o.photo ? 5 : Math.max(5, Math.floor((y - top - 30 - L.length * ts * .98 - (o.sub ? 62 : 0)) / 104))); for (const [n, v, p] of [...rows].reverse()) { for (const [c, w] of p === undefined ? [] : [[o.photo ? 'rgba(255,255,255,.25)' : '#282a36', W - 2 * P], [ENC, Math.max(12, (W - 2 * P) * p)]]) { g.fillStyle = c; g.beginPath(); g.roundRect(P, y - 12, w, 12, 6); g.fill(); } if (p === undefined) { g.fillStyle = o.photo ? 'rgba(255,255,255,.25)' : '#282a36'; g.fillRect(P, y - 6, W - 2 * P, 2); } g.textAlign = 'right'; g.fillStyle = mut; font(34, 500); g.fillText(v, W - P, y - 36); const vw = g.measureText(v).width; g.textAlign = 'left'; g.fillStyle = INK; g.fillText(fit(n, 36, 600, W - 2 * P - vw - 30)[0], P, y - 36); y -= 104; }
   if (rows.length) y -= 20;
   if (o.sub) { g.fillStyle = mut; g.fillText(fit(o.sub, 38, 500, W - 2 * P)[0], P, y); y -= 62; }
-  const ts = o.photo ? 112 : 150, L = wrap(o.title, ts, 400, W - 2 * P, 3); g.fillStyle = INK; [...L].reverse().forEach(t => { font(ts, 400); g.fillText(fit(t, ts, 400, W - 2 * P)[0], P - ts * .03, y); y -= ts * .98; });
+  g.fillStyle = INK; [...L].reverse().forEach(t => { font(ts, 400); g.fillText(fit(t, ts, 400, W - 2 * P)[0], P - ts * .03, y); y -= ts * .98; });
   // Parcours, dans la place qui reste
   if (tr) {
     const a = top + 90; let b = y - 10;

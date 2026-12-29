@@ -377,3 +377,5 @@ nav{background:var(--page);box-shadow:0 -14px 14px -4px #14151ce6}nav div{border
 .seg{overflow-x:auto}.seg button{min-width:max-content}
 .mtr summary{min-height:44px;display:flex;align-items:center;font-weight:600;cursor:pointer}.mtr summary::after{content:"+";margin-left:auto;color:var(--mut);font-size:22px;font-weight:400}.mtr[open] summary::after{content:"\2013"}.mtr ul{display:grid;gap:10px;padding:0 0 6px 18px;list-style:disc}
 #evb:empty{display:none}
+/* Fiche de séance : les actions au-dessus, le nom sur toute la largeur */
+.top:has([data-a=cfg]){flex-wrap:wrap}.top:has([data-a=cfg])>[data-a=back]{margin-right:auto}.top:has([data-a=cfg])>h1{order:1;flex:0 0 100%}
