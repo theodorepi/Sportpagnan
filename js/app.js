@@ -86,6 +86,10 @@ const odd = (q, key, say = toastIn) => { if (!q || sureK === key) { sureK = ''; 
 const undoable = (msg, f) => { const was = store.snapshot(); f(); undoSnap = [was, store.snapshot()]; save(); render(); toast(msg, '<button data-a="undo">Annuler</button>'); };
 
 let majW = null; // nouvelle version prête
+// Version installée, demandée au service worker qui sert la page
+let ver = null;
+const askVer = () => { const w = navigator.serviceWorker?.controller; if (!w || ver) return; const c = new MessageChannel(); c.port1.onmessage = e => { ver = e.data; if (route()[0] === 'reglages') render(); }; w.postMessage('version', [c.port2]); };
+const verTxt = () => { askVer(); return ver ? `Version du ${new Date(ver.t).toLocaleString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' })} (${ver.v})` : 'Version en cours de lecture'; };
 const majBar = () => majW && !S.live && !S.run ? `<section class="pan maj"><h2>Nouvelle version prête</h2><p class="sub">Tes données ne bougent pas : une copie est faite juste avant.</p>${btn('majGo', 'Mettre à jour', 'main')}</section>` : '';
 // Copies de sécurité et restauration
 let cpL = [], RB = null;
@@ -1156,6 +1160,7 @@ const vSet = () => top('Réglages', '', 'profil') +
   <div class="two">${btn('export', 'Sauvegarder', 'main')}<label class="btn soft" for="imp">Restaurer</label></div>${btn('copies', 'Copies sur ce téléphone', 'soft')}${DU.box()}<input type="file" id="imp" class="vh" accept=".json,.txt,application/json,text/plain" data-c="import">
   ${store.hasDemo() ? btn('demoOff', 'Effacer les données d’exemple', 'soft') : ''}</section>
   <section><h2>Aide</h2><div class="two"><a class="btn soft" href="aide.html">Mode d’emploi</a>${btn('appSh', 'Partager l’appli', 'soft')}</div><p class="sub"><a href="legal.html">Mentions légales et confidentialité</a></p></section>
+  <section><h2>Version</h2><p class="sub">${verTxt()}</p>${btn('majFind', 'Chercher une mise à jour', 'soft')}</section>
   ${installEv ? `<section><h2>Application</h2>${btn('install', 'Installer sur l’écran d’accueil', 'main')}</section>` : ''}`;
 const gearSheet = () => head('Mon matériel') + `<label class="sw"><span>Tout proposer</span><input type="checkbox" data-c="eqAll" ${S.set.equip ? '' : 'checked'}></label>${S.set.equip ? Object.entries(EQUIP).map(([k, n]) => `<label class="sw"><span>${n}</span><input type="checkbox" data-c="eq" data-k="${k}" ${S.set.equip.includes(k) ? 'checked' : ''}></label>`).join('') : ''}<div class="bar">${btn('gearOk', 'Terminé', 'main')}</div>`;
 let X = null;
@@ -1509,7 +1514,7 @@ const A = {
   bgM: d => { S.set.bg = d.v; btRes = ''; save(); FD.stop(); if (sheet.open) drawSheet(); else render(); }, bgT: () => { btRes = ''; if (S.set.bg === 'off') S.set.bg = 'mix'; open(testSheet); }, bgStop: () => { BT = null; bg(); drawSheet(); },
   bgGo: () => { if (S.live || S.run) return toastIn('Termine d’abord ta séance en cours.'); audio(); btRes = ''; BT = { t0: Date.now(), hits: [], mode: S.set.bg === 'off' ? 'mix' : S.set.bg }; VX.say('Test lancé.'); bg(); drawSheet(); },
   autoGo: () => { const v = S.live; audio(); v.auto = 1; v.side = 0; autoNext(v, 5); setSay(v, 'Place-toi.'); save(); render(); }, autoStop: () => { const v = S.live; v.auto = 0; v.hold = 0; v.pace = null; v.restEnd = 0; VX.hush(); save(); render(); },
-  majGo: () => majApply(), copies: async () => { cpL = await CP.list().catch(() => []); open(cpSheet); }, cpBack: d => { const c = cpL.find(x => x.t === +d.t); let o; try { o = JSON.parse(c.txt); } catch {} if (!store.isBackup(o)) return toastIn('Cette copie est illisible.'); open(() => sureBack(o, `la copie du ${cpDay(c.t)}`)); },
+  majGo: () => majApply(), majFind: () => majFind(), copies: async () => { cpL = await CP.list().catch(() => []); open(cpSheet); }, cpBack: d => { const c = cpL.find(x => x.t === +d.t); let o; try { o = JSON.parse(c.txt); } catch {} if (!store.isBackup(o)) return toastIn('Cette copie est illisible.'); open(() => sureBack(o, `la copie du ${cpDay(c.t)}`)); },
   reload: () => location.reload(),
 };
 // Une distance ou une durée saisie pour aujourd'hui ou avant vaut « fait »
@@ -1694,7 +1699,14 @@ navigator.storage?.persist?.().catch(() => {});
 // Mises à jour : cherchées à l'ouverture, au retour dans l'appli et toutes les heures. Appliquées seules quand rien n'est en cours, sinon proposées sur l'accueil
 let majAsk = false, majAt = 0, majReg = null;
 const majOk = () => !S.live && !S.run && !BT && !sheet.open && !['edit', 'modif', 'etape', 'programme', 'ajout', 'defi'].includes(route()[0]) && !document.activeElement?.matches?.('input,textarea,select');
-async function majApply() { if (!majW || S.live || S.run) return; const w = majW; save(); await copyNow('maj').catch(() => {}); majAsk = true; try { sessionStorage.setItem('sportpagnan.maj', '1'); } catch {} w.postMessage('maj'); setTimeout(() => location.reload(), 4000); }
+async function majApply() { if (!majW || S.live || S.run) return; const w = majW; save(); await Promise.race([copyNow('maj').catch(() => {}), new Promise(r => setTimeout(r, 3000))]); majAsk = true; try { sessionStorage.setItem('sportpagnan.maj', '1'); } catch {} w.postMessage('maj'); setTimeout(() => location.reload(), 4000); }
+async function majFind() {
+  if (!majReg) return toast('Les mises à jour ne sont pas disponibles ici.'); if (S.live || S.run) return toast('Termine d’abord ta séance.'); toast('Recherche en cours…');
+  try { await majReg.update(); } catch { return toast('Recherche impossible. Vérifie ta connexion, puis réessaie.'); }
+  const w = majReg.installing || majReg.waiting; if (!w) return toast('Tu as déjà la dernière version.');
+  if (w.state === 'installing') { toast('Téléchargement de la nouvelle version…'); await new Promise(r => w.addEventListener('statechange', r, { once: true })); }
+  if (w.state === 'redundant') return toast('Téléchargement incomplet. Réessaie dans quelques minutes.'); majW = w; majApply();
+}
 const majLook = () => { if (majReg && Date.now() - majAt > 6e5) { majAt = Date.now(); majReg.update().catch(() => {}); } };
 const copyNow = why => CP.add(why, store.snapshot(), { a: S.logs.length + S.events.filter(L.evDone).length });
 async function copyDay() { if (store.broken || !(S.logs.length || S.events.length || S.meas.length)) return; const l = await CP.list(); if (!l.some(c => c.why === 'jour' && dkey(c.t) === today())) await copyNow('jour'); }
@@ -1702,7 +1714,7 @@ setTimeout(() => copyDay().catch(() => {}), 3000);
 if ('serviceWorker' in navigator && window.top === window) {
   const had = !!navigator.serviceWorker.controller, t0 = Date.now(), ready = w => { if (!had) return; majW = w; if (Date.now() - t0 < 2500 && majOk()) majApply(); else if (route()[0] === 'aujourdhui' && !sheet.open) render(); };
   navigator.serviceWorker.addEventListener('controllerchange', () => { if (majAsk) location.reload(); });
-  navigator.serviceWorker.register('sw.js').then(r => { majReg = r; majAt = Date.now(); if (r.waiting) ready(r.waiting); r.addEventListener('updatefound', () => { const w = r.installing; w.addEventListener('statechange', () => { if (w.state === 'installed') ready(w); }); }); }).catch(() => {});
+  navigator.serviceWorker.register('sw.js').then(r => { majReg = r; majAt = Date.now(); const see = w => w?.addEventListener('statechange', () => { if (w.state === 'installed') ready(w); }); if (r.waiting) ready(r.waiting); see(r.installing); r.addEventListener('updatefound', () => see(r.installing)); }).catch(() => {});
   document.addEventListener('visibilitychange', () => { if (document.hidden) return; if (majW && majOk()) majApply(); else majLook(); }); setInterval(majLook, 36e5);
   try { if (sessionStorage.getItem('sportpagnan.maj')) { sessionStorage.removeItem('sportpagnan.maj'); toast('Appli à jour. Tes données sont intactes.'); } } catch {}
 }
