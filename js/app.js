@@ -977,7 +977,7 @@ function finish() {
   if (!items.length) return open(finSheet);
   const l = { id: v.id, tpl: v.tpl || '', name: v.name, ...(v.circ && (v.main ? { fin: v.circ } : { circ: v.circ })), t: v.start, min: Math.max(1, Math.round((end - v.start) / 6e4)), feel: 0, note: '', items };
   S.logs.push(l);
-  if (!l.circ) v.items.filter(i => !i.c && i.sets.some(s => s.ok && !s.k)).forEach(i => keepDef({ ...i, sets: i.sets.filter(s => !s.k).length }));
+  if (!l.circ) v.items.filter(i => !i.c && !i.part /* remplacé en route : son nombre de séries ne dit rien */ && i.sets.some(s => s.ok && !s.k)).forEach(i => keepDef({ ...i, sets: i.sets.filter(s => !s.k).length }));
   const p = S.plan.find(x => x.id === v.plan) || S.plan.find(x => x.tpl === v.tpl && x.date === dkey(v.start) && !x.log);
   if (p) p.log = l.id;
   S.live = null; save(); close(); edit = false; FI.debut('l-' + l.id); location.replace('#fin-l-' + l.id);
@@ -1704,7 +1704,7 @@ const A = {
   rest: d => { const v = S.live; v.restEnd += d.d * 1000; v.restDur = Math.max(1, v.restDur + +d.d); save(); tick(); }, skip: () => { S.live.restEnd = 0; if (S.live.auto) autoNext(S.live, 5); save(); render(); },
   liveMenu: () => open(liveMenu), geant: () => { audio(); GE.entrer(); }, geantOff: () => GE.sortir(),
   liveAdd: () => picker({ title: 'Ajouter un exercice', multi: true, ss: true, cb: ids => { const v = S.live, was = v.items.length; v.items.push(...ids.map(x => mkItem(defItem(x)))); if (P.link && ids.length > 1) L.superset(v.items, ids.map((_, k) => was + k)); if (!was || curSet(v.items[v.cur]) < 0) v.cur = was; } }),
-  liveSwap: () => { const v = S.live, o = v.items[v.cur], e = exo(o.ex); picker({ title: 'Remplacer', gx: o.ex, not: o.ex, cat: e.cat, group: e.group, cb: ([id]) => { const same = isSec(exo(id).type) === isSec(e.type), d = defItem(id), n = mkItem({ ...o, ex: id, sets: Math.max(1, o.sets.filter(s => !s.ok && !s.re).length || o.sets.length), lo: same ? o.lo : d.lo, hi: same ? o.hi : d.hi }); const done = faites(o), k = v.items.indexOf(o); /* pendant le choix, l'enchaînement automatique a pu passer à un autre exercice */ if (k < 0) return; if (done.length) { o.sets = done; n.ss = o.ss; o.ss = false; v.items.splice(k + 1, 0, n); if (v.cur > k) v.cur++; else if (v.cur === k) { v.cur++; relance(v); } } else { v.items[k] = n; if (v.cur === k) relance(v); } } }); },
+  liveSwap: () => { const v = S.live, o = v.items[v.cur], e = exo(o.ex); picker({ title: 'Remplacer', gx: o.ex, not: o.ex, cat: e.cat, group: e.group, cb: ([id]) => { const same = isSec(exo(id).type) === isSec(e.type), d = defItem(id), n = mkItem({ ...o, ex: id, sets: Math.max(1, o.sets.filter(s => !s.ok && !s.re).length || o.sets.length), lo: same ? o.lo : d.lo, hi: same ? o.hi : d.hi }); const done = faites(o), k = v.items.indexOf(o); /* pendant le choix, l'enchaînement automatique a pu passer à un autre exercice */ if (k < 0) return; if (done.length) { o.sets = done; o.part = 1; n.ss = o.ss; o.ss = false; v.items.splice(k + 1, 0, n); if (v.cur > k) v.cur++; else if (v.cur === k) { v.cur++; relance(v); } } else { v.items[k] = n; if (v.cur === k) relance(v); } } }); },
   liveLater: () => { const v = S.live, i = L.removeItem(v.items, v.cur); i.ss = false; v.items.push(i); relance(v); save(); close(); render(); },
   liveDel: () => { close(); undoable('Exercice retiré.', () => { const v = S.live; L.removeItem(v.items, v.cur); v.restEnd = 0; v.cur = Math.max(0, Math.min(v.cur, v.items.length - 1)); relance(v); }); },
   finish: () => S.live.items.length && !S.live.fin && S.live.items.every(i => curSet(i) < 0) ? finish() : open(finSheet), finishOk: finish,
@@ -1834,9 +1834,9 @@ const geneSwap = l => {
   const v = S.live; v.hold = 0; v.pace = null; v.auto = v.side = 0;
   [...l].sort((a, b) => b.n - a.n).forEach(({ n, to }) => {
     const o = v.items[n], done = faites(o); if (to === '=') return;
-    if (to === '-') { if (done.length) { o.sets = done; return; } L.removeItem(v.items, n); if (n < v.cur) v.cur--; return; }
+    if (to === '-') { if (done.length) { o.sets = done; o.part = 1; return; } L.removeItem(v.items, n); if (n < v.cur) v.cur--; return; }
     const { ef, ...r } = o, same = isSec(exo(to).type) === isSec(exo(o.ex).type), d = defItem(to), it = mkItem({ ...r, ex: to, sets: o.sets.length - done.length, lo: same ? o.lo : d.lo, hi: same ? o.hi : d.hi });
-    if (!done.length) { v.items[n] = it; return; } o.sets = done; o.ss = false; v.items.splice(n + 1, 0, it); if (n <= v.cur) v.cur++;
+    if (!done.length) { v.items[n] = it; return; } o.sets = done; o.part = 1; o.ss = false; v.items.splice(n + 1, 0, it); if (n <= v.cur) v.cur++;
   });
   v.cur = Math.max(0, Math.min(v.cur, v.items.length - 1)); save(); render();
 };
@@ -1939,7 +1939,7 @@ function tick() {
   if (el) el.textContent = clock((now - v.start) / 1000);
   if (v.restEnd) {
     const s = (v.restEnd - now) / 1000;
-    if (s <= 0) { v.restEnd = 0; dockT = now + 450; save(); if (v.auto) autoNext(v, 3); if (s > -5) { ring(); if (v.auto) say('C’est reparti.'); else setSay(v, 'C’est reparti.'); } if (route()[0] === 'live') { const a = document.activeElement; if (a?.matches?.('.big input')) { a.addEventListener('blur', () => { dockT = Date.now() + 450; render(); }, { once: true }); $('#rest').textContent = 'Prêt'; } else render(); } return; }
+    if (s <= 0) { v.restEnd = 0; dockT = now + 450; if (v.auto) autoNext(v, 3); save(); if (s > -5) { ring(); if (v.auto) say('C’est reparti.'); else setSay(v, 'C’est reparti.'); } if (route()[0] === 'live') { const a = document.activeElement; if (a?.matches?.('.big input')) { a.addEventListener('blur', () => { dockT = Date.now() + 450; render(); }, { once: true }); $('#rest').textContent = 'Prêt'; } else render(); } return; }
     left30('m' + v.last, Math.ceil(s), v.restDur); const r = $('#rest'); if (r) { r.textContent = clock(Math.ceil(s)); $('#restbar').style.width = Math.min(100, s / v.restDur * 100) + '%'; }
   }
   if (v.pace) {
