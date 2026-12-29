@@ -2,6 +2,7 @@
 import { okTr, shape } from './traces.js';
 import { EXOS, TEMPLATES, TESTS } from './exos.js';
 import { okSeq } from './seances.js';
+import { okProg } from './programmes.js';
 import { okHr } from './cardio.js';
 import { okObj } from './bilans.js';
 import { CIRC, METRICS, addDays, dkey, kdate, monday } from './logic.js';
@@ -12,6 +13,7 @@ const fresh = () => ({
   v: 1, tpls: structuredClone(TEMPLATES), logs: [], plan: [], custom: [], skills: {}, live: null,
   events: [], season: null, meas: [], ex: {}, // volley, mesures et tests, réglages par exercice (note, barre, favori)
   sports: null, mine: [], seasons: {}, // sports choisis (null : pas encore demandé), sports ajoutés à la main, saisons hors volley
+  prog: [], // programmes en cours
   seqs: [], run: null, // séances des autres sports, séance guidée en cours
   obj: [], // objectifs par sport et par période
   goals: [], tv: 2, // version des séances modèles
@@ -68,7 +70,7 @@ export const isBackup = o => {
     (!o.sports || (arr(o.sports) && o.sports.every(id))) && (o.mine ?? []).every(x => id(x.id) && str(x.name) && ['club', 'dist', 'temps'].includes(x.k)) &&
     [o.season, ...Object.values(o.seasons ?? {})].every(z => !z || (day(z.from) && day(z.to) && arr(z.off) && z.off.every(x => day(x.from) && day(x.to)) && Object.entries(z.days).every(([k, v]) => /^[0-6]$/.test(k) && typeof v.min === 'number' && str(v.h)))) && Object.keys(o.seasons ?? {}).every(id) &&
     Object.values(o.ex ?? {}).every(x => !!x && (x.def === undefined || (!!x.def && ['sets', 'lo', 'hi', 'rest'].every(k => num(x.def[k]))))) &&
-    (o.seqs ?? []).every(okSeq) && (o.obj ?? []).every(okObj) && [...o.logs, ...(o.events ?? [])].every(x => x.ph === undefined || (arr(x.ph) && x.ph.every(id))) &&
+    (o.seqs ?? []).every(okSeq) && (o.prog ?? []).every(okProg) && (o.obj ?? []).every(okObj) && [...o.logs, ...(o.events ?? [])].every(x => x.ph === undefined || (arr(x.ph) && x.ph.every(id))) &&
     (o.goals ?? []).every(g => id(g.id) && id(g.key) && ['ex', 'meas'].includes(g.kind) && (g.kind === 'meas' ? TESTS.some(q => q.k === g.key) : Object.hasOwn(METRICS, g.m)) && num(g.v) && (g.v0 === null || num(g.v0)) && day(g.by) && day(g.d0)) &&
     (o.meas ?? []).every(m => id(m.id) && id(m.k) && day(m.d) && typeof m.v === 'number');
 };

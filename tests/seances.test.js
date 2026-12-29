@@ -53,3 +53,14 @@ test('plusieurs types dans une séance', async () => {
   const b = Q.typeOf(e, 'bloc+voie').b; assert.match(b[0], /Échauffement/); assert.match(b.at(-1), /Retour/); assert.equal(b.filter(x => /Échauffement/.test(x)).length, 1);
   assert.ok(Q.detOf(e, '', 'bloc+voie').opts.includes('6A') && Q.detOf(e, '', 'bloc+voie').opts.includes('6a')); assert.equal(Q.detOf(e, '', 'poutre'), null);
 });
+
+test('programmes : conformes à leurs sources, planifiés et reportables', async () => {
+  const P = await import('../js/programmes.js'), Q = await import('../js/seances.js'), { EXOS } = await import('../js/exos.js'); let n = 0; const uid = () => 'p' + n++;
+  const run = P.PROGS[0], tot = w => w.map(b => Q.build(b).reduce((s, x) => s + x.r * x.st.reduce((t, y) => t + y.v, 0), 0) / 60);
+  assert.deepEqual(run.run.map(tot), [[28.5, 28.5, 28.5], [29, 29, 29], [25, 25, 25], [31.5, 31.5, 31.5], [31, 31, 30], [34, 33, 35], [35, 35, 35], [38, 38, 38], [40, 40, 40]]);
+  for (const p of P.PROGS) { const o = P.make(p, '2026-12-30', p.days, uid), l = [...o.events, ...o.plan]; assert.equal(l.length, P.weeks(p) * p.per); assert.ok(l.every(x => x.date >= '2026-12-30')); assert.deepEqual([...l].map(x => x.date), [...l].map(x => x.date).sort()); assert.ok(P.okProg(o.prog)); assert.ok(o.seqs.every(Q.okSeq)); assert.ok(o.tpls.every(t => t.items.every(i => EXOS.some(e => e.id === i.ex)))); if (p.gap) assert.ok(P.spaced(p.days)); }
+  const m = P.PROGS[2], by = {}; 'abcd'.split('').forEach(k => m.t[k][1].forEach(i => { const g = EXOS.find(e => e.id === i.ex).group; by[g] = (by[g] || 0) + i.sets; })); assert.ok(by.Pectoraux === 10 && by.Dos === 10 && by.Quadriceps === 10 && by.Ischios + by.Fessiers === 10, JSON.stringify(by));
+  assert.ok(!P.spaced([1, 2, 4])); assert.ok(!P.spaced([0, 1, 3])); assert.ok(P.spaced([0, 2, 4]));
+  const o = P.make(run, '2026-12-28', [1, 3, 5], uid), id = o.prog.id; o.events[0].ok = true; P.again(o.events, id, 0, 3, e => !!e.ok, '2026-12-29', uid); assert.equal(o.events.length, 28); assert.equal(o.events[0].date, '2026-12-28'); assert.equal(o.events[1].date, '2027-01-06'); assert.equal(o.events.at(-1).date, '2027-01-04'); assert.equal(o.events.at(-1).pw, 0);
+  P.again(o.events, id, 0, 3, e => !!e.ok, '2027-02-01', uid); assert.equal(o.events.length, 28); assert.deepEqual(P.last(o.events, id, 0, 3).map(x => x.date), ['2027-02-01', '2027-02-03', '2027-02-05']);
+});
