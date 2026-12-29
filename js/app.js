@@ -1239,11 +1239,13 @@ async function shBuild() {
   } catch { if (ok() && !me.url) { me.err = 'L’image n’a pas pu être préparée.'; shShow(); } }
 }
 const shShow = () => { if (!sheet.open || sheetFn !== shareSheet) return; const z = sheet.querySelector('.shp'); if (z) z.innerHTML = shImg(); sheet.querySelectorAll('[data-a=shSave],[data-a=shGo]').forEach(b => { b.disabled = !H.blob; }); };
-const shRe = () => { const x = sheet.querySelector('.ims')?.scrollLeft || 0; drawSheet(); const z = sheet.querySelector('.ims'); if (z) z.scrollLeft = x; shBuild(); };
+const shRe = () => { const x = sheet.querySelector('.ims')?.scrollLeft || 0; drawSheet(); shSee(x); shBuild(); };
+// Garde le style choisi visible dans la rangée
+const shSee = x => { const z = sheet.querySelector('.ims'), b = z?.querySelector('[aria-pressed=true]'); if (!b) return; z.scrollLeft = x; const g = b.getBoundingClientRect(), r = z.getBoundingClientRect(); if (g.left < r.left || g.right > r.right) z.scrollLeft += g.left - r.left - (r.width - g.width) / 2; };
 let shT; const shSoon = ms => { clearTimeout(shT); shT = setTimeout(() => { if (H) shBuild(); }, ms); };
 const shName = () => `sportpagnan-${today()}.${H.blob.type === 'image/png' ? 'png' : 'jpg'}`;
 const shParts = () => { const p = H.o.tr ? TR.decode(H.o.tr) : []; H.parts = p.length < 2 ? [] : H.hid ? TR.hide(p) : [p]; };
-const openShare = (o, phs = [], ph = phs[0] || '', ses) => { const p = imP(); H = { ses, src: '', o, phs, ph, own: '', s: ph ? PT.isPh(p.s) ? p.s : 'photo' : PT.isPh(p.s) || !PT.STYLES[p.s] ? 'terrain' : p.s, fmt: p.fmt, hero: 0, cad: .5, th: {}, blob: null, url: '', viz: true, hid: true, parts: [] }; shParts(); open(shareSheet); shBuild(); };
+const openShare = (o, phs = [], ph = phs[0] || '', ses) => { const p = imP(); H = { ses, src: '', o, phs, ph, own: '', s: ph ? PT.isPh(p.s) ? p.s : 'photo' : PT.isPh(p.s) || !PT.STYLES[p.s] ? 'terrain' : p.s, fmt: p.fmt, hero: 0, cad: .5, th: {}, blob: null, url: '', viz: true, hid: true, parts: [] }; shParts(); open(shareSheet); shSee(0); shBuild(); };
 // Détail d'une activité sur l'image. rows : l'essentiel, log : tout ; tr et el, sets, balls, score ou bars : de quoi dessiner la séance
 const LOADS = ['kg', 'pc', 'secl'];
 const shSets = l => { const a = l.flatMap(([t, s]) => LOADS.includes(t) ? s.map(x => x.a) : []), top = Math.max(0, ...a), m = {}; l.forEach(([t, s]) => s.forEach(x => { m[isSec(t)] = Math.max(m[isSec(t)] || 1, x.b); })); return l.map(([t, s]) => { const kg = LOADS.includes(t) && s.some(x => x.a > 0); return [kg ? nf(Math.max(...s.map(x => x.a)), 1) : '', s.map(x => [kg ? Math.max(.12, Math.sqrt(x.a / top)) : (top ? .25 : .4) + (top ? .35 : .6) * x.b / m[isSec(t)], nf(x.b, 0)])]; }); };
