@@ -1887,7 +1887,7 @@ document.addEventListener('visibilitychange', () => { wake(); if (!document.hidd
 store.onSaveFail(() => toast('Attention : ce navigateur ne garde pas les données. Fais une sauvegarde dans les réglages.'));
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEv = e; if (route()[0] === 'reglages') render(); });
 Object.assign(A, DU.acts, GA.acts); store.onSave(() => { DU.later(); GA.later(); });
-Object.assign(A, DU.acts, RU.acts); Object.assign(K, RU.chg); store.onSave(() => DU.later());
+Object.assign(A, RU.acts); Object.assign(K, RU.chg);
 GE.init({ A, get S() { return S; }, exo, sport: spOf, esc, ic, route, go, render, audio, toast });
 render(); save(); shared();
 if (!store.broken && store.durable) setTimeout(async () => { try { const l = await CP.list(); PH.sweep(new Set([...store.photoIds(), ...l.flatMap(c => { const o = JSON.parse(c.txt); return [...(o.logs || []), ...(o.events || [])].flatMap(x => x.ph || []); })])).catch(() => {}); } catch {} }, 4000);
