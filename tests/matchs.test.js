@@ -45,3 +45,5 @@ test('numéros repris la saison suivante : l’ancien match reste ; numéro rép
   const l = M.forTeam(M.parseMatches('Match;Date;Heure;Domicile;Extérieur\n1;2026-09-26;18:00;NOUS;A\n2;2026-09-26;20:00;X;Y\n1;2026-10-03;18:00;B;NOUS\n1;2026-10-10;18:00;NOUS;C\n', 'basket'), 'NOUS'), e = []; M.merge(e, l, uid, 'basket'); assert.deepEqual(e.map(x => x.opp), ['A', 'B', 'C']); assert.equal(new Set(l.map(m => m.ext)).size, 3);
 });
 test('texte collé : journée et score sur la même ligne', () => assert.deepEqual(M.parseMatches('J2 03/10/26 20:30 AS Demo - US Test 1-3').map(m => [m.date, m.h, m.a, m.b, m.sets]), [['2026-10-03', '20:30', 'AS Demo', 'US Test', '1-3']]));
+
+test('texte vide : aucun match, sans erreur', () => { for (const t of ['', '  \n']) assert.equal(M.parseMatches(t, 'volley').length, 0); });

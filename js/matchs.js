@@ -40,7 +40,7 @@ const COLS = {
 };
 function csv(txt, rd) {
   const first = txt.slice(0, txt.indexOf('\n') + 1 || undefined), sep = [';', '\t', ','].reduce((a, b) => first.split(b).length > first.split(a).length ? b : a);
-  const [h, ...ls] = rows(txt, sep), hs = h.map(plain), at = {};
+  const [h = [], ...ls] = rows(txt, sep), hs = h.map(plain), at = {};
   for (const k in COLS) at[k] = COLS[k].map(n => hs.indexOf(n)).find(i => i >= 0) ?? -1;
   if (at.date < 0 || (at.a < 0 && at.opp < 0)) return null;
   const g = (r, k) => at[k] < 0 ? '' : r[at[k]] || '';
