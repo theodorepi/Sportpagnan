@@ -1,0 +1,56 @@
+{
+ "volley": {
+  "Passe arrière": "passe-arriere",
+  "Passe en suspension": "passe-suspension",
+  "Attaque au centre": "attaque-centre",
+  "Attaque aux 3 mètres": "attaque-3-metres",
+  "Feintes et placements": "feinte-volley",
+  "Bloc à deux": "bloc-a-deux",
+  "Défense de ballons frappés": "defense-basse"
+ },
+ "beach": {
+  "Service court": "service-court-beach",
+  "Shot ligne": "shot-beach",
+  "Shot diagonale": "shot-diagonale",
+  "Cut shot": "cut-shot",
+  "Bloc puis retrait": "bloc-retrait"
+ },
+ "basket": {
+  "Double-pas main gauche": "double-pas-gauche",
+  "Tirs après dribble": "tir-apres-dribble",
+  "Floaters": "floater",
+  "Jeu dos au panier": "dos-au-panier",
+  "Dribbles en mouvement": "dribble-avance",
+  "Changements de main": "changement-de-main",
+  "Passes à deux": "passe-poitrine",
+  "Glissements défensifs": "glissement-defensif",
+  "Rebond et écran retard": "rebond"
+ },
+ "hand": {
+  "Tirs à l’aile": "tir-hand-aile",
+  "Sept mètres": "tir-sept-metres",
+  "Chabala et lobs": "lob-hand",
+  "Duels": "duel-hand",
+  "Arrêts sur tirs de loin": "arret-gardien-hand"
+ },
+ "foot": {
+  "Contrôles orientés": "controle-oriente",
+  "Conduite de balle": "conduite-de-balle",
+  "Dribble en un contre un": "dribble-foot",
+  "Transversales": "transversale",
+  "Coups francs": "coup-franc",
+  "Centres et reprises": "centre-reprise",
+  "Arrêts au sol": "arret-au-sol",
+  "Sorties aériennes": "sortie-aerienne",
+  "Relances": "relance-gardien"
+ },
+ "rugby": {
+  "Offloads": "offload",
+  "Prises de balle hautes": "prise-de-balle-haute",
+  "Rucks et déblayages": "deblayage",
+  "Lancers en touche": "lancer-en-touche",
+  "Grattages": "grattage",
+  "Chandelles": "chandelle-rugby",
+  "Dégagements": "degagement-rugby"
+ }
+}

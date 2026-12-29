@@ -1,0 +1,57 @@
+{
+ "tennis": {
+  "Amorties": "amortie-tennis",
+  "Lobs": "lob-tennis",
+  "Coup droit décalé": "coup-droit-decale",
+  "Montées au filet": "montee-au-filet",
+  "Deuxième balle": "service-kick",
+  "Service slicé": "service-slice",
+  "Service kické": "service-kick",
+  "Retours": "retour-tennis"
+ },
+ "padel": {
+  "Coup droit": "coup-droit-padel",
+  "Revers": "revers-padel",
+  "Sortie de vitre arrière": "sortie-de-vitre",
+  "Lobs": "lob-padel",
+  "Chiquita": "chiquita",
+  "Volée de coup droit": "volee-coup-droit-padel",
+  "Volée de revers": "volee-revers-padel",
+  "Víbora": "vibora",
+  "Smash à plat": "smash-padel",
+  "Service à la vitre": "service-padel",
+  "Service au centre": "service-padel"
+ },
+ "badminton": {
+  "Amortis": "amorti-badminton",
+  "Contre-amortis": "fente-badminton",
+  "Drives": "drive-badminton",
+  "Kills au filet": "kill-badminton",
+  "Lobs défensifs": "lob-badminton",
+  "Défense de smash": "defense-smash-badminton",
+  "Service long": "service-long-badminton"
+ },
+ "ping": {
+  "Coup droit": "coup-droit-ping",
+  "Topspin revers": "topspin-revers-ping",
+  "Poussettes": "poussette-ping",
+  "Blocs": "bloc-ping",
+  "Flips": "flip-ping",
+  "Smashs": "smash-ping",
+  "Défense coupée": "defense-coupee",
+  "Déplacement latéral": "deplacement-lateral-ping"
+ },
+ "squash": {
+  "Parallèles revers": "revers-squash",
+  "Boasts": "boast",
+  "Volées": "volee-squash",
+  "Lobs": "lob-squash",
+  "Service lobé": "service-squash"
+ },
+ "pickle": {
+  "Troisième coup en drop": "drop-pickle",
+  "Volées": "volee-pickle",
+  "Smashs": "smash-pickle",
+  "Service profond": "service-pickle"
+ }
+}

@@ -1,0 +1,8 @@
+{"crossfit":{"Wall walks":"wall-walk","Montées à la corde":"montee-a-la-corde","Sit-ups":"sit-up","Clean and jerk":"clean-and-jerk","Snatch":"snatch-complet"},
+"hiit":{"Fentes alternées":"fentes-alternees"},
+"corde":{"Pieds alternés":"corde-pieds-alternes","Montées de genoux":"corde-genoux","Sauts sur un pied":"corde-un-pied","Boxer step":"corde-boxer-step","Croisés":"corde-croisee","Avant, arrière":"corde-avant-arriere","Côté, côté":"corde-cote","Corde en arrière":"corde-arriere","Triple-unders":"triple-unders"},
+"rameur":{"Bras seuls":"rameur-bras-seuls","Dos et bras":"rameur-dos-bras","Pause en avant":"rameur-pause-avant","Coups puissants":"rameur"},
+"elliptique":{"En arrière":"elliptique-arriere","Bras seuls":"elliptique-bras","Jambes seules":"elliptique-jambes"},
+"gym":{"Rondade":"rondade","Flip arrière":"flip-arriere","Salto avant":"salto-avant","Souplesse arrière":"souplesse-arriere","Saut de mains":"saut-de-mains","Montées à la corde":"montee-a-la-corde"},
+"yoga":{"Respiration":"respiration-assise","Salutation au soleil B":"salutation-au-soleil-b","Respiration alternée":"respiration-alternee"},
+"danse":{"Dégagés et jetés":"degage-jete","Fondus et frappés":"fondu-frappe","Grands sauts":"grand-jete","Isolations":"isolations"}}

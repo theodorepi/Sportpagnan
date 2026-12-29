@@ -1,0 +1,78 @@
+{
+ "natation": {
+  "Rattrapé": "crawl-rattrape",
+  "Bras droit, bras gauche": "crawl-un-bras",
+  "Poings fermés": "crawl-poings-fermes",
+  "Six battements par bras": "crawl-six-battements",
+  "Respiration tous les 5 temps": "crawl-cinq-temps",
+  "Godille": "godille",
+  "Battements avec palmes": "battements-palmes",
+  "Pull-buoy": "crawl-pull-buoy",
+  "Pull et plaquettes": "crawl-plaquettes",
+  "Tuba frontal": "crawl-tuba",
+  "Virages": "virage-culbute"
+ },
+ "triathlon": {
+  "Natation, repérage et relance": "crawl-reperage",
+  "Vélo, vélocité": "velocite"
+ },
+ "velo": {
+  "Force, gros braquet": "gros-braquet",
+  "Vélocité": "velocite",
+  "Descente": "descente-velo",
+  "Pédalage sur une jambe": "pedalage-une-jambe"
+ },
+ "ht": {
+  "Cadence très élevée": "velocite",
+  "Pédalage sur une jambe": "pedalage-une-jambe",
+  "Gros braquet, cadence basse": "gros-braquet"
+ },
+ "vtt": {
+  "Montée raide": "montee-raide-vtt",
+  "Virages": "virage-vtt",
+  "Marches et drops": "drop-vtt",
+  "Racines et pierriers": "racines-vtt",
+  "Équilibre et trial": "equilibre-vtt",
+  "Bunny hop": "bunny-hop",
+  "Sauts et tables": "saut-table-vtt",
+  "Pumptrack": "pumptrack",
+  "Freinage": "freinage-vtt"
+ },
+ "ski": {
+  "Virages courts": "virage-court",
+  "Virages coupés": "virage-coupe",
+  "Bosses": "bosses",
+  "Montée en peaux": "montee-en-peaux"
+ },
+ "escalade": {
+  "Dalle": "dalle",
+  "Dévers": "devers",
+  "Campus": "campus",
+  "Blocage à 90°": "blocage-90",
+  "Pieds silencieux": "pieds-silencieux",
+  "Bras tendus": "bras-tendus"
+ },
+ "rando": {
+  "Marche avec sac": "marche-sac",
+  "Marche en raquettes": "marche-raquettes",
+  "Montée raide": "montee-raide-rando",
+  "Descente": "descente-batons"
+ },
+ "trail": {
+  "Montée en courant": "montee-courue",
+  "Montée en marchant": "montee-marche",
+  "Montée avec bâtons": "montee-batons",
+  "Descente rapide": "descente-rapide",
+  "Descente souple": "descente-souple"
+ },
+ "athle": {
+  "Vitesse lancée": "vitesse-lancee",
+  "Passage de témoin": "passage-temoin",
+  "Triple saut": "triple-saut",
+  "Médecine-ball": "lancer-medecine-ball"
+ },
+ "running": {
+  "Lignes droites": "ligne-droite",
+  "Descente en trot": "descente-trot"
+ }
+}

@@ -1,0 +1,46 @@
+{
+ "boxe": {
+  "Shadow": "shadow-boxe",
+  "Round au sac": "round-au-sac",
+  "Poire de vitesse": "poire-de-vitesse",
+  "Double attache": "double-attache",
+  "Enchaînements poings": "enchainement-poings",
+  "Esquives et contres": "esquive-contre",
+  "Coups au corps": "coup-au-corps",
+  "Jab doublé": "jab-double",
+  "Pas de côté et angles": "pas-de-cote",
+  "Parades": "parade-boxe",
+  "Fouetté": "fouette",
+  "Chassé": "chasse",
+  "Revers": "revers-boxe-francaise",
+  "Enchaînements pieds-poings": "enchainement-pieds-poings"
+ },
+ "muay": {
+  "Enchaînements poings": "enchainement-poings",
+  "Esquives et contres": "esquive-contre",
+  "Low kick intérieur": "low-kick-interieur",
+  "Enchaînements pieds-poings": "enchainement-pieds-poings",
+  "Blocages et ripostes": "blocage-riposte",
+  "Genou circulaire": "genou-circulaire",
+  "Genou sauté": "genou-saute",
+  "Coude retourné": "coude-retourne"
+ },
+ "mma": {
+  "Enchaînements poings": "enchainement-poings",
+  "Esquives et contres": "esquive-contre"
+ },
+ "karate": {
+  "Kizami-zuki": "kizami-zuki",
+  "Uchi-uke": "uchi-uke",
+  "Positions, zenkutsu et kokutsu": "positions-karate",
+  "Mawashi-geri": "mawashi-geri",
+  "Ura-mawashi-geri": "ura-mawashi-geri",
+  "Déplacements et distance": "deplacement-karate"
+ },
+ "martial": {
+  "Frappe de poing": "cross",
+  "Coup de pied": "mae-geri",
+  "Blocage": "uchi-uke",
+  "Déplacements": "deplacement-karate"
+ }
+}

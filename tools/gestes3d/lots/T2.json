@@ -1,0 +1,30 @@
+{
+ "judo": {
+  "O-goshi": "o-goshi",
+  "Uchi-mata": "uchi-mata",
+  "O-uchi-gari": "o-uchi-gari",
+  "Ko-uchi-gari": "ko-uchi-gari",
+  "Immobilisations": "kesa-gatame"
+ },
+ "jjb": {
+  "Demi-garde": "demi-garde",
+  "Garde papillon": "garde-papillon",
+  "Contrôle latéral": "controle-lateral",
+  "Genou sur le ventre": "genou-sur-le-ventre",
+  "Contrôle nord-sud": "nord-sud",
+  "Prise de dos": "prise-de-dos",
+  "Kimura": "kimura",
+  "Américaine": "americaine",
+  "Guillotine": "guillotine"
+ },
+ "lutte": {
+  "Ceinture arrière": "ceinture-arriere"
+ },
+ "mma": {
+  "Frappes au sol": "frappes-au-sol"
+ },
+ "muay": {
+  "Clinch": "clinch-muay",
+  "Genoux en clinch": "genou-en-clinch"
+ }
+}

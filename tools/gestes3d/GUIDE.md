@@ -52,3 +52,10 @@ Pour chaque id : `ok` ou `réserve : raison` (geste retiré du fichier, ou trop 
 - Tu connais la technique : décris-toi chaque geste phase par phase (appuis, hanches, épaules, bras, regard) avant d’écrire, et vérifie à l’image que la chaîne pieds, hanches, épaules, main est dans le bon ordre. Un geste rapide porte `lent` autour de .3 à .5.
 - Objet lancé ou frappé : il part de la main, de la raquette ou du pied à l’instant exact du contact, dans la bonne direction, puis suit une parabole et sort du cadre.
 - Mieux vaut 15 gestes impeccables que 25 moyens : mets en réserve sans hésiter.
+
+## Lots T : suite des gestes de sport
+- Les lots S1 à S7 sont en ligne : lis celui de ton domaine avant tout. Les blocs sont privés, recopie ce qu'il te faut avec un préfixe à toi. Ne modifie aucun lot S.
+- Contrôle `LOT=T1 bash film.sh …` : écris `lots/T1.ids` (une ligne `id|` par geste), copie-le en `lots/R_T1.txt` et ton js en `lots/R_T1.js`, puis `bash film.sh R_T1` : bandes de 8 images par geste dans `shots/F_R_T1_n.jpg`. Regarde-les toutes : c'est ce que je regarderai.
+- La correspondance `lots/T?.json` utilise les noms exacts de la liste (sans la consigne entre parenthèses). N'y mets que ce qui est vraiment `ok`, jamais une réserve.
+- Critère de tri du client : « sois surtout plus propre dans la mécanique des mannequins ». Un bras qui traverse un corps, un poignet qui se retourne, un pied qui glisse à l'œil nu : réserve.
+- Ton rapport : 15 lignes au plus (ok, réserves avec raison, défauts visibles, points d'intégration).

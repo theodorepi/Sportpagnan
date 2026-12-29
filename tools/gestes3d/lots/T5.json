@@ -1,0 +1,39 @@
+{
+ "golf": {
+  "Wedges": "wedge-golf",
+  "Driver": "driver-golf",
+  "Sorties de bunker": "sortie-de-bunker",
+  "Lobs": "lob-golf"
+ },
+ "hockey": {
+  "Conduite de balle ou palet": "conduite-hockey",
+  "Passes à deux": "passe-hockey",
+  "Feintes et dribbles": "feinte-hockey",
+  "Tirs en revers": "revers-hockey",
+  "Freinages et virages": "freinage-hockey",
+  "Patinage arrière": "patinage-arriere",
+  "Arrêts sur tirs de loin": "arret-gardien-hockey"
+ },
+ "escrime": {
+  "Marches et retraites": "marche-retraite",
+  "Flèches": "fleche-escrime",
+  "Bonds avant et arrière": "bonds-escrime",
+  "Marche, fente, retour en garde": "marche-fente",
+  "Attaque simple": "fente-escrime",
+  "Feinte et dégagement": "feinte-degagement",
+  "Contre-attaque": "contre-attaque-escrime",
+  "Battement, tir droit": "battement-tir-droit",
+  "Prise de fer": "prise-de-fer",
+  "Remise": "remise-escrime"
+ },
+ "arc": {
+  "Allonge tenue": "allonge-tenue",
+  "Tirages à l’élastique": "tirage-elastique",
+  "Travail de la libération": "liberation-arc"
+ },
+ "petanque": {
+  "Roulette": "roulette-petanque",
+  "Plombée": "plombee-petanque",
+  "Tir à la rafle": "tir-rafle"
+ }
+}
