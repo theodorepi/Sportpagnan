@@ -54,6 +54,6 @@ Lancer : `npx http-server`. Tester : `npm test`. Après chaque modification : `n
 
 ## Démonstrations 3D
 
-- `js/gestes3d.js` affiche la démonstration d'un exercice (page de l'exercice, et bouton « Voir le geste en 3D » pendant une séance). `GESTES` liste les exercices animés. Le moteur (`demo3d/`, environ 1,3 Mo) n'est chargé qu'à la demande et a son propre cache hors ligne.
-- Les sources sont dans `tools/gestes3d/` : `moteur.js` (corps, articulations, couleurs dans `AMBIANCES`), `scene.js` (lumière et matériel), `exos.js` et `gestes.js` (les gestes). Un geste est un chemin entre deux positions, décrit par `cycle`. Après une modification : `tools/gestes3d/assemble.sh`, puis `npm run build`.
+- `js/gestes3d.js` affiche la démonstration d'un exercice (page de l'exercice, et bouton « Voir le geste en 3D » pendant une séance). La liste des exercices animés est dans `js/gestes3d-liste.js`. Le moteur (`demo3d/`, environ 1,7 Mo) n'est chargé qu'à la demande et a son propre cache hors ligne.
+- Les sources sont dans `tools/gestes3d/` : `moteur.js` (corps, articulations, couleurs dans `AMBIANCES`), `scene.js` et `commun.js` (lumière et matériel), `exos.js`, `gestes.js` et `lots/` (les gestes). `GUIDE.md` explique comment écrire un geste et le contrôler. Après une modification : `tools/gestes3d/assemble.sh` (il refait aussi `js/gestes3d-liste.js`), puis `npm run build`.
 - `demo3d/corps.js` vient du corps MakeHuman (CC0), préparé par `build.py` puis `export.py`.

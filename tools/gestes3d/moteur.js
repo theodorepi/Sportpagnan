@@ -9,8 +9,8 @@ const between=(q1,q0)=>q1.clone().multiply(q0.clone().invert());
 const C=window.CORPS,OS=C.os,N=C.n,TRI=dec(C.tri,Uint16Array);
 
 // Muscles : zones calculées sur le corps au repos, à partir des articulations
-const MUS=['quadriceps','ischios','fessiers','mollets','abdos','obliques','lombaires','dorsaux','trapèzes','pectoraux','épaules','triceps','biceps','avant-bras','fléchisseurs','adducteurs'];
-const NOMS={adducteurs:'Adducteurs',quadriceps:'Quadriceps',ischios:'Ischio-jambiers',fessiers:'Fessiers',mollets:'Mollets',abdos:'Abdominaux',obliques:'Obliques',lombaires:'Bas du dos',dorsaux:'Grands dorsaux','trapèzes':'Trapèzes',pectoraux:'Pectoraux','épaules':'Épaules',triceps:'Triceps',biceps:'Biceps','avant-bras':'Avant-bras','fléchisseurs':'Fléchisseurs de hanche'};
+const MUS=['quadriceps','ischios','fessiers','mollets','abdos','obliques','lombaires','dorsaux','trapèzes','pectoraux','épaules','triceps','biceps','avant-bras','fléchisseurs','adducteurs','tibial','fibulaires'];
+const NOMS={tibial:'Avant du tibia',fibulaires:'Côté du mollet',adducteurs:'Adducteurs',quadriceps:'Quadriceps',ischios:'Ischio-jambiers',fessiers:'Fessiers',mollets:'Mollets',abdos:'Abdominaux',obliques:'Obliques',lombaires:'Bas du dos',dorsaux:'Grands dorsaux','trapèzes':'Trapèzes',pectoraux:'Pectoraux','épaules':'Épaules',triceps:'Triceps',biceps:'Biceps','avant-bras':'Avant-bras','fléchisseurs':'Fléchisseurs de hanche'};
 function champs(P,Nr,c,h,arm,leg){
   const j=k=>V(...h[k]),F=MUS.map(()=>new Float32Array(N)),I=k=>MUS.indexOf(k),v=V(),n=V(),a=V(),d=V();
   const hip=j('upperleg01.L'),kn=j('lowerleg01.L'),an=j('foot.L'),sh=j('upperarm01.L'),el=j('lowerarm01.L'),wr=j('wrist.L'),s1=j('spine01'),s2=j('spine02'),s4=j('spine04'),rt=j('spine05'),nk=j('neck01');
@@ -23,7 +23,7 @@ function champs(P,Nr,c,h,arm,leg){
       let[t,r]=axe(hip,kn);const z=a.z,x=a.x;
       set('quadriceps',win(t,.1+.12*ss(.2,-.7,x),.93-.05*Math.abs(x),.04)*ss(-.12,.18,z+.28*x));
       set('adducteurs',win(t,.06,.68,.06)*ss(.25,.7,-x));set('ischios',win(t,.2,.95,.04)*ss(-.1,.2,-z-.1-.12*Math.abs(x)));
-      [t,r]=axe(kn,an);set('mollets',win(t,.05,.56-.1*Math.abs(a.x),.05)*ss(-.05,.25,-a.z));
+      [t,r]=axe(kn,an);set('mollets',win(t,.05,.56-.1*Math.abs(a.x),.05)*ss(-.05,.25,-a.z));set('tibial',win(t,.08,.75,.06)*ss(.1,.45,a.z)*ss(-.35,.1,a.x));set('fibulaires',win(t,.08,.8,.06)*ss(.55,.85,a.x));
     }
     if(arm[i]<.5){
       const y=v.y,x=v.x,z=v.z,bk=ss(.05,.3,-n.z),ft=ss(.05,.35,n.z);
