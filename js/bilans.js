@@ -17,9 +17,11 @@ export function recap(acts, from, to) {
   list.forEach(a => { const o = by[a.sp] ||= { sp: a.sp, n: 0, min: 0, km: 0 }; o.n++; o.min += a.min; o.km += kmOf(a); });
   return { list, n: list.length, min: tot(list, a => a.min), days: new Set(list.map(a => a.date)).size, by: Object.values(by).sort((a, b) => b.min - a.min), long: [...list].sort((a, b) => b.min - a.min)[0] };
 }
+// Lendemain de la même date dans une autre année, sans décalage les années bissextiles
+const an = (y, today) => today.slice(5) === '02-29' ? y + '-03-01' : addDays(y + today.slice(4), 1);
 // La période d'avant, coupée au même moment quand celle-ci n'est pas finie
 export function before(acts, per, key, today) {
-  const b = bounds(per, key), p = bounds(per, b.prev), left = b.to > today, n = Math.round((kdate(addDays(today, 1)) - kdate(b.from)) / DAY), cut = addDays(p.from, n);
+  const b = bounds(per, key), p = bounds(per, b.prev), left = b.to > today, n = Math.round((kdate(addDays(today, 1)) - kdate(b.from)) / DAY), cut = per === 'year' ? an(p.from.slice(0, 4), today) : addDays(p.from, n);
   return { ...recap(acts, p.from, left && cut < p.to ? cut : p.to), part: left };
 }
 // Semaines d'affilée avec au moins une activité : série en cours et record. Une semaine entamée sans rien ne casse pas la série.

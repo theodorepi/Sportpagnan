@@ -54,3 +54,9 @@ test('sauvegarde : photos et objectifs vérifiés', () => {
   const o = JSON.parse(JSON.stringify(S)); assert.ok(isBackup(o)); assert.ok(isBackup({ ...o, obj: [{ id: 'a', sp: '', m: 'km', per: 'year', v: 5 }] })); assert.ok(!isBackup({ ...o, obj: [{ id: 'a', sp: '"', m: 'km', per: 'year', v: 5 }] }));
   const e = { id: 'e', date: T, kind: 'entr', min: 5, feel: 1 }; assert.ok(isBackup({ ...o, events: [{ ...e, ph: ['abc1'] }] })); assert.ok(!isBackup({ ...o, events: [{ ...e, ph: ['"><img'] }] }));
 });
+
+test('même date l’an passé : pas de décalage avec une année bissextile', () => {
+  const n = (dates, y, k) => B.before(dates.map(d => act(d)), 'year', y, k).n;
+  assert.equal(n(['2027-03-01', '2027-03-02'], '2028', '2028-03-01'), 1); assert.equal(n(['2027-02-28', '2027-03-01'], '2028', '2028-02-29'), 1);
+  assert.equal(n(['2028-02-29', '2028-03-01', '2028-03-02'], '2029', '2029-03-01'), 2); assert.equal(n(['2026-12-31'], '2027', '2027-12-31'), 1);
+});
