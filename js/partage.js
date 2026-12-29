@@ -79,22 +79,21 @@ export function draw(cv, o) {
   } else { g.fillStyle = '#14151c'; g.fillRect(0, 0, W, H); }
   const mut = o.photo ? 'rgba(255,255,255,.8)' : '#a2a4b2', top = o.fmt === 'story' ? 250 : P + 30, bot = o.fmt === 'story' ? H - 260 : H - P;
   // En haut : le sport ou la période, et l'appli
-  const sols = (o.sol || []).slice(0, 4), vs = 84; let kx = P; sols.forEach(im => { g.save(); g.beginPath(); g.roundRect(kx, top - 56, vs, vs, 10); g.clip(); g.drawImage(im, kx, top - 56, vs, vs); g.restore(); kx += vs + 10; }); if (sols.length) kx += 14;
-  g.fillStyle = INK; const [k] = fit(o.kick, 40, 600, W - P - kx - 270); g.fillText(k, kx, top); g.textAlign = 'right'; g.fillStyle = mut; font(34, 500); g.fillText('Sportpagnan', W - P, top); g.textAlign = 'left'; const top2 = top + 28;
-  g.fillStyle = INK; g.fillRect(P, top2 + 24, W - 2 * P, 3);
+  const sols = (o.sol || []).slice(0, 4), vs = 84; let kx = P; sols.forEach(im => { g.save(); g.beginPath(); g.roundRect(kx, top - 56, vs, vs, 22); g.clip(); g.drawImage(im, kx, top - 56, vs, vs); g.restore(); kx += vs + 10; }); if (sols.length) kx += 14;
+  g.fillStyle = INK; const [k] = fit(o.kick, 40, 600, W - P - kx - 270); g.fillText(k, kx, top); g.textAlign = 'right'; g.fillStyle = mut; font(34, 500); g.fillText('Sportpagnan', W - P, top); g.textAlign = 'left'; 
   // En bas, de bas en haut : chiffres, lignes par sport, titre
   const tr = o.parts?.length > 0, lone = !o.photo && !o.rows?.length && !tr, hero = lone && o.stats[0]; let y = bot; const st = o.stats.slice(hero ? 1 : 0, 3);
   if (st.length) {
     let s = 108, ws; do { s -= 2; font(s, 400); ws = st.map(([v]) => g.measureText(v).width); font(32, 500); ws = ws.map((w, i) => Math.max(w, g.measureText(st[i][1]).width)); } while (s > 40 && ws.reduce((a, b) => a + b, 0) + 56 * (st.length - 1) > W - 2 * P);
     const gap = Math.min(110, st.length > 1 ? (W - 2 * P - ws.reduce((a, b) => a + b, 0)) / (st.length - 1) : 0); let x = P;
     st.forEach(([v, n], i) => { g.fillStyle = mut; font(32, 500); g.fillText(n, x, y); g.fillStyle = ENC; font(s, 400); g.fillText(v, x, y - 52); x += ws[i] + gap; });
-    y -= 52 + s + 34; g.fillStyle = o.photo ? 'rgba(255,255,255,.5)' : LIG; g.fillRect(P, y, W - 2 * P, 2); y -= 56;
+    y -= 52 + s + 34; y -= 40;
   }
   // Déroulé de la séance, une barre par étape
   if (o.bars?.length) { const t = o.bars.reduce((n, b) => n + b[0], 0), gp = o.bars.length > 60 ? 2 : 5, w = W - 2 * P - gp * (o.bars.length - 1); let x = P; for (const [n, z] of o.bars) { const bw = Math.max(1, w * n / t), h = [22, 48, 78, 108, 132][z]; g.fillStyle = z > 2 ? ENC : ['#4e515e', '#777a89', '#a2a4b2'][z]; g.beginPath(); g.rect(x, y - h, bw, h); g.fill(); x += bw + gp; } y -= 132 + 60; }
   // Sans photo, le chiffre principal occupe la place
   if (hero) { const [t, s] = fit(hero[0], 360, 400, W - 2 * P, 120), c = top + (y - 300 - top) / 2 + s * .4; g.fillStyle = ENC; g.fillText(t, P - s * .04, c); g.fillStyle = mut; font(44, 500); g.fillText(hero[1], P, c + 74); }
-  const rows = (o.rows || []).slice(0, 5); for (const [n, v, p] of [...rows].reverse()) { g.fillStyle = LIG; g.fillRect(P, y - 6, W - 2 * P, 6); g.fillStyle = ENC; g.fillRect(P, y - 6, Math.max(6, (W - 2 * P) * p), 6); g.textAlign = 'right'; g.fillStyle = mut; font(34, 500); g.fillText(v, W - P, y - 32); const vw = g.measureText(v).width; g.textAlign = 'left'; g.fillStyle = INK; g.fillText(fit(n, 36, 600, W - 2 * P - vw - 30)[0], P, y - 32); y -= 104; }
+  const rows = (o.rows || []).slice(0, 5); for (const [n, v, p] of [...rows].reverse()) { for (const [c, w] of [[o.photo ? 'rgba(255,255,255,.25)' : '#282a36', W - 2 * P], [ENC, Math.max(12, (W - 2 * P) * p)]]) { g.fillStyle = c; g.beginPath(); g.roundRect(P, y - 12, w, 12, 6); g.fill(); } g.textAlign = 'right'; g.fillStyle = mut; font(34, 500); g.fillText(v, W - P, y - 36); const vw = g.measureText(v).width; g.textAlign = 'left'; g.fillStyle = INK; g.fillText(fit(n, 36, 600, W - 2 * P - vw - 30)[0], P, y - 36); y -= 104; }
   if (rows.length) y -= 20;
   if (o.sub) { g.fillStyle = mut; g.fillText(fit(o.sub, 38, 500, W - 2 * P)[0], P, y); y -= 62; }
   const ts = o.photo ? 112 : 150, L = wrap(o.title, ts, 400, W - 2 * P, 3); g.fillStyle = INK; [...L].reverse().forEach(t => { font(ts, 400); g.fillText(fit(t, ts, 400, W - 2 * P)[0], P - ts * .03, y); y -= ts * .98; });

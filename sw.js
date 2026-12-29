@@ -1,5 +1,5 @@
 // Généré par tools/build-sw.mjs, ne pas modifier à la main.
-const V = 'sportpagnan-34f697b9b579';
+const V = 'sportpagnan-97d00f784bf9';
 const FILES = ["./","index.html","aide.html","legal.html","style.css","doc.css","manifest.webmanifest","js/app.js","js/ateliers.js","js/bilans.js","js/cardio.js","js/charts.js","js/en.js","js/exos.js","js/gestes3d.js","js/logic.js","js/matchs.js","js/partage.js","js/photos.js","js/plans.js","js/programmes.js","js/seances.js","js/sols.js","js/sorties.js","js/sports.js","js/store.js","js/traces.js","js/voix.js","fonts/instrument-sans.woff2","fonts/newsreader.woff2","icons/icon-192.png","icons/icon-512.png","icons/maskable-512.png","img/accueil.webp","img/ajouter.webp","img/bilan.webp","img/noter.webp","img/partager.webp","img/seance.webp","img/types.webp"];
 const D = 'gestes3d-4d46082e07e9';
 self.addEventListener('install', e => e.waitUntil(caches.open(V).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting())));
