@@ -272,16 +272,19 @@ const libTabs = cur => seg('go2', cur, [['seances', 'Séances'], ['programmes', 
 const F = { cat: '', group: '', q: '' };
 const allByUse = () => { const { used, rest } = byUse(); return [...used, ...rest]; };
 function vTpls() {
-  const { u, used, rest } = byUse(), row = t => `<li class="ag tp"><button data-a="go" data-to="seance-${t.id}"><span><b>${esc(t.name)}</b><span>${t.items.length ? L.dur(mins(t)) : 'Séance vide'}${u.get(t).t ? `<br>${cap(ago(u.get(t).t).replace(/^faite /, ''))}` : ''}</span></span></button>${t.items.length ? `<button class="icb playb" data-a="start" data-id="${t.id}" aria-label="Commencer ${esc(t.name)}">${ic('play')}</button>` : ''}</li>`;
-  const sec = (n, ts) => ts.length ? `<section class="pan"><h2>${n}</h2><ul class="crd">${ts.map(row).join('')}</ul></section>` : '';
+  // Une carte : le sol de la discipline en bandeau, puis le nom de la séance
+  const { u, used, rest } = byUse(), cat = t => t.circ ? 'circ' : CATS[t.cat] ? t.cat : 'muscu', DN = { ...CATS, circ: 'Circuits chronométrés' }, when = t => t ? ` · ${ago(t).replace(/^faite /, '')}` : '';
+  const card = (d, lb, name, sub, open, go) => `<li class="cd"><button data-a="go" data-to="${open}">${chip(d)}<span>${lb ? `<small>${esc(lb)}</small>` : ''}<b>${esc(name)}</b><span>${sub}</span></span></button>${go ? `<button class="icb playb" ${go} aria-label="Commencer ${esc(name)}">${ic('play')}</button>` : ''}</li>`;
+  const row = lb => t => card(cat(t), lb && (t.circ ? 'Circuit' : DN[cat(t)]), t.name, t.items.length ? L.dur(mins(t)) + (lb ? when(u.get(t).t) : '') : 'Séance vide', `seance-${t.id}`, t.items.length && `data-a="start" data-id="${t.id}"`);
+  const sRow = q => { const l = lastWo(q.id)[0], f = SQ.flat(q).length; return card(q.sp, '', q.name, f ? L.dur(seqTot(q).min) + (l ? when(+kdate(l.date)) : '') : 'Séance vide', `sport-${q.id}`, f && `data-a="runGo" data-id="${q.id}"`); };
+  const sec = (n, l, all = '') => l.length ? `<section class="pan">${all ? `<button class="ph2" data-a="stab" data-v="${all}"><h2>${n}</h2><span>Tout voir</span></button>` : `<h2>${n}</h2>`}<ul class="cds">${l.join('')}</ul></section>` : '';
   const ids = ['', 'muscu', ...mySp().map(s => s.id), ...new Set(S.seqs.filter(q => !q.pg).map(q => q.sp).filter(x => !(S.sports || []).includes(x)))]; if (!ids.includes(stab)) stab = '';
   const head1 = top('Séances', ico('newAny', 'plus', 'Créer une séance') + meBtn()) + libTabs('seances') + (ids.length > 2 ? `<div class="chips scroll ico">${ids.map(id => `<button data-a="stab" data-v="${id}" aria-pressed="${id === stab}">${id ? chip(id, 'xs') + esc(spName(id)) : 'Tout'}</button>`).join('')}</div>` : '');
   if (stab && stab !== 'muscu') return head1 + seqPage(spOf(stab));
   const sps = stab ? [] : mySp(), full = sps.filter(s => seqsOf(s.id).length), none = sps.filter(s => !seqsOf(s.id).length);
-  return head1 + full.map(s => `<section class="pan"><button class="ph2" data-a="stab" data-v="${s.id}"><h2>${esc(s.name)}</h2><span>Tout voir</span>${ic('right')}</button><ul>${seqsOf(s.id).slice(0, 4).map(seqRow).join('')}</ul></section>`).join('') +
-    (none.length ? `<section class="pan"><h2>${full.length ? 'Tes autres sports' : 'Tes sports'}</h2><div class="pk">${none.map(s => `<button data-a="stab" data-v="${s.id}">${chip(s.id)}<span>${esc(s.name)}</span></button>`).join('')}</div></section>` : '') +
-    (S.tpls.length ? sec('Tes habituelles', used) + sec(used.length ? 'Autres séances' : 'Séances', Object.keys({ ...CATS, circ: 1 }).flatMap(c => rest.filter(t => t.circ ? c === 'circ' : (CATS[t.cat] ? t.cat : 'muscu') === c)))
+  return head1 + (S.tpls.length || full.length ? sec('Tes habituelles', used.map(row(true))) + full.map(s => sec(esc(s.name), seqsOf(s.id).slice(0, 4).map(sRow), s.id)).join('') + Object.keys(DN).map(c => sec(DN[c], rest.filter(t => cat(t) === c).map(row()))).join('')
       : empty('Aucune séance', 'Crée la tienne en choisissant tes exercices.')) +
+    (none.length ? `<section class="pan"><h2>Créer pour un autre sport</h2><div class="pk">${none.map(s => `<button data-a="stab" data-v="${s.id}">${chip(s.id)}<span>${esc(s.name)}</span></button>`).join('')}</div></section>` : '') +
     `<div class="two">${btn(stab ? 'newTpl' : 'newAny', 'Créer une séance', 'main')}${TEMPLATES.some(t => !tpl(t.id)) ? btn('restore', 'Remettre les modèles', 'soft') : ''}</div>`;
 }
 function vTpl(id) {
@@ -372,7 +375,7 @@ function vAdd(code) {
   if (code?.startsWith('z1') && opened[code] === undefined) { PT.open(code).then(c => { opened[code] = c; if (location.hash.slice(7) === code) render(); }); return top('Lecture du lien') + '<p class="sub">Un instant.</p>'; }
   const r = G0 = PT.unpack(opened[code] ?? (code || '')); if (r?.k === 'p') return vAddPg(r); if (!r) return empty('Lien illisible', 'Ce lien est incomplet ou vient d’une version plus récente. Demande à ton ami de te le renvoyer, ou mets l’appli à jour.', btn('go', 'Aller à l’accueil', 'main', 'data-to="aujourdhui"'));
   const s = r.k === 's' && (r.m ? { ...r.m, id: r.q.sp } : spOf(r.q.sp)), body = r.k === 's' ? `<section class="pan"><div class="ah">${chip(r.q.sp)}<span><b>${esc(s.name)}</b><span>environ ${L.dur(SQ.total(r.q, s, usualPace(r.q.sp)).min)}</span></span></div>${prof(r.q)}</section><section class="pan"><h2>Déroulé</h2>${blocs(r.q)}</section>`
-    : `<section class="pan"><div class="ah">${chip('muscu')}<span><b>${CATS[r.t.cat]}</b><span>${r.t.circ ? circTxt(r.t.circ) : pl(r.t.items.length, 'exercice')}</span></span></div></section><ol class="rows">${[...r.t.items.map(i => [i, r.t]), ...(r.t.fin?.items || []).map(i => [i, r.t.fin])].map(([i, t]) => { const e = r.x[i.ex] || exo(i.ex); return `<li><div class="rd"><b>${esc(e.name)}</b><span>${itemTxt(t, i, e)}</span></div></li>`; }).join('')}</ol>`;
+    : `<section class="pan"><div class="ah">${chip(r.t.circ ? 'circ' : hasSol(r.t.cat) ? r.t.cat : 'muscu')}<span><b>${CATS[r.t.cat]}</b><span>${r.t.circ ? circTxt(r.t.circ) : pl(r.t.items.length, 'exercice')}</span></span></div></section><ol class="rows">${[...r.t.items.map(i => [i, r.t]), ...(r.t.fin?.items || []).map(i => [i, r.t.fin])].map(([i, t]) => { const e = r.x[i.ex] || exo(i.ex); return `<li><div class="rd"><b>${esc(e.name)}</b><span>${itemTxt(t, i, e)}</span></div></li>`; }).join('')}</ol>`;
   return top(esc(r.k === 's' ? r.q.name : r.t.name)) + `<p class="sub">On t’a envoyé cette séance. Tu pourras la modifier après l’avoir ajoutée.</p>${body}${iosNote()}<div class="bar">${btn('go', 'Non merci', 'soft', 'data-to="aujourdhui"')}${btn('recuAdd', 'Ajouter', 'main')}</div>`;
 }
 const newSpSheet = id => () => { const s = spOf(id); return head(`${chip(id, 'sm')}${esc(s.name)}`) + btn('seqNew', 'Séance vierge', 'soft', `data-sp="${id}" data-v=""`) + `<h3>Ou pars d’un type</h3>${tyRows(s).replace('<ul>', '<ul class="ags">')}`; };
@@ -1028,7 +1031,7 @@ const spPeaks = s => {
   return ['volley', 'beach', 'basket', 'hand'].includes(s.id) ? [...out, ...testPeaks(q => ['detente', 'attaque', 'contre'].includes(q.k)).filter(r => r.v)] : out;
 };
 // Les disciplines du profil, avec leurs records
-const discs = () => [...Object.entries(CATS).filter(([c]) => !['mob', 'prev'].includes(c)).map(([c, n]) => ({ id: c, n, ic: 'muscu', l: exPeaks(c), gym: true })).filter(x => x.l.length || x.id === 'muscu'), ...allSp().map(s => ({ id: s.id, n: s.name, ic: s.id, l: spPeaks(s) })), { id: 'tests', n: 'Tests physiques', l: testPeaks(() => true) }];
+const discs = () => [...Object.entries(CATS).filter(([c]) => !['mob', 'prev'].includes(c)).map(([c, n]) => ({ id: c, n, ic: c, l: exPeaks(c), gym: true })).filter(x => x.l.length || x.id === 'muscu'), ...allSp().map(s => ({ id: s.id, n: s.name, ic: s.id, l: spPeaks(s) })), { id: 'tests', n: 'Tests physiques', l: testPeaks(() => true) }];
 const tile = r => `<li>${r.a ? `<button data-a="${r.a}" ${r.d}>` : '<div>'}<span>${r.n}</span><b>${r.v || ic('plus')}</b><small>${r.s}</small>${r.a ? '</button>' : '</div>'}</li>`;
 function vProfil() {
   const as = acts(), p = measPts(TQ('poids')), w = p.at(-1), mm = bodyT().filter(q => q.k !== 'poids').map(q => [q, measPts(q)]).filter(x => x[1].length), ds = discs(); if (!ds.some(x => x.id === rtab)) rtab = (ds.find(x => x.id !== 'tests' && x.l.length) || ds[0]).id;
