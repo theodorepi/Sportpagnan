@@ -6,6 +6,7 @@
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html{height:100%;scroll-padding-bottom:90px}
 body{margin:0;min-height:100%;background:var(--bg);color:var(--ink);font:16px/1.45 "Instrument Sans",system-ui,sans-serif;overflow-x:clip;overflow-wrap:break-word}
+@media(max-width:340px){.ag b{hyphens:auto;-webkit-hyphens:auto;hyphenate-limit-chars:11 4 4}}
 h1,h2,p,ul,ol{margin:0;padding:0}ul,ol{list-style:none}
 button,input,select,textarea{font:inherit;color:inherit}
 button{background:none;border:0;padding:0;cursor:pointer;touch-action:manipulation;text-align:inherit}
