@@ -1,0 +1,131 @@
+// Lecture des sorties exportées par Strava, Garmin ou une montre : GPX, TCX, FIT, CSV, et l'archive ZIP complète de Strava.
+// Résultat : [{ sp, t, km, min, dp, name }], t = début en millisecondes. Tout se passe sur le téléphone.
+import { FIT, sportOf } from './sports.js';
+import { dkey } from './logic.js';
+const r2 = n => Math.round(n * 100) / 100, p2 = n => String(n).padStart(2, '0');
+const unx = s => s.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;|&#39;/g, "'").replace(/&amp;/g, '&').trim();
+const tag = (x, n) => { const m = x.match(new RegExp(`<(?:\\w+:)?${n}(?:\\s[^>]*)?>([\\s\\S]*?)</(?:\\w+:)?${n}>`)); return m ? unx(m[1]) : ''; };
+// Dénivelé positif, sans compter les petites variations du capteur
+const climb = es => { let up = 0, ref = es[0]; for (const e of es) { if (e - ref >= 3) { up += e - ref; ref = e; } else if (e < ref) ref = e; } return Math.round(up); };
+const dist = (a, b) => { const R = Math.PI / 180, x = Math.sin((b.la - a.la) * R / 2) ** 2 + Math.cos(a.la * R) * Math.cos(b.la * R) * Math.sin((b.lo - a.lo) * R / 2) ** 2; return 12742000 * Math.asin(Math.min(1, Math.sqrt(x))); };
+
+export function gpx(txt) {
+  return txt.split(/<trk[\s>]/).slice(1).map(trk => {
+    let m = 0, s = 0, first = 0, last = 0; const es = [];
+    for (const seg of trk.split(/<trkseg[\s>]/).slice(1)) {
+      let a = null;
+      for (const x of seg.matchAll(/<trkpt([^>]*)>([\s\S]*?)<\/trkpt>/g)) {
+        const la = +x[1].match(/lat=["']([^"']+)/)?.[1], lo = +x[1].match(/lon=["']([^"']+)/)?.[1], t = Date.parse(tag(x[2], 'time')), e = tag(x[2], 'ele');
+        if (!isFinite(la) || !isFinite(lo)) continue; if (e !== '' && isFinite(+e)) es.push(+e);
+        const b = { la, lo, t }; if (a) { const d = dist(a, b), dt = (t - a.t) / 1000; m += d; if (dt > 0 && d / dt >= .4) s += dt; }
+        if (t) { first ||= t; last = t; } a = b;
+      }
+    }
+    return first && m > 0 ? { sp: sportOf(tag(trk.split(/<trkseg/)[0], 'type')) || 'running', t: first, km: r2(m / 1000), min: r2((s || (last - first) / 1000) / 60), dp: es.length ? climb(es) : 0, name: tag(trk.split(/<trkseg/)[0], 'name') } : null;
+  }).filter(Boolean);
+}
+export function tcx(txt) {
+  return [...txt.matchAll(/<Activity\s+Sport="([^"]*)"[^>]*>([\s\S]*?)<\/Activity>/g)].map(([, sp, x]) => {
+    let s = 0, m = 0; for (const [, lap] of x.matchAll(/<Lap\s([\s\S]*?)<Track>/g)) { s += +tag(lap, 'TotalTimeSeconds') || 0; m += +tag(lap, 'DistanceMeters') || 0; }
+    if (!s) for (const [, lap] of x.matchAll(/<Lap\s([\s\S]*?)<\/Lap>/g)) { s += +tag(lap, 'TotalTimeSeconds') || 0; m += +tag(lap, 'DistanceMeters') || 0; }
+    const es = [...x.matchAll(/<AltitudeMeters>([^<]+)</g)].map(e => +e[1]).filter(isFinite);
+    return { sp: sportOf(sp) || 'running', t: Date.parse(tag(x, 'Id')), km: r2(m / 1000), min: r2(s / 60), dp: es.length ? climb(es) : 0, name: '' };
+  }).filter(o => o.t && o.min > 0);
+}
+// FIT : seul le message « session » (18) est utile, il contient déjà les totaux
+export function fit(buf) {
+  const v = new DataView(buf), out = [], defs = {}; if (buf.byteLength < 14 || v.getUint32(8, true) !== 0x5449462e) return out;
+  let p = v.getUint8(0); const end = Math.min(buf.byteLength, p + v.getUint32(4, true));
+  try {
+    while (p < end) {
+      const h = v.getUint8(p++), id = h & 128 ? (h >> 5) & 3 : h & 15;
+      if (!(h & 128) && h & 64) {
+        const le = v.getUint8(p + 1) === 0, d = { le, g: v.getUint16(p + 2, le), f: [], size: 0 }, n = v.getUint8(p + 4); p += 5;
+        for (let i = 0; i < n; i++, p += 3) { const size = v.getUint8(p + 1); d.f.push([v.getUint8(p), size, d.size]); d.size += size; }
+        if (h & 32) { const k = v.getUint8(p++); for (let i = 0; i < k; i++, p += 3) d.size += v.getUint8(p + 1); }
+        defs[id] = d; continue;
+      }
+      const d = defs[id]; if (!d) break;
+      if (d.g === 18) {
+        const g = (n, k = 1) => { const f = d.f.find(x => x[0] === n); if (!f) return 0; const [, size, at] = f, max = { 1: 255, 2: 65535, 4: 4294967295 }[size], x = size === 1 ? v.getUint8(p + at) : size === 2 ? v.getUint16(p + at, d.le) : size === 4 ? v.getUint32(p + at, d.le) : max; return x === max || x === undefined ? 0 : x / k; };
+        const t = g(2), sub = g(6);
+        if (t) out.push({ sp: sub === 43 ? 'yoga' : FIT[g(5)] || null, t: (t + 631065600) * 1000, km: r2(g(9, 1e5)), min: r2((g(8, 1000) || g(7, 1000)) / 60), dp: g(22), name: '' });
+      }
+      p += d.size;
+    }
+  } catch {}
+  return out.filter(o => o.min > 0);
+}
+
+function rows(txt) {
+  const f = txt.slice(0, txt.indexOf('\n')), sep = f.split(';').length > f.split(',').length ? ';' : ',', out = [[]]; let cur = '', q = false;
+  for (let i = 0; i < txt.length; i++) {
+    const c = txt[i];
+    if (q) { if (c === '"') { if (txt[i + 1] === '"') { cur += c; i++; } else q = false; } else cur += c; }
+    else if (c === '"') q = true; else if (c === sep) { out.at(-1).push(cur); cur = ''; } else if (c === '\n') { out.at(-1).push(cur); cur = ''; out.push([]); } else if (c !== '\r') cur += c;
+  }
+  out.at(-1).push(cur); return out.filter(r => r.length > 1);
+}
+const MONTHS = [/^jan/, /^f[eé][bv]/, /^m(ar|är|rz)/, /^a[pvb]r/, /^ma[iy]/, /^jui?n/, /^jui?l/, /^ao|^au|^ag/, /^sep/, /^o[ck]t/, /^nov/, /^d[eéi][czs]/];
+// « 18 mai 2026, 05:35:05 » ou « May 18, 2026, 5:35:05 AM ». Strava écrit l'heure universelle.
+export function stravaDate(s) {
+  const y = s.match(/\b(20\d\d)\b/)?.[1], h = s.match(/(\d{1,2}):(\d\d)(?::(\d\d))?\s*([ap]\.?m)?/i), w = s.toLowerCase().match(/[a-zéûäçà]{3,}/)?.[0], d = s.replace(/20\d\d|\d{1,2}:\d\d(:\d\d)?/g, ' ').match(/\b\d{1,2}\b/)?.[0], m = w ? MONTHS.findIndex(r => r.test(w)) : -1;
+  if (!y || !h || !d || m < 0) return 0;
+  return Date.UTC(+y, m, +d, +h[1] % (h[4] ? 12 : 24) + (/^p/i.test(h[4] || '') ? 12 : 0), +h[2], +(h[3] || 0));
+}
+const nb = s => { s = String(s ?? '').replace(/[\s\u202f\u00a0]/g, ''); const c = s.lastIndexOf(','), d = s.lastIndexOf('.'); s = c > d ? s.replace(/\./g, '').replace(',', '.') : s.replace(/,/g, ''); const n = parseFloat(s); return isFinite(n) ? n : 0; };
+const plain = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f\uFEFF]/g, '').trim();
+export const hms = s => { const x = String(s).trim().split(':').map(nb); return x.length > 1 ? x.reduce((n, v) => n * 60 + v, 0) / 60 : 0; };
+export function csv(txt) {
+  const [h, ...ls] = rows(txt), hs = h.map(plain);
+  // Les titres suivent la langue du compte : on se repère à l'ordre des colonnes, « Distance » y figure deux fois (km puis mètres)
+  if (hs.length > 15 && stravaDate(ls[0]?.[1] || '')) {
+    const k = hs.indexOf(hs[6], 7);
+    return ls.map(r => { const sp = sportOf(r[3]), m = k > 0 ? nb(r[k]) : nb(r[6]) * (sp === 'natation' ? 1 : 1000); return { sp, t: stravaDate(r[1] || ''), km: r2(m / 1000), min: r2((k > 0 && nb(r[k - 1]) || nb(r[5])) / 60), dp: k > 0 ? Math.round(nb(r[k + 3])) : 0, name: r[2] || '' }; }).filter(o => o.t && o.min > 0);
+  }
+  const at = (...n) => hs.findIndex(x => n.includes(x)), T = at("type d'activite", 'activity type', 'type'), D = at('date', 'start time'), K = at('distance'), M = at('duree', 'time', 'temps', 'moving time', 'duration'), U = at('ascension totale', 'total ascent', 'elev gain'), N = at('titre', 'title', 'nom');
+  if (T < 0 || D < 0 || M < 0) return [];
+  return ls.map(r => { const sp = sportOf(r[T]), x = (r[D] || '').match(/(\d{4})-(\d\d)-(\d\d)[ T](\d\d):(\d\d)/); return { sp, t: x ? +new Date(+x[1], x[2] - 1, +x[3], +x[4], +x[5]) : 0, km: r2(sp === 'natation' ? nb((r[K] || '').replace(/[.,](?=\d{3}\b)/, '')) / 1000 : nb(r[K])), min: r2(hms(r[M])), dp: Math.round(nb(r[U])), name: r[N] || '' }; }).filter(o => o.t && o.min > 0);
+}
+
+const inflate = (blob, how) => new Response(blob.stream().pipeThrough(new DecompressionStream(how))).blob();
+// Lit la table des matières à la fin du ZIP, puis seulement les fichiers utiles : une archive avec des photos peut être énorme
+async function unzip(f) {
+  const from = Math.max(0, f.size - 65558), e = new DataView(await f.slice(from).arrayBuffer()); let i = e.byteLength - 22; while (i >= 0 && e.getUint32(i, true) !== 0x06054b50) i--;
+  if (i < 0) return []; const n = e.getUint16(i + 10, true), size = e.getUint32(i + 12, true), at = e.getUint32(i + 16, true), buf = await f.slice(at, at + size).arrayBuffer(), v = new DataView(buf), out = [];
+  for (let p = 0, k = 0; k < n && p + 46 <= size; k++) {
+    const nl = v.getUint16(p + 28, true); out.push({ name: new TextDecoder().decode(new Uint8Array(buf, p + 46, nl)), how: v.getUint16(p + 10, true), size: v.getUint32(p + 20, true), at: v.getUint32(p + 42, true) });
+    p += 46 + nl + v.getUint16(p + 30, true) + v.getUint16(p + 32, true);
+  }
+  return out.map(x => ({ name: x.name, get: async () => { const h = new DataView(await f.slice(x.at, x.at + 30).arrayBuffer()), s = x.at + 30 + h.getUint16(26, true) + h.getUint16(28, true), b = f.slice(s, s + x.size); return x.how === 8 ? inflate(b, 'deflate-raw') : b; } }));
+}
+async function one(name, blob) {
+  if (/\.gz$/i.test(name)) return one(name.slice(0, -3), await inflate(blob, 'gzip'));
+  const head = new Uint8Array(await blob.slice(0, 12).arrayBuffer()), sig = String.fromCharCode(...head);
+  if (head[0] === 0x1f && head[1] === 0x8b) return one(name, await inflate(blob, 'gzip'));
+  if (sig.startsWith('PK\x03\x04')) {
+    const fs = await unzip(blob), c = fs.find(x => /^[^/]*activ[^/]*\.csv$/i.test(x.name)); if (c) return one(c.name, await c.get());
+    const out = []; for (const x of fs.filter(x => /\.(gpx|tcx|fit|csv)(\.gz)?$/i.test(x.name))) try { out.push(...await one(x.name, await x.get())); } catch {} return out;
+  }
+  if (sig.slice(8, 12) === '.FIT') return fit(await blob.arrayBuffer());
+  const txt = await blob.text(); return /<gpx[\s>]/.test(txt.slice(0, 3000)) ? gpx(txt) : /<TrainingCenterDatabase/.test(txt.slice(0, 3000)) ? tcx(txt) : csv(txt);
+}
+export async function readFiles(files) {
+  const all = [], bad = []; for (const f of files) { let l = []; try { l = await one(f.name || '', f); } catch {} l.length ? all.push(...l) : bad.push(f.name || 'fichier'); }
+  const seen = new Set(), list = all.filter(o => o.sp).filter(o => { const k = o.sp + Math.round(o.t / 6e4); return !seen.has(k) && seen.add(k); }).sort((a, b) => a.t - b.t);
+  return { list, bad, skip: all.filter(o => !o.sp).length };
+}
+
+const spE = e => e.sp || 'volley', srcOf = o => Math.round(o.t / 6e4);
+export const known = (events, o) => events.some(e => spE(e) === o.sp && e.src && Math.abs(e.src - srcOf(o)) <= 5);
+// Ajoute les sorties absentes. Une sortie prévue ou notée à la main le même jour est complétée au lieu d'être doublée.
+export function merge(events, list, uid) {
+  let add = 0, upd = 0;
+  for (const o of list) {
+    if (known(events, o)) continue;
+    const d = new Date(o.t), date = dkey(o.t), f = { src: srcOf(o), h: `${p2(d.getHours())}:${p2(d.getMinutes())}`, min: o.min, ok: true, ...(o.km && { km: o.km }), ...(o.dp && { dp: o.dp }) };
+    const e = events.find(e => spE(e) === o.sp && e.date === date && !e.src && (!(e.feel || e.ok) || !e.km || !o.km || Math.abs(e.km - o.km) <= o.km * .1));
+    if (e) { Object.assign(e, f, { own: true }); delete e.tmp; upd++; } else { events.push({ id: uid(), ...(o.sp !== 'volley' && { sp: o.sp }), date, kind: 'entr', feel: 0, ...f, ...(o.name && { name: o.name.slice(0, 80) }) }); add++; }
+  }
+  return { add, upd };
+}

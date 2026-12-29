@@ -1,3 +1,78 @@
-{"id":"./","name":"Sportpagnan","short_name":"Sportpagnan","description":"Séances, planning, bilans et progression pour la muscu, la calisthénie et le volley.","lang":"fr","start_url":"./","scope":"./","display":"standalone","orientation":"portrait","background_color":"#1b46d1","theme_color":"#e8e8ea","categories":["fitness","health","sports"],
-"icons":[{"src":"icons/icon-192.png","sizes":"192x192","type":"image/png"},{"src":"icons/icon-512.png","sizes":"512x512","type":"image/png"},{"src":"icons/maskable-512.png","sizes":"512x512","type":"image/png","purpose":"maskable"}],
-"shortcuts":[{"name":"Séances","url":"./#seances"},{"name":"Planning","url":"./#planning"}]}
+{
+ "id": "./",
+ "name": "Sportpagnan",
+ "short_name": "Sportpagnan",
+ "description": "Séances, planning, bilans et progression pour la muscu, la calisthénie et tes autres sports.",
+ "lang": "fr",
+ "start_url": "./",
+ "scope": "./",
+ "display": "standalone",
+ "orientation": "portrait",
+ "background_color": "#1b46d1",
+ "theme_color": "#e8e8ea",
+ "categories": [
+  "fitness",
+  "health",
+  "sports"
+ ],
+ "icons": [
+  {
+   "src": "icons/icon-192.png",
+   "sizes": "192x192",
+   "type": "image/png"
+  },
+  {
+   "src": "icons/icon-512.png",
+   "sizes": "512x512",
+   "type": "image/png"
+  },
+  {
+   "src": "icons/maskable-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  }
+ ],
+ "shortcuts": [
+  {
+   "name": "Séances",
+   "url": "./#seances"
+  },
+  {
+   "name": "Planning",
+   "url": "./#planning"
+  }
+ ],
+ "share_target": {
+  "action": "./partage",
+  "method": "POST",
+  "enctype": "multipart/form-data",
+  "params": {
+   "title": "title",
+   "text": "text",
+   "url": "url",
+   "files": [
+    {
+     "name": "f",
+     "accept": [
+      "application/gpx+xml",
+      ".gpx",
+      "application/vnd.garmin.tcx+xml",
+      ".tcx",
+      "application/vnd.ant.fit",
+      ".fit",
+      "text/csv",
+      ".csv",
+      "application/zip",
+      ".zip",
+      "application/gzip",
+      ".gz",
+      "application/octet-stream",
+      "application/xml",
+      "text/xml"
+     ]
+    }
+   ]
+  }
+ }
+}

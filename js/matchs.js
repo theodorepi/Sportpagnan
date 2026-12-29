@@ -12,6 +12,8 @@ export function readDate(s) {
   return o.getFullYear() === y && o.getMonth() === m - 1 && o.getDate() === +d ? `${y}-${p2(m)}-${p2(d)}` : '';
 }
 export const readTime = s => { const x = s.match(/\b([01]?\d|2[0-3])\s?[:hH]\s?([0-5]\d)\b/); return x && !(+x[1] === 0 && +x[2] === 0) ? `${p2(x[1])}:${x[2]}` : ''; };
+// Score libre pour les autres sports : 78-65
+const readScore = s => { const x = s.match(/^\s*(\d{1,3})\s*[-–/]\s*(\d{1,3})\s*$/); return x ? `${x[1]}-${x[2]}` : ''; };
 const readSets = s => { const x = s.match(/^\s*([0-3])\s*[/-]\s*([0-3])\s*$/); return x && +x[1] !== +x[2] && Math.max(x[1], x[2]) >= 2 ? `${x[1]}-${x[2]}` : ''; };
 
 export function decode(buf) {
@@ -34,15 +36,15 @@ function rows(txt, sep) {
 const COLS = {
   ext: ['match', 'code', 'code match', 'n° match', 'no match', 'numero'], date: ['date', 'jour'], h: ['heure', 'horaire', 'time'],
   a: ['eqa_nom', 'equipe a', 'domicile', 'recevant', 'equipe domicile', 'locaux', 'home'], b: ['eqb_nom', 'equipe b', 'exterieur', 'visiteur', 'visiteurs', 'equipe exterieur', 'away'],
-  place: ['salle', 'lieu', 'gymnase', 'location'], sets: ['set', 'sets', 'resultat'], opp: ['adversaire', 'opponent'],
+  place: ['salle', 'lieu', 'gymnase', 'location'], sets: ['set', 'sets', 'resultat'], score: ['score', 'resultat', 'set', 'sets'], opp: ['adversaire', 'opponent'],
 };
-function csv(txt) {
+function csv(txt, rd) {
   const first = txt.slice(0, txt.indexOf('\n') + 1 || undefined), sep = [';', '\t', ','].reduce((a, b) => first.split(b).length > first.split(a).length ? b : a);
   const [h, ...ls] = rows(txt, sep), hs = h.map(plain), at = {};
   for (const k in COLS) at[k] = COLS[k].map(n => hs.indexOf(n)).find(i => i >= 0) ?? -1;
   if (at.date < 0 || (at.a < 0 && at.opp < 0)) return null;
   const g = (r, k) => at[k] < 0 ? '' : r[at[k]] || '';
-  return ls.map(r => ({ ext: g(r, 'ext'), date: readDate(g(r, 'date')), h: readTime(g(r, 'h') || g(r, 'date')), a: g(r, 'a') || g(r, 'opp'), b: g(r, 'b'), place: g(r, 'place'), sets: readSets(g(r, 'sets')) }));
+  return ls.map(r => ({ ext: g(r, 'ext'), date: readDate(g(r, 'date')), h: readTime(g(r, 'h') || g(r, 'date')), a: g(r, 'a') || g(r, 'opp'), b: g(r, 'b'), place: g(r, 'place'), sets: rd(g(r, rd === readSets ? 'sets' : 'score')) }));
 }
 
 const split = s => { const x = s.split(/\s+(?:-|–|—|vs\.?|contre|\/)\s+/i); return x.length === 2 ? x : [s, '']; };
@@ -58,7 +60,7 @@ function ics(txt) {
 }
 
 // Texte collé : chaque date ouvre un match, suivie des équipes, dans l'ordre de la page
-function text(txt) {
+function text(txt, rd) {
   const tk = txt.split(/\t|\r?\n|\s{2,}|;/).map(s => s.trim()).filter(Boolean), out = [];
   const code = s => /^[A-Z0-9]{2,5}\d{2,3}$/.test(s); let last = '';
   for (let t of tk) {
@@ -68,7 +70,7 @@ function text(txt) {
     if (date) { out.push({ ext: last, date, h: '', a: '', b: '', place: '', sets: '' }); last = ''; t = t.replace(/\b\d{4}-\d{1,2}-\d{1,2}\b|\b\d{1,2}[/.-]\d{1,2}[/.-]\d{2,4}\b/, ' ').trim(); }
     const m = out.at(-1); if (!m || !t) continue;
     if (!m.h && readTime(t)) { m.h = readTime(t); t = t.replace(/\b\d{1,2}\s?[:hH]\s?\d{2}\b/, ' ').trim(); }
-    if (!m.sets && readSets(t)) { m.sets = readSets(t); continue; }
+    if (!m.sets && rd(t)) { m.sets = rd(t); continue; }
     t = t.replace(/^(lun|mar|mer|jeu|ven|sam|dim)[a-z]*\.?(\s+(à|a))?\s*/i, '').replace(/^[\s,|àa-]+(?=[A-ZÉ])/, '').trim();
     if (t.length < 3 || !/[a-zA-ZÀ-ÿ]{2}/.test(t) || /^(journ|jo?\s?\d|date|heure|match|arbitre|score|total|set)/i.test(t)) continue;
     if (!m.a) { const [a, b] = split(t); m.a = a; m.b = b; } else if (!m.b) m.b = t; else if (!m.place) m.place = t;
@@ -76,9 +78,10 @@ function text(txt) {
   return out;
 }
 
-export function parseMatches(txt) {
+export function parseMatches(txt, sp = 'volley') {
+  const rd = sp === 'volley' ? readSets : readScore;
   txt = txt.replace(/^\uFEFF/, '').trim();
-  const list = (txt.includes('BEGIN:VCALENDAR') ? ics(txt) : csv(txt) || text(txt)).filter(m => m.date && m.a && ![m.a, m.b].some(n => plain(n) === 'xxxxx' || /^exempt/.test(plain(n))));
+  const list = (txt.includes('BEGIN:VCALENDAR') ? ics(txt) : csv(txt, rd) || text(txt, rd)).filter(m => m.date && m.a && ![m.a, m.b].some(n => plain(n) === 'xxxxx' || /^exempt/.test(plain(n))));
   const seen = new Set();
   return list.map(m => ({ ...m, ext: m.ext || `${m.date} ${plain(m.a)} ${plain(m.b)}` })).filter(m => !seen.has(m.ext + m.date) && seen.add(m.ext + m.date));
 }
@@ -89,17 +92,17 @@ export function teams(list) {
 }
 export function forTeam(list, team) {
   return (team ? list.filter(m => m.a === team || m.b === team) : list).map(m => {
-    const home = team ? m.a === team : null, s = m.sets && team ? (home ? m.sets : [...m.sets].reverse().join('')) : m.sets;
+    const home = team ? m.a === team : null, s = m.sets && team ? (home ? m.sets : m.sets.split('-').reverse().join('-')) : m.sets;
     return { ext: m.ext, date: m.date, h: m.h, opp: team ? (home ? m.b : m.a) : [m.a, m.b].filter(Boolean).join(' - '), home, place: m.place, res: s || '', min: m.min || 0 };
   }).sort((x, y) => (x.date + x.h < y.date + y.h ? -1 : 1));
 }
 // Ajoute les nouveaux matchs et met à jour les anciens (match reporté, score), sans toucher au ressenti
-export function merge(events, list, uid) {
+export function merge(events, list, uid, sp = 'volley') {
   let add = 0, upd = 0;
   for (const m of list) {
-    const e = events.find(x => x.kind === 'match' && (x.ext === m.ext || (!x.ext && x.date === m.date)));
+    const e = events.find(x => x.kind === 'match' && (x.sp || 'volley') === sp && (x.ext === m.ext || (!x.ext && x.date === m.date)));
     const { min, ...o } = m;
-    if (!e) { events.push({ id: uid(), kind: 'match', feel: 0, min: min || 90, ...o }); add++; continue; }
+    if (!e) { events.push({ id: uid(), ...(sp !== 'volley' && { sp }), kind: 'match', feel: 0, min: min || 90, ...o }); add++; continue; }
     const ch = Object.keys(o).filter(k => o[k] !== '' && o[k] !== null && o[k] !== e[k]); if (ch.length) upd++;
     ch.forEach(k => { e[k] = o[k]; });
   }

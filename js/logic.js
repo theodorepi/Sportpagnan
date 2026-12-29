@@ -129,8 +129,8 @@ export function skillStep(skill, logs, manual) {
 }
 
 // Semaines consécutives avec au moins une séance ; la semaine en cours ne casse pas la suite
-export function streak(logs, today) {
-  const w = new Set(logs.map(l => monday(dkey(l.t))));
+export function streak(logs, today, events = []) {
+  const w = new Set([...logs.map(l => monday(dkey(l.t))), ...events.filter(evDone).map(e => monday(e.date))]);
   let k = monday(today), n = 0;
   if (!w.has(k)) k = addDays(k, -7);
   while (w.has(k)) { n++; k = addDays(k, -7); }
@@ -138,12 +138,14 @@ export function streak(logs, today) {
 }
 
 // Charge d'entraînement : minutes × effort sur 10 (ressenti 1 à 5, doublé). Sans ressenti, une séance compte comme « Soutenu ».
+// Un entraînement, un match ou une sortie est fait quand il est noté, ou enregistré avec ses chiffres (ok)
+export const evDone = e => !!(e.feel || e.ok);
 export const loadOf = x => x.min * (x.feel || 3) * 2;
 export function weekLoad(logs, events, wk) {
   const end = addDays(wk, 7), inW = d => d >= wk && d < end;
   return {
     gym: logs.filter(l => inW(dkey(l.t))).reduce((n, l) => n + loadOf(l), 0),
-    vol: events.filter(e => e.feel && inW(e.date)).reduce((n, e) => n + loadOf(e), 0),
+    vol: events.filter(e => evDone(e) && inW(e.date)).reduce((n, e) => n + loadOf(e), 0),
   };
 }
 // Moyenne des quatre semaines précédentes, si au moins trois sont comparables (volley noté elles aussi quand il l'est cette semaine)
@@ -215,7 +217,7 @@ export function circDone(steps, el, count, skipped = []) {
 
 export function weekReview(logs, events, plan, wk) {
   const end = addDays(wk, 7), inW = d => d >= wk && d < end, ps = plan.filter(p => inW(p.date));
-  const ls = logs.filter(l => inW(dkey(l.t))).sort((a, b) => a.t - b.t), vs = events.filter(e => e.feel && inW(e.date));
+  const ls = logs.filter(l => inW(dkey(l.t))).sort((a, b) => a.t - b.t), vs = events.filter(e => evDone(e) && inW(e.date));
   return { logs: ls, volley: vs, planned: ps.length, done: ps.filter(p => p.log).length, min: [...ls, ...vs].reduce((n, x) => n + x.min, 0) };
 }
 // Un entraînement ou un match terminé (ou sans horaire, le jour même) et pas encore noté
@@ -283,3 +285,14 @@ export function goalState(pts, g, today) {
   const eta = addDays(today, Math.max(1, Math.ceil(left / DAY)));
   return { ...out, st: eta <= g.by ? 'ok' : 'slow', eta };
 }
+
+// Durée saisie : « 47 » minutes, « 47:30 », « 1:02:10 » ou « 1h05 ». Renvoie des minutes.
+export function readDur(s) {
+  const t = String(s).trim().toLowerCase(), h = t.match(/^(\d+)\s*h\s*(\d{1,2})?/); if (h) return +h[1] * 60 + +(h[2] || 0);
+  const x = t.replace(/\s/g, '').split(':'); if (x.length === 1) return num(x[0]);
+  return Math.round((x.length === 3 ? num(x[0]) * 60 + num(x[1]) + num(x[2]) / 60 : num(x[0]) + num(x[1]) / 60) * 100) / 100;
+}
+export const pace = (s, km, min) => !km || !min ? '' : s.pace === 'h' ? `${nf(km / min * 60)} km/h` : s.pace === '100' ? `${clock(min * 6 / km)} /100 m` : `${clock(min * 60 / km)} /km`;
+export const fmtKm = (s, km) => s.m ? `${nf(km * 1000, 0)} m` : `${nf(km, km < 100 ? 2 : 0)} km`;
+// Score « nous-eux » : 1 gagné, 0 nul, -1 perdu, null illisible
+export const won = r => { const x = String(r || '').match(/(\d+)\s*[-–/]\s*(\d+)/); return x ? Math.sign(x[1] - x[2]) : null; };

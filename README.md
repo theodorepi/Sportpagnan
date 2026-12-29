@@ -1,6 +1,6 @@
 # Sportpagnan
 
-PWA de suivi sportif : muscu, calisthénie, explosivité et mobilité pour le volley. Sans compte, sans serveur, utilisable hors ligne. Les données restent dans le navigateur (`localStorage`, clé `elan.v1`).
+PWA de suivi sportif : muscu, calisthénie, préparation physique, et les sports choisis au premier lancement (club, course, vélo, etc.). Sans compte, sans serveur, utilisable hors ligne. Les données restent dans le navigateur (`localStorage`, clé `elan.v1`).
 
 - `js/exos.js` : bibliothèque d'exercices, séances modèles, figures. Ne pas renommer un exercice sans garder son identifiant.
 - `js/logic.js` : calculs (records, 1RM, enchaînement des séries).
@@ -14,3 +14,9 @@ Lancer : `npx http-server`. Tester : `npm test`. Après chaque modification : `n
 - Une séance avec un champ `circ` (`m`, `rounds`, `on`, `off`, `pause`) se lance comme un circuit chronométré. Le calcul des étapes est dans `circSteps` (`js/logic.js`).
 - Une séance classique peut avoir un `fin` (`circ` et `items`) : un circuit lancé après les séries. Dans un bilan, ses exercices portent `c: 1`.
 - `r` sur une série est la marge notée (0 à 3, 3 voulant dire 3 ou plus). `suggest` et `suggestNow` en tirent la charge conseillée, `goalState` suit les objectifs.
+
+## Sports et sorties
+
+- `js/sports.js` liste les sports. `k` vaut `club` (matchs, saison), `dist` (distance) ou `temps`. Un événement sans `sp` est du volley : c'est le format d'avant le choix des sports, ne pas le changer.
+- `js/sorties.js` lit GPX, TCX, FIT, le CSV de Garmin et l'archive ZIP de Strava, entièrement sur l'appareil.
+- Le menu « Partager » d'Android envoie un POST à `./partage`, traité par `sw.js`, qui met le contenu de côté dans le cache `partage-sportpagnan`.

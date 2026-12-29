@@ -7,6 +7,7 @@ export const uid = () => Date.now().toString(36) + Math.random().toString(36).sl
 const fresh = () => ({
   v: 1, tpls: structuredClone(TEMPLATES), logs: [], plan: [], custom: [], skills: {}, live: null,
   events: [], season: null, meas: [], ex: {}, // volley, mesures et tests, réglages par exercice (note, barre, favori)
+  sports: null, mine: [], seasons: {}, // sports choisis (null : pas encore demandé), sports ajoutés à la main, saisons hors volley
   goals: [], tv: 2, // version des séances modèles
   set: { sound: true, vib: true, step: 2.5, equip: null, bar: 20, plates: [25, 20, 15, 10, 5, 2.5, 1.25], reach: 0, team: '', rir: true }, saved: 0,
 });
@@ -14,6 +15,9 @@ const fresh = () => ({
 function load(o) {
   const s = { ...fresh(), ...o, set: { ...fresh().set, ...o.set } };
   if (!o.tv) s.tpls = [...s.tpls, ...structuredClone(TEMPLATES).filter(t => t.circ && !s.tpls.some(x => x.id === t.id))];
+  // Avant le choix des sports, l'appli ne suivait que le volley : ceux qui l'utilisent déjà le gardent sans rien avoir à faire
+  if (o.sports === undefined) s.sports = [s.logs, s.plan, s.events, s.meas, s.custom].some(l => l.length) || s.live || s.season ? ['volley'] : null;
+  s.events = s.events.filter(e => !e.tmp || e.feel || e.ok);
   return s;
 }
 export let S = fresh();
@@ -51,8 +55,10 @@ export const isBackup = o => {
     o.logs.every(l => id(l.id) && circ(l.circ) && circ(l.fin) && str(l.name) && typeof l.t === 'number' && arr(l.items) && l.items.every(i => id(i.ex) && arr(i.sets) && i.sets.every(set))) &&
     o.plan.every(p => id(p.id) && /^\d{4}-\d\d-\d\d$/.test(p.date)) &&
     o.custom.every(e => id(e.id) && str(e.name) && str(e.group) && arr(e.equip) && e.equip.every(id) && ['kg', 'pc', 'rep', 'sec', 'secl', 'cm', 'cht'].includes(e.type)) &&
-    (o.events ?? []).every(e => id(e.id) && day(e.date) && ['entr', 'match'].includes(e.kind) && typeof e.min === 'number' && typeof e.feel === 'number') &&
-    (!o.season || (day(o.season.from) && day(o.season.to) && arr(o.season.off) && o.season.off.every(x => day(x.from) && day(x.to)) && Object.entries(o.season.days).every(([k, v]) => /^[0-6]$/.test(k) && typeof v.min === 'number' && str(v.h)))) &&
+    (o.events ?? []).every(e => id(e.id) && day(e.date) && ['entr', 'match'].includes(e.kind) && typeof e.min === 'number' && typeof e.feel === 'number' &&
+      (e.sp === undefined || id(e.sp)) && [e.km, e.dp, e.src].every(n => n === undefined || num(n)) && (e.name === undefined || str(e.name)) && (e.url === undefined || /^https:\/\//.test(e.url))) &&
+    (!o.sports || (arr(o.sports) && o.sports.every(id))) && (o.mine ?? []).every(x => id(x.id) && str(x.name) && ['club', 'dist', 'temps'].includes(x.k)) &&
+    [o.season, ...Object.values(o.seasons ?? {})].every(z => !z || (day(z.from) && day(z.to) && arr(z.off) && z.off.every(x => day(x.from) && day(x.to)) && Object.entries(z.days).every(([k, v]) => /^[0-6]$/.test(k) && typeof v.min === 'number' && str(v.h)))) && Object.keys(o.seasons ?? {}).every(id) &&
     Object.values(o.ex ?? {}).every(x => !!x && (x.def === undefined || (!!x.def && ['sets', 'lo', 'hi', 'rest'].every(k => num(x.def[k]))))) &&
     (o.goals ?? []).every(g => id(g.id) && id(g.key) && ['ex', 'meas'].includes(g.kind) && (g.kind === 'meas' ? TESTS.some(q => q.k === g.key) : Object.hasOwn(METRICS, g.m)) && num(g.v) && (g.v0 === null || num(g.v0)) && day(g.by) && day(g.d0)) &&
     (o.meas ?? []).every(m => id(m.id) && id(m.k) && day(m.d) && typeof m.v === 'number');
@@ -60,6 +66,7 @@ export const isBackup = o => {
 
 // Douze semaines fictives, marquées « demo » pour pouvoir les retirer sans toucher au reste
 export function addDemo() {
+  S.sports ||= ['volley']; const has = x => S.sports.includes(x);
   let r = 7; const rnd = () => (r = (r * 16807) % 2147483647) / 2147483647;
   const start = { 'developpe-couche-barre': 60, 'developpe-incline-halteres': 20, 'developpe-epaules-halteres': 16, 'elevations-laterales-halteres': 8, 'extension-triceps-a-la-poulie': 20, 'rowing-barre': 50, 'tirage-vertical-prise-neutre': 50, 'face-pull': 17.5, 'curl-halteres': 10, 'back-squat': 75, 'souleve-de-terre-roumain': 65, 'squat-bulgare-halteres': 14, 'leg-curl-allonge': 35, 'mollets-debout': 60, 'countermovement-jump': 52, 'box-jump': 70 };
   const today = dkey(new Date()), week = ['push', 'detente', 'pull', 'legs'], off = [0, 2, 3, 5];
@@ -76,8 +83,12 @@ export function addDemo() {
       }) });
   });
   for (let w = 0; w < 4; w++) week.forEach((id, d) => { const date = addDays(monday(today), off[d] + w * 7); if (date >= today) S.plan.push({ id: uid(), demo: true, date, tpl: id }); });
-  for (let w = -11; w < 4; w++) for (const [o, kind, min] of [[1, 'entr', 120], [3, 'entr', 120], ...(w % 2 ? [] : [[6, 'match', 90]])]) {
+  if (has('volley')) for (let w = -11; w < 4; w++) for (const [o, kind, min] of [[1, 'entr', 120], [3, 'entr', 120], ...(w % 2 ? [] : [[6, 'match', 90]])]) {
     const date = addDays(monday(today), o + w * 7); S.events.push({ id: uid(), demo: true, date, kind, min, feel: date < today ? 3 + (rnd() > .6) : 0 });
+  }
+  if (has('running')) for (let w = -11; w < 3; w++) for (const [o, base] of [[2, 6], [6, 10]]) {
+    const date = addDays(monday(today), o + w * 7), past = date < today, km = Math.round((base + (w + 11) * (o === 6 ? .5 : .15) + rnd()) * 100) / 100; if (past && rnd() < .12) continue;
+    S.events.push({ id: uid(), demo: true, sp: 'running', date, kind: 'entr', h: o === 6 ? '09:30' : '18:45', min: past ? Math.round(km * (5.75 - (w + 11) * .035 + rnd() * .25) * 100) / 100 : Math.round(km * 5.6), km, feel: past ? 2 + Math.floor(rnd() * 3) : 0, ...(past && { ok: true, dp: Math.round(km * (6 + rnd() * 6)) }) });
   }
   [['poids', 74, .15, 7], ['detente', 52, 2.2, 28], ['attaque', 301, 2.5, 28], ['sprint10', 1.94, -.03, 28]].forEach(([k, v, inc, gap]) => { for (let n = 0, d = 80; d > 0; d -= gap, n++) S.meas.push({ id: uid(), demo: true, k, d: addDays(today, -d), v: Math.round((v + inc * n) * 100) / 100 }); });
   if (!S.plan.some(p => p.date === today)) S.plan.push({ id: uid(), demo: true, date: today, tpl: 'push' });
