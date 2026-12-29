@@ -43,7 +43,7 @@ let coupe = false;
 D.addEventListener('pointerdown', () => { coupe = !!vt; vt?.skipTransition(); }, true);
 D.addEventListener('click', e => {
   if (e.target !== H || !(vt || coupe)) return; const { clientX: x, clientY: z } = e; coupe = false; e.stopPropagation(); vt?.skipTransition();
-  const rend = n => { const el = D.elementFromPoint(x, z); if (el && el !== H) { el.closest('input,textarea')?.focus(); el.click(); } else if (n) requestAnimationFrame(() => rend(n - 1)); }; rend(4);
+  const rend = n => { const el = D.elementFromPoint(x, z); if (el && el !== H) { el.closest('input,textarea')?.focus(); el.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, clientX: x, clientY: z })); /* une icône SVG n'a pas de click() */ } else if (n) requestAnimationFrame(() => rend(n - 1)); }; rend(4);
 }, true);
 const carte = el => {
   const c = el && (el.closest('.cd,.now1,.ag') || el); if (!c?.isConnected) return null;
