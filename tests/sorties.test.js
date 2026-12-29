@@ -53,8 +53,8 @@ test('Archive Strava complète, fichiers compressés, doublons', async () => {
 });
 test('Fusion : pas de doublon, une sortie prévue est complétée, le volley n’est jamais touché', () => {
   const t = Date.UTC(2026, 4, 18, 10), date = L.dkey(t), ev = [{ id: 'a', date, kind: 'entr', min: 120, feel: 4 }, { id: 'b', sp: 'running', date, kind: 'entr', min: 45, km: 10, feel: 0 }], o = { sp: 'running', t, km: 10.2, min: 52, dp: 60, name: 'X' }, before = structuredClone(ev[0]);
-  assert.deepEqual(R.merge(ev, [o], uid), { add: 0, upd: 1 }); assert.equal(ev.length, 2); assert.equal(ev[1].km, 10.2); assert.ok(L.evDone(ev[1])); assert.deepEqual(ev[0], before);
-  assert.deepEqual(R.merge(ev, [{ ...o, t: t + 60000 }], uid), { add: 0, upd: 0 }); assert.deepEqual(R.merge(ev, [{ ...o, t: t + 6 * 36e5, km: 3 }], uid), { add: 1, upd: 0 });
+  assert.deepEqual(R.merge(ev, [o], uid), { add: 0, upd: 1, tra: 0 }); assert.equal(ev.length, 2); assert.equal(ev[1].km, 10.2); assert.ok(L.evDone(ev[1])); assert.deepEqual(ev[0], before);
+  assert.deepEqual(R.merge(ev, [{ ...o, t: t + 60000 }], uid), { add: 0, upd: 0, tra: 0 }); assert.deepEqual(R.merge(ev, [{ ...o, t: t + 6 * 36e5, km: 3 }], uid), { add: 1, upd: 0, tra: 0 });
 });
 test('Types, allures, durées et scores', () => {
   for (const [a, b] of [['Trail Run', 'running'], ['Course à pied', 'running'], ['Virtual Ride', 'velo'], ['Sortie à vélo', 'velo'], ['Randonnée', 'rando'], ['Ski de randonnée', 'ski'], ['Tennis de table', 'ping'], ['Weight Training', null], ['Vélo elliptique', null], ['Swim', 'natation']]) assert.equal(sportOf(a), b, a);
@@ -71,4 +71,20 @@ test('Données d’avant le choix des sports : volley gardé, événements intac
   assert.ok(st.isBackup(old)); st.replaceState(old); assert.deepEqual(st.S.sports, ['volley']); assert.deepEqual(st.S.events, ev);
   st.replaceState({ ...old, events: [] }); assert.equal(st.S.sports, null);
   assert.ok(!st.isBackup({ ...old, events: [{ ...ev[0], url: 'javascript:alert(1)' }] })); assert.ok(!st.isBackup({ ...old, sports: ['<b>'] }));
+});
+
+test('Tracés : lus, réduits, relus, et le départ reste caché', async () => {
+  const T = await import('../js/traces.js'), [o] = R.gpx(GPX); assert.ok(T.okTr(o.tr)); const p = T.decode(o.tr); assert.ok(Math.abs(p[0][0] - 48) < 1e-4 && Math.abs(p[0][1] - 2) < 1e-4); assert.ok(Math.abs(T.meters(p[0], p.at(-1)) - 1000) < 5); assert.equal(o.el.length, 48); assert.ok(o.el[0] < o.el.at(-1));
+  const big = Array.from({ length: 30000 }, (_, i) => [45 + .05 * Math.sin(i / 4000) + .001 * Math.sin(i / 50), 6 + i / 3e5, 500 + 300 * Math.sin(i / 5000)]), z = T.shape(big); assert.ok(T.decode(z.tr).length <= 180 && z.tr.length < 1500);
+  const l = T.hide(T.decode(z.tr)); assert.ok(l.length && l.flat().every(q => T.meters(q, big[0]) > 390 && T.meters(q, big.at(-1)) > 390));
+  assert.deepEqual(T.hide(Array.from({ length: 50 }, (_, i) => [45 + .001 * Math.sin(i), 6 + .001 * Math.cos(i)])), []);
+  assert.deepEqual(T.shape([[1, 1], [1, 1], [1, 1], [1, 1], [1, 1], [1, 1]]), {}); assert.ok(!T.okTr('<svg>')); assert.deepEqual(T.decode('~~~'), []);
+});
+test('FIT et archive Strava : tracé, y compris pour une sortie déjà importée', async () => {
+  const T = await import('../js/traces.js'), D = [[0, 4, 0x85], [1, 4, 0x85], [2, 2, 0x84]], d = Buffer.alloc(6 + 9); d[0] = 0x41; d[3] = 20; d[5] = 3; D.forEach((f, i) => d.set(f, 6 + i * 3));
+  const recs = Array.from({ length: 40 }, (_, i) => { const r = Buffer.alloc(11); r[0] = 1; r.writeInt32LE(Math.round((45 + i / 4000) * 2 ** 31 / 180), 1); r.writeInt32LE(Math.round((-3 + Math.sin(i / 6) / 500) * 2 ** 31 / 180), 5); r.writeUInt16LE((100 + i + 500) * 5, 9); return r; });
+  const b = fitFile(), body = Buffer.concat([d, ...recs, b.subarray(14, -2)]), h = Buffer.from(b.subarray(0, 14)); h.writeUInt32LE(body.length, 4); const all = Buffer.concat([h, body, Buffer.alloc(2)]);
+  const [f] = R.fit(all.buffer.slice(all.byteOffset, all.byteOffset + all.length)); assert.equal(f.km, 10); const p = T.decode(f.tr); assert.ok(Math.abs(p[0][0] - 45) < 1e-4 && Math.abs(p[0][1] + 3) < 1e-4); assert.equal(f.el[0], 100);
+  const csv = FR.replace('activities/1.fit.gz', 'activities/1.gpx.gz'), z = zip([['activities.csv', csv], ['activities/1.gpx.gz', gzipSync(GPX)]]), old = [{ id: 'a', sp: 'running', date: '2026-05-18', kind: 'entr', min: 14, km: 4.97, src: Math.round(Date.UTC(2026, 4, 18, 5, 35, 5) / 6e4) }];
+  const { list } = await R.readFiles([F('strava.zip', z)]), o = list.find(x => x.sp === 'running'); assert.ok(o.load && R.noTrace(old, o)); await R.traces(list); assert.ok(o.tr); const r = R.merge(old, list, uid); assert.deepEqual([r.add, r.tra], [1, 1]); assert.equal(old[0].tr, o.tr); assert.equal(old[0].km, 4.97); assert.ok(!('load' in old[1]) && !('file' in old[1])); assert.ok(!R.noTrace(old, o));
 });

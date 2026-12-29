@@ -1,6 +1,6 @@
 // Généré par tools/build-sw.mjs, ne pas modifier à la main.
-const V = 'sportpagnan-3b4cad4d4788';
-const FILES = ["./","index.html","aide.html","legal.html","style.css","doc.css","manifest.webmanifest","js/app.js","js/ateliers.js","js/bilans.js","js/charts.js","js/en.js","js/exos.js","js/icons.js","js/logic.js","js/matchs.js","js/partage.js","js/photos.js","js/seances.js","js/sorties.js","js/sports.js","js/store.js","fonts/archivo.woff2","icons/icon-192.png","icons/icon-512.png","icons/maskable-512.png","img/accueil.webp","img/ajouter.webp","img/bilan.webp","img/noter.webp","img/partager.webp","img/seance.webp","img/types.webp"];
+const V = 'sportpagnan-778b3c9036b3';
+const FILES = ["./","index.html","aide.html","legal.html","style.css","doc.css","manifest.webmanifest","js/app.js","js/ateliers.js","js/bilans.js","js/charts.js","js/en.js","js/exos.js","js/icons.js","js/logic.js","js/matchs.js","js/partage.js","js/photos.js","js/seances.js","js/sorties.js","js/sports.js","js/store.js","js/traces.js","fonts/archivo.woff2","icons/icon-192.png","icons/icon-512.png","icons/maskable-512.png","img/accueil.webp","img/ajouter.webp","img/bilan.webp","img/noter.webp","img/partager.webp","img/seance.webp","img/types.webp"];
 self.addEventListener('install', e => e.waitUntil(caches.open(V).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('sportpagnan-') && k !== V).map(k => caches.delete(k)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {

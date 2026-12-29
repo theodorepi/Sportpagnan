@@ -1,6 +1,7 @@
 // Ce qui sort de l'appli à la demande : une séance dans un lien, une image à envoyer
 import { CIRC } from './logic.js';
 import { jpeg } from './photos.js';
+import { place } from './traces.js';
 import { okSeq } from './seances.js';
 import { CATS, EQUIP, EXOS } from './exos.js';
 
@@ -54,19 +55,27 @@ export function draw(cv, o) {
   // En haut : le sport ou la période, et l'appli
   g.fillStyle = '#fff'; const [k] = fit(o.kick, 40, 650, W - 2 * P - 300); g.fillText(k, P, top); g.textAlign = 'right'; g.fillStyle = mut; font(34, 600); g.fillText('Sportpagnan', W - P, top); g.textAlign = 'left';
   // En bas, de bas en haut : chiffres, lignes par sport, titre
-  const lone = !o.photo && !o.rows?.length, hero = lone && o.stats[0]; let y = bot; const st = o.stats.slice(hero ? 1 : 0, 3);
+  const tr = o.parts?.length > 0, lone = !o.photo && !o.rows?.length && !tr, hero = lone && o.stats[0]; let y = bot; const st = o.stats.slice(hero ? 1 : 0, 3);
   if (st.length) {
     let s = 94, ws; do { s -= 2; font(s, 720); ws = st.map(([v]) => g.measureText(v).width); font(32, 520); ws = ws.map((w, i) => Math.max(w, g.measureText(st[i][1]).width)); } while (s > 40 && ws.reduce((a, b) => a + b, 0) + 56 * (st.length - 1) > W - 2 * P);
     const gap = Math.min(110, st.length > 1 ? (W - 2 * P - ws.reduce((a, b) => a + b, 0)) / (st.length - 1) : 0); let x = P;
     st.forEach(([v, n], i) => { g.fillStyle = mut; font(32, 520); g.fillText(n, x, y); g.fillStyle = '#fff'; font(s, 720); g.fillText(v, x, y - 52); x += ws[i] + gap; });
     y -= 52 + s + 34; g.fillStyle = '#ffd60a'; g.fillRect(P, y, 96, 8); y -= 56;
   }
+  // Déroulé de la séance, une barre par étape
+  if (o.bars?.length) { const t = o.bars.reduce((n, b) => n + b[0], 0), gp = o.bars.length > 60 ? 2 : 5, w = W - 2 * P - gp * (o.bars.length - 1); let x = P; for (const [n, z] of o.bars) { const bw = Math.max(1, w * n / t), h = [22, 48, 78, 108, 132][z]; g.fillStyle = z > 2 ? '#ffd60a' : `rgba(255,255,255,${[.35, .5, .75][z]})`; g.beginPath(); g.roundRect(x, y - h, bw, h, Math.min(8, bw / 2)); g.fill(); x += bw + gp; } y -= 132 + 60; }
   // Sans photo, le chiffre principal occupe la place
   if (hero) { const [t, s] = fit(hero[0], 330, 740, W - 2 * P, 120), c = top + (y - 300 - top) / 2 + s * .4; g.fillStyle = '#fff'; g.fillText(t, P - s * .04, c); g.fillStyle = mut; font(44, 540); g.fillText(hero[1], P, c + 74); }
   const rows = (o.rows || []).slice(0, 5); for (const [n, v, p] of [...rows].reverse()) { g.fillStyle = 'rgba(255,255,255,.22)'; g.beginPath(); g.roundRect(P, y - 14, W - 2 * P, 14, 7); g.fill(); g.fillStyle = '#ffd60a'; g.beginPath(); g.roundRect(P, y - 14, Math.max(14, (W - 2 * P) * p), 14, 7); g.fill(); g.textAlign = 'right'; g.fillStyle = mut; font(34, 560); g.fillText(v, W - P, y - 36); const vw = g.measureText(v).width; g.textAlign = 'left'; g.fillStyle = '#fff'; g.fillText(fit(n, 36, 640, W - 2 * P - vw - 30)[0], P, y - 36); y -= 104; }
   if (rows.length) y -= 20;
   if (o.sub) { g.fillStyle = mut; g.fillText(fit(o.sub, 38, 520, W - 2 * P)[0], P, y); y -= 62; }
   const ts = o.photo ? 84 : 108, L = wrap(o.title, ts, 760, W - 2 * P, 3); g.fillStyle = '#fff'; [...L].reverse().forEach(t => { font(ts, 760); g.fillText(fit(t, ts, 760, W - 2 * P)[0], P, y); y -= ts * 1.04; });
+  // Parcours, dans la place qui reste
+  if (tr) {
+    const a = top + 60; let b = y - 10;
+    if (o.el?.length && !o.photo && b - a > 420) { const h = 96, lo = Math.min(...o.el), k = h / (Math.max(...o.el) - lo || 1), X = i => P + i * (W - 2 * P) / (o.el.length - 1); g.beginPath(); g.moveTo(P, b); o.el.forEach((v, i) => g.lineTo(X(i), b - 8 - (v - lo) * k)); g.lineTo(W - P, b); g.closePath(); g.fillStyle = 'rgba(255,255,255,.2)'; g.fill(); b -= h + 60; }
+    const h = Math.min(b - a, o.photo ? 620 : 900), y0 = a + (b - a - h) / 2; if (h > 160) { const l = place(o.parts, W - 2 * P, h, 16); g.lineJoin = g.lineCap = 'round'; const line = () => l.forEach(p => { g.beginPath(); p.forEach(([x, z], i) => i ? g.lineTo(P + x, y0 + z) : g.moveTo(P + x, y0 + z)); g.stroke(); }); if (o.photo) { g.strokeStyle = 'rgba(6,10,22,.45)'; g.lineWidth = 22; line(); } g.strokeStyle = '#ffd60a'; g.lineWidth = 11; line(); }
+  }
   return cv;
 }
 export async function render(o) {
