@@ -41,14 +41,22 @@ export function load() {
   })();
 }
 const clip = (ac, k) => { if (!buf.has(k)) { if (buf.size > 150) buf.delete(buf.keys().next().value); const [o, n] = idx.get(k), p = ac.decodeAudioData(bin.slice(o, o + n)); buf.set(k, p); p.catch(() => buf.delete(k)); } return buf.get(k); };
+// Volume : v de 0,1 à 3. Au-dessus de 1, les passages faibles montent et les crêtes sont arrondies avant de saturer
+let bus = null;
+export function out(ac, v) {
+  if (bus?.ac !== ac) { const g = ac.createGain(), c = ac.createDynamicsCompressor(), m = ac.createGain(), w = ac.createWaveShaper(); c.threshold.value = -24; c.knee.value = 12; c.ratio.value = 4; c.attack.value = .003; c.release.value = .15; w.oversample = '2x'; w.curve = Float32Array.from({ length: 2049 }, (_, i) => { const x = (i - 1024) / 1024, a = Math.abs(x); return Math.sign(x) * (a < .7 ? a : .7 + .25 * Math.tanh((a - .7) / .25)); }); g.connect(ac.destination); c.connect(m).connect(w).connect(ac.destination); bus = { ac, g, c, m }; }
+  if (v <= 1) { bus.g.gain.value = v; return bus.g; } bus.m.gain.value = .9 + (v - 1) * .6; return bus.c;
+}
+// Phrase entièrement enregistrée, sans « ton exercice » à la place d'un nom
+export const whole = txt => !!bin && !parts(txt, k => idx.has(k)).some(p => p.k === 'ton exercice');
 export function hush() { turn++; nodes.forEach(n => { try { n.stop(); } catch {} }); nodes = []; }
 // Rend false si rien n'a pu être joué. at : pas avant cet instant de l'horloge audio (fin d'un bip). end : appelé quand la phrase a été lue en entier
-export async function say(txt, ac, at = 0, end) {
+export async function say(txt, ac, at = 0, end, v = 1) {
   hush(); const me = turn, t0 = Date.now(); if (!ac || !await load()) return false; if (me !== turn || Date.now() - t0 > 4000) return true;
   try {
     const l = parts(txt, k => idx.has(k)); if (!l.length) return false; if (ac.state !== 'running') ac.resume?.().catch(() => {});
     const bs = await Promise.all(l.map(p => clip(ac, p.k))); if (me !== turn) return true;
-    let t = Math.max(ac.currentTime + .03, at); nodes = bs.map((b, i) => { const n = ac.createBufferSource(); n.buffer = b; n.connect(ac.destination); n.start(t); t += b.duration + l[i].gap; return n; });
+    let t = Math.max(ac.currentTime + .03, at); const to = out(ac, v); nodes = bs.map((b, i) => { const n = ac.createBufferSource(); n.buffer = b; n.connect(to); n.start(t); t += b.duration + l[i].gap; return n; });
     if (end) nodes.at(-1).onended = () => { if (me === turn) end(); }; return true;
   } catch { return false; }
 }

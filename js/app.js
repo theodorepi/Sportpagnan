@@ -483,11 +483,16 @@ const gradeBox = s => { if (s.id !== 'escalade') return `<label class="fld">${s.
 const setWo = id => { const q = seq(id); Q.wo = q ? id : ''; if (q) { const t = seqTot(q), s = spOf(q.sp); Q.min = t.min; Q.km = t.km ? kmTxt(s, t.km) : ''; } };
 // ---------- Séance guidée, étape par étape
 let runK = -1, runB = 0, saidAt = '';
-const voiceB = () => ico('voice', S.set.voice ? 'vol' : 'mute', S.set.voice ? 'Couper la voix' : 'Activer la voix');
-// Écran allumé : la voix du téléphone. Écran verrouillé, ou téléphone sans voix : les annonces enregistrées, jouées comme les bips
+const voiceB = () => ico('voice', S.set.voice ? 'vol' : 'mute', S.set.voice ? 'Régler la voix' : 'Activer la voix');
+// Écran allumé : la voix du téléphone. Écran verrouillé, téléphone sans voix, ou volume au-dessus de 100 % (sa voix ne monte pas plus haut) : les annonces enregistrées, jouées comme les bips
 const hush = () => { VX.hush(); AN.hush(); };
-const speak = (t, end) => { if (!document.hidden && VX.can()) { AN.hush(); return VX.say(t); } VX.hush(); AN.say(t, ac, beepEnd, end).then(ok => ok || VX.say(t)); };
+const speak = (t, end) => { if (!document.hidden && VX.can() && !(S.set.vol > 1 && AN.whole(t))) { AN.hush(); return VX.say(t, S.set.vol); } VX.hush(); AN.say(t, ac, beepEnd, end, S.set.vol).then(ok => ok || VX.say(t, S.set.vol)); };
 const say = t => { if (S.set.voice) speak(t); };
+// Volume de la voix et des bips, à part de celui de la musique : 10 à 300 %
+const setVol = v => { S.set.vol = Math.round(Math.max(.1, Math.min(3, v)) * 10) / 10; save(); }, volTxt = () => `${Math.round(S.set.vol * 100)} %`;
+const volTry = async () => { audio(); if (S.set.vol > 1) await AN.load(); beep([880]); speak('Encore 30 secondes.'); };
+const volRow = () => `<div class="fld"><span class="vlh">Volume de la voix et des bips<b data-vol>${volTxt()}</b></span><div class="vlr">${ico('volUp', 'minus', 'Moins fort', 'data-v="-.2"')}<input type="range" min="10" max="300" step="10" value="${Math.round(S.set.vol * 100)}" data-i="vol" data-c="vol" aria-label="Volume de la voix et des bips">${ico('volUp', 'plus', 'Plus fort', 'data-v=".2"')}</div></div>`;
+const volSheet = () => head('Voix et volume') + volRow() + `<p class="sub">Ce réglage ne touche pas ta musique. Si elle couvre les annonces, monte-le au-dessus de 100 % : la voix enregistrée prend alors le relais, car celle du téléphone ne va pas plus haut.</p><div class="bar">${btn('voiceOff', 'Couper la voix', 'soft')}${btn('volTry', 'Écouter', 'main')}</div>`;
 // « Encore 30 secondes », une seule fois par étape
 const left30 = (key, left, dur) => { if (left === 30 && dur >= 60 && saidAt !== key) { saidAt = key; say('Encore 30 secondes.'); } };
 const runSay = v => { const l = SQ.flat(v), x = l[v.n], n = l[v.n + 1]; if (v.done || !x) return say('Séance terminée. Bravo.'); say(`${x.of > 1 && x.k > 1 && x.z && !(v.n && l[v.n - 1].k === x.k && l[v.n - 1].of === x.of) ? `Tour ${x.k} sur ${x.of}. ` : ''}${VX.step(x)}.${!x.z && n ? ` Ensuite, ${VX.step(n)}.` : ''}`); };
@@ -1179,7 +1184,7 @@ const vHist = () => { const all = acts(), ids = [...new Set(all.map(a => a.sp))]
 // ---------- Réglages
 const vSet = () => top('Réglages', '', 'hist~profil') +
   `<section><h2>Pendant la séance</h2><label class="sw"><span>Sons du repos et des circuits</span><input type="checkbox" data-c="set" data-f="sound" ${S.set.sound ? 'checked' : ''}></label><label class="sw"><span>Vibrations du repos et des circuits</span><input type="checkbox" data-c="set" data-f="vib" ${S.set.vib ? 'checked' : ''}></label>
-  <label class="sw"><span>Voix pendant la séance</span><input type="checkbox" data-c="voiceS" ${S.set.voice ? 'checked' : ''}></label>
+  <label class="sw"><span>Voix pendant la séance</span><input type="checkbox" data-c="voiceS" ${S.set.voice ? 'checked' : ''}></label>${volRow()}
   <div class="fld">Continuer écran verrouillé${seg('bgM', S.set.bg, FD.MODES)}</div><p class="sub">${BGT[S.set.bg]}</p>${S.set.bg === 'off' ? '' : btn('bgT', 'Tester sur ce téléphone', 'soft')}
   <label class="sw"><span>Demander la marge après chaque série</span><input type="checkbox" data-c="set" data-f="rir" ${S.set.rir ? 'checked' : ''}></label>
   <div class="fld">Pas de réglage des charges${seg('stepkg', String(S.set.step), [['1', '1 kg'], ['1.25', '1,25 kg'], ['2.5', '2,5 kg'], ['5', '5 kg']])}</div>
@@ -1456,7 +1461,8 @@ const A = {
   sesDay: d => { const s = sesNow(), l = pkList(), day = +d.d, on = l.filter(x => x.d === day && sameSes(x, s)); if (on.length) { const left = l.filter(x => !on.includes(x)), nx = left.find(x => sameSes(x, s)); if (!nx) return toastIn('Garde au moins un jour, ou touche Retirer.'); l.splice(0, l.length, ...left); if (on.some(x => x.id === PK.s)) PK.s = nx.id; } else l.push({ ...s, id: uid(), d: day }); save(); render(); drawSheet(); },
   sesDel: () => { const l = pkList(); close(); undoable('Séance retirée.', () => { l.splice(0, l.length, ...l.filter(s => s.id !== PK.s)); }); },
   bodyNew: () => open(bodySheet), bodyOk: () => { const day = $('#bdy').value, l = bodyT().map(q => [q.k, L.num($('#bd-' + q.k).value)]).filter(x => x[1] > 0); if (!day || day > today()) return toastIn('Choisis une date passée ou aujourd’hui.'); if (!l.length) return toastIn('Remplis au moins une mesure.'); const w = l.find(([k, v]) => L.oddMeas(TQ(k), v, measPts(TQ(k)).at(-1)?.v)); if (odd(w && `${TQ(w[0]).name} : ${nf(w[1], 1)} ${TQ(w[0]).unit}, c’est bien ça ?`, 'm' + w)) return; bdV = {}; close(); undoable(l.length > 1 ? 'Mesures notées.' : 'Mesure notée.', () => { S.meas = S.meas.filter(m => !(m.d === day && l.some(x => x[0] === m.k))); l.forEach(([k, v]) => S.meas.push({ id: uid(), k, d: day, v })); }); go('corps'); },
-  voice: () => { S.set.voice = !S.set.voice; save(); render(); if (S.set.voice) { audio(); speak('Voix activée.'); } else hush(); toast(S.set.voice ? 'Voix activée. Monte le son du téléphone.' : 'Voix coupée.'); },
+  voice: () => { if (S.set.voice) return open(volSheet); S.set.voice = true; save(); render(); audio(); speak('Voix activée.'); open(volSheet); },
+  voiceOff: () => { S.set.voice = false; hush(); save(); render(); close(); toast('Voix coupée.'); }, volUp: d => { setVol(S.set.vol + +d.v); document.querySelectorAll('[data-vol]').forEach(x => { x.textContent = volTxt(); }); document.querySelectorAll('[data-i=vol]').forEach(x => { x.value = S.set.vol * 100; }); volTry(); }, volTry: () => volTry(),
   ssNew: d => { const l = d.live ? S.live.items : eT().items; U = { live: !!d.live, sel: d.live ? [S.live.cur] : [], rest: 90 }; if (d.live && curSet(l[S.live.cur]) < 0) U.sel = []; open(ssSheet); }, ssPick: d => { const n = +d.n; U.sel = U.sel.includes(n) ? U.sel.filter(x => x !== n) : [...U.sel, n]; drawSheet(); },
   ssOk: () => { const l = ssItems(), v = U.live && S.live, it = v && v.items[U.sel[0]]; close(); openItem = -1; undoable('Superset créé.', () => { L.superset(l, U.sel, U.rest); if (v) { v.cur = v.items.indexOf(it); v.restEnd = 0; } }); },
   ssOff: d => undoable('Superset séparé.', () => L.unlink(S.live && route()[0] === 'live' ? S.live.items : eT().items, +d.n)),
@@ -1581,6 +1587,7 @@ const scaleT = () => { if (B.est && B.v) B.min = B.km * B.v; };
 let gearBack = false, installEv = null, holdRang = false, holdB = 0;
 // Champs : pendant la frappe (data-i) puis au changement (data-c)
 const I = {
+  vol: el => { setVol(el.value / 100); document.querySelectorAll('[data-vol]').forEach(x => { x.textContent = volTxt(); }); document.querySelectorAll('[data-i=vol]').forEach(x => { if (x !== el) x.value = el.value; }); },
   sqn: (el, d) => { const q = seq(d.id); q.name = el.value; delete q.an; }, st1: () => { const x = stX(), n = i => L.num($(i)?.value || 0); x.v = Math.max(1, Math.round(x.u === 't' ? n('#s1') * 60 + n('#s2') : n('#s1'))); }, bn: (el, d) => { B[d.f] = Math.max(0, Math.round(L.num(el.value))) || 0; }, dfn: el => { D.n = el.value; }, dft: el => { D.tv = el.value; }, dfme: el => { D.me = el.value; }, bgr: el => { B.gr = el.value; }, bnb: el => { B.nb = Math.max(0, Math.round(L.num(el.value))); },
   tname: (el, d) => { const t = tpl(d.id); t.name = el.value; delete t.an; }, bdv: el => { bdV[el.id.slice(3)] = el.value; }, note: el => { eL().note = el.value; },
   q: (el, d) => { const f = d.l === 'pk' ? P : F; f.q = el.value; el.closest('.find').classList.toggle('on', !!el.value); $('#list-' + d.l).innerHTML = exoRows(f, d.l === 'pk' ? P.sel : null); },
@@ -1614,7 +1621,7 @@ const K = {
   mfile: async el => { const f = el.files[0]; el.value = ''; if (f) readCal(M.decode(await f.arrayBuffer())); }, mteam: el => { G.team = el.value; G.no = []; drawSheet(); },
   mv: (el, d) => { if (el.value) A.mvTo({ k: 'p', id: d.id, v: el.value }); },
   ldate: el => { if (!el.value) return; const l = eL(), o = new Date(l.t), n = kdate(el.value); n.setHours(o.getHours(), o.getMinutes(), o.getSeconds()); l.t = +n; render(); },
-  set: (el, d) => { S.set[d.f] = el.checked; }, voiceS: () => A.voice(), xg: el => { X.group = el.value; }, xt: el => { X.type = el.value; }, xu: el => { X.uni = el.checked; },
+  set: (el, d) => { S.set[d.f] = el.checked; }, voiceS: el => { S.set.voice = el.checked; if (el.checked) { audio(); speak('Voix activée.'); } else hush(); }, vol: () => volTry(), xg: el => { X.group = el.value; }, xt: el => { X.type = el.value; }, xu: el => { X.uni = el.checked; },
   eqAll: el => { S.set.equip = el.checked ? null : Object.keys(EQUIP); drawSheet(); }, eq: (el, d) => { S.set.equip = el.checked ? [...S.set.equip, d.k] : S.set.equip.filter(k => k !== d.k); },
   import: async el => {
     let o; try { o = JSON.parse(await el.files[0].text()); } catch {}
@@ -1698,7 +1705,7 @@ function audio() { try { ac ||= new (window.AudioContext || window.webkitAudioCo
 const buzz = p => { if (S.set.vib) try { navigator.vibrate?.(p); } catch {} };
 function beep(notes, len = .15) {
   if (S.set.sound && ac) beepEnd = ac.currentTime + notes.length * .18 + .12;
-  if (S.set.sound && ac) notes.forEach((f, i) => { const t = ac.currentTime + i * .18, o = ac.createOscillator(), g = ac.createGain(); o.frequency.value = f; g.gain.setValueAtTime(.25, t); g.gain.exponentialRampToValueAtTime(.001, t + len); o.connect(g).connect(ac.destination); o.start(t); o.stop(t + len + .01); });
+  if (S.set.sound && ac) notes.forEach((f, i) => { const t = ac.currentTime + i * .18, o = ac.createOscillator(), g = ac.createGain(); o.frequency.value = f; g.gain.setValueAtTime(Math.min(.7, .25 * S.set.vol), t); g.gain.exponentialRampToValueAtTime(.001, t + len); o.connect(g).connect(ac.destination); o.start(t); o.stop(t + len + .01); });
 }
 let paceK = -2; // dernière phase annoncée
 const paceEnd = v => { const it = v.items[v.pace.n], s = it?.sets[curSet(it)], p = it && L.paceAt(it.ef, v.pace.r, (Date.now() - v.pace.t) / 1000); if (s && p?.rep > 0) s.b = p.rep; v.pace = null; };

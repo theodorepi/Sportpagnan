@@ -379,3 +379,4 @@ nav{background:var(--page);box-shadow:0 -14px 14px -4px #14151ce6}nav div{border
 #evb:empty{display:none}
 /* Fiche de séance : les actions au-dessus, le nom sur toute la largeur */
 .top:has([data-a=cfg]){flex-wrap:wrap}.top:has([data-a=cfg])>[data-a=back]{margin-right:auto}.top:has([data-a=cfg])>h1{order:1;flex:0 0 100%}
+.vlh{display:flex;justify-content:space-between;gap:12px}.vlr{display:flex;align-items:center;gap:8px}.vlr input{flex:1;padding:0;border:0;background:none;box-shadow:none;min-width:0;height:44px;margin:0;accent-color:var(--blue)}
