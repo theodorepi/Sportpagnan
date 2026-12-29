@@ -17,7 +17,7 @@ Lancer : `npx http-server`. Tester : `npm test`. Après chaque modification : `n
 ## Trois onglets
 
 - **Aujourd'hui** (`vHome`) ne montre que la journée : ressenti en un appui, séance du jour, le reste du jour, la suite. Un seul message à la fois, choisi par `homeBar` du plus au moins urgent. Ne pas y remettre de bilan, d'objectif ou de statistique.
-- **Activité** réunit le calendrier (`#planning`), les séances (`#seances`) et les programmes (`#programmes`). Exercices et figures se trouvent par la recherche ou en bas de Séances.
+- **Activité** réunit le calendrier (`#planning`), les séances (`#seances`), les programmes (`#programmes`) et tous les exercices (`#exos`), rangés par zone avec leur démonstration 3D. Les figures s'ouvrent depuis les exercices.
 - **Progrès** : le temps, la semaine, puis quatre cases (`doors`) vers `#forme`, `#muscles`, `#records` et `#corps`, et `#objectifs` pour les objectifs et les défis.
 - Les adresses d'avant (`#planning`, `#seances`, `#profil`…) restent valables : des raccourcis et des liens envoyés les utilisent.
 

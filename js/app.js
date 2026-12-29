@@ -310,7 +310,7 @@ const dots = it => it.slice(0, 3).map(i => `<i class="k${spN(i.e ? i.e.sp || 'vo
 const logRow = l => actCard({ sp: 'muscu', date: dkey(l.t), min: l.min, l });
 
 // ---------- Séances, exercices, figures
-const acTabs = cur => seg('go2', cur, [['planning', 'Calendrier'], ['seances', 'Séances'], ['programmes', 'Programmes']]);
+const acTabs = cur => seg('go2', cur, [['planning', 'Calendrier'], ['seances', 'Séances'], ['programmes', 'Programmes'], ['exos', 'Exercices']]);
 // Recherche commune : séances, séances types, figures et exercices
 let qa = '';
 const qaRows = () => {
@@ -336,7 +336,7 @@ function vTpls() {
   const sps = stab ? [] : ids.slice(2).map(spOf), full = sps.filter(s => seqsOf(s.id).length);
   return `${head1}<div class="qa-b">` + (S.tpls.length || full.length ? sec('Tes habituelles', used.map(row(true))) + full.map(s => sec(esc(s.name), seqsOf(s.id).slice(0, 4).map(sRow), s.id)).join('') + (stab || !used.length || modAll ? Object.keys(DN).map(c => sec(DN[c], rest.filter(t => cat(t) === c).map(row()))).join('') : rest.length ? btn('modAll', `Voir ${rest.length > 1 ? `les ${rest.length} autres séances` : 'l’autre séance'}`, 'soft') : '')
       : empty('Aucune séance', 'Crée la tienne en choisissant tes exercices.')) +
-    (TEMPLATES.some(t => !tpl(t.id)) && (stab || modAll || !S.tpls.length) ? btn('restore', 'Remettre les modèles', 'soft') : '') + `<section class="pan"><h2>Bibliothèque</h2><div class="two">${btn('go', 'Exercices', 'soft', 'data-to="exos"')}${btn('go', 'Figures', 'soft', 'data-to="figures"')}</div></section></div>`;
+    (TEMPLATES.some(t => !tpl(t.id)) && (stab || modAll || !S.tpls.length) ? btn('restore', 'Remettre les modèles', 'soft') : '') + '</div>';
 }
 // La fiche d'une séance est aussi son éditeur : tout s'enregistre au fur et à mesure, et « Commencer » reste en bas
 let cfg = ''; // séance dont le nom et le type sont ouverts
@@ -573,7 +573,18 @@ const exoRows = (f, sel) => {
   return `${gb.length ? `<h2 class="lh">Pour ménager ${GU.forTxt()}</h2>${rows(gb)}` : ''}${fav.length ? `<h2 class="lh">Favoris</h2>${rows(fav)}` : ''}${rc.length ? `<h2 class="lh">Récents</h2>${rows(rc)}` : ''}${fav.length || rc.length || gb.length ? '<h2 class="lh">Tous</h2>' : ''}${f.q && es.length && L.searchRank(keysOf(es[0]).n, keysOf(es[0]).x, L.expand(slug(f.q))) > 3 ? '<p class="sub">Rien d’exact. Voici ce qui s’en rapproche.</p>' : `<p class="sub">${pl(es.length, 'exercice')}</p>`}${rows(es)}
   ${es.length ? '' : `<p class="sub">Aucun résultat${S.set.equip ? ' avec ton matériel' : ''}. Tu peux créer ton propre exercice.</p>`}`;
 };
-const vExos = () => top('Exercices', '<button class="lk" data-a="newExo" aria-label="Créer un exercice">Créer</button>', 'hist~seances') + filters(F, 'lib') + `<div id="list-lib">${exoRows(F)}</div>`;
+// La bibliothèque : tous les exercices, rangés par zone. « 3D » ouvre la démonstration sans quitter la liste
+const libRow = e => `<li class="xr"><button data-a="go" data-to="exo-${e.id}"><b>${esc(e.name)}</b><span>${[enName(e), F.group ? CATS[e.cat] : ''].filter(Boolean).join(' · ')}${GU.mark(e)}</span></button>${G3.GESTES.has(e.id) ? `<button class="d3" data-a="geste" data-id="${e.id}" aria-label="Voir le geste en 3D : ${esc(e.name)}">3D</button>` : ''}${favBtn(e.id)}</li>`;
+const libRows = () => {
+  const l = filtered(F), ul = l => `<ul class="rows">${l.map(libRow).join('')}</ul>`; if (!l.length) return `<p class="sub">Aucun exercice${S.set.equip ? ' avec ton matériel' : ''}. Tu peux créer le tien.</p>`;
+  if (F.q) return (L.searchRank(keysOf(l[0]).n, keysOf(l[0]).x, L.expand(slug(F.q))) > 3 ? '<p class="sub">Rien d’exact. Voici ce qui s’en rapproche.</p>' : '') + ul(l);
+  const fav = F.group ? [] : l.filter(e => xs(e.id).fav), by = new Map(); l.forEach(e => by.set(e.group, [...(by.get(e.group) || []), e]));
+  return [...(fav.length ? [['Favoris', fav]] : []), ...libZones().filter(g => by.has(g)).map(g => [g, by.get(g)])].map(([g, x]) => `<div class="ph2"><h2>${esc(g)}</h2><span>${pl(x.length, 'exercice')}</span></div>${ul(x)}`).join('');
+};
+const libZones = () => [...new Set(store.allExos().filter(e => !F.cat || e.cat === F.cat).map(e => e.group))];
+const vExos = () => top('Activité', '<button class="lk" data-a="newExo" aria-label="Créer un exercice">Créer</button>' + meBtn()) + acTabs('exos') + `<label class="find ${F.q ? 'on' : ''}">${ic('search')}<input id="q-lib" type="search" data-i="q" data-l="lib" value="${esc(F.q)}" placeholder="Chercher parmi ${store.allExos().length} exercices" aria-label="Chercher un exercice, en français ou en anglais" autocomplete="off"></label>
+  ${chips('libCat', F.cat, [['', 'Tout'], ...Object.entries(CATS)])}<div class="zon">${chips('libGrp', F.group, [['', 'Toutes les zones'], ...libZones().map(g => [g, g])])}</div>
+  <div class="lks libl"><button class="lk" data-a="gear">Matériel : ${S.set.equip ? pl(S.set.equip.length, 'type choisi', 'types choisis') : 'tout'}</button><button class="lk" data-a="go" data-to="figures">Figures</button></div><div id="list-lib">${libRows()}</div>`;
 
 let P = null;
 const pickSheet = () => head(P.title) + filters(P, 'pk') + `<div id="list-pk">${exoRows(P, P.sel)}</div><div class="bar wrp">${P.ss && P.sel.length > 1 ? `<label class="sw"><span>En superset, sans repos entre eux</span><input type="checkbox" data-c="pss" ${P.link ? 'checked' : ''}></label>` : ''}${btn('newExo', 'Créer un exercice', 'soft')}${P.multi ? btn('pickOk', P.sel.length ? `Ajouter (${P.sel.length})` : 'Ajouter', 'main', P.sel.length ? '' : 'disabled') : ''}</div>`;
@@ -597,7 +608,7 @@ function vExo(id) {
     <div class="bar">${btn('toTpl', 'Ajouter à une séance', 'main', `data-id="${id}"`)}</div>`;
 }
 const goalTxt = ([ex, n, g]) => `${n} × ${g}${isSec(exo(ex).type) ? ' s' : ''}`;
-const vSkills = () => top('Figures', '', 'hist~seances') + `<ul class="skills">${SKILLS.map(s => { const { cur } = L.skillStep(s, S.logs, S.skills); return `<li><button data-a="go" data-to="figure-${s.id}"><b>${s.name}</b><span>${cur < s.steps.length ? `Étape en cours : ${esc(exo(s.steps[cur][0]).name)}, ${goalTxt(s.steps[cur])}` : 'Figure acquise'}</span><i class="prog" role="img" aria-label="${cur} étapes sur ${s.steps.length}">${s.steps.map((_, i) => `<u class="${i < cur ? 'on' : ''}"></u>`).join('')}</i></button></li>`; }).join('')}</ul>`;
+const vSkills = () => top('Figures', '', 'hist~exos') + `<ul class="skills">${SKILLS.map(s => { const { cur } = L.skillStep(s, S.logs, S.skills); return `<li><button data-a="go" data-to="figure-${s.id}"><b>${s.name}</b><span>${cur < s.steps.length ? `Étape en cours : ${esc(exo(s.steps[cur][0]).name)}, ${goalTxt(s.steps[cur])}` : 'Figure acquise'}</span><i class="prog" role="img" aria-label="${cur} étapes sur ${s.steps.length}">${s.steps.map((_, i) => `<u class="${i < cur ? 'on' : ''}"></u>`).join('')}</i></button></li>`; }).join('')}</ul>`;
 function vSkill(id) {
   const s = SKILLS.find(x => x.id === id); if (!s) return gone('figures');
   const { ok, cur } = L.skillStep(s, S.logs, S.skills);
@@ -1524,7 +1535,7 @@ const A = {
   addItems: d => { const t = eT(), o = blk(d); picker({ title: d.b ? 'Exercices du circuit' : 'Ajouter des exercices', has: o.items.map(x => x.ex), multi: true, ss: !o.circ, cat: d.b ? '' : t.cat, cb: ids => { const n = o.items.length; o.items.push(...ids.map(defItem)); if (P.link && ids.length > 1) L.superset(o.items, ids.map((_, k) => n + k)); openItem = -1; } }); },
   pick: d => { if (!P.multi) { P.cb([d.id]); save(); close(); return render(); } P.sel = P.sel.includes(d.id) ? P.sel.filter(x => x !== d.id) : [...P.sel, d.id]; drawSheet(); },
   pickOk: () => { P.cb(P.sel); save(); close(); render(); },
-  libCat: d => { F.cat = d.v; F.group = ''; render(); }, libGrp: d => { F.group = d.v; render(); },
+  libCat: d => { F.cat = d.v; F.group = ''; render(); }, libGrp: d => { F.group = d.v; render(); const z = $('.zon'), y = z.nextElementSibling.offsetTop - z.offsetHeight - 8; if (scrollY > y) scrollTo(0, y); },
   pkCat: d => { P.cat = d.v; P.group = ''; drawSheet(); }, pkGrp: d => { P.group = d.v; drawSheet(); },
   gear: () => { const back = sheet.open && sheetFn === pickSheet; gearBack = back; open(gearSheet); },
   gearOk: () => { if (gearBack) open(pickSheet); else close(); render(); },
@@ -1718,7 +1729,7 @@ const I = {
   dfme: el => { D.me = el.value; }, bgr: el => { B.gr = el.value; }, bnb: el => { B.nb = Math.max(0, Math.round(L.num(el.value))); },
   tname: (el, d) => { const t = tpl(d.id); t.name = el.value; delete t.an; }, bdv: el => { bdV[el.id.slice(3)] = el.value; }, note: el => { eL().note = el.value; },
   qa: el => { qa = el.value.trim(); el.closest('.find').classList.toggle('on', !!qa); $('#qa-l').innerHTML = qa ? qaRows() : ''; },
-  q: (el, d) => { const f = d.l === 'pk' ? P : F; f.q = el.value; el.closest('.find').classList.toggle('on', !!el.value); $('#list-' + d.l).innerHTML = exoRows(f, d.l === 'pk' ? P.sel : null); },
+  q: (el, d) => { const f = d.l === 'pk' ? P : F; f.q = el.value; el.closest('.find').classList.toggle('on', !!el.value); $('#list-' + d.l).innerHTML = d.l === 'pk' ? exoRows(f, P.sel) : libRows(); },
   ls: (el, d) => { const it = S.live.items[S.live.cur]; it.sets[curSet(it)][d.f] = Math.max(0, L.num(el.value)); const p = $('#plates'); if (p && d.f === 'a') p.innerHTML = platesTxt(it.ex, L.num(el.value)); $('#curv').textContent = fmtSet(exo(it.ex).type, it.sets[curSet(it)]); },
   go: (el, d) => { O[d.f] = el.value; }, atq: el => { Y.q = el.value; $('#atl').innerHTML = atList(); }, obv: el => { T.x = Math.max(0, L.num(el.value)); },
   cr: (el, d) => { S.live.items[d.n][d.f] = Math.max(0, L.num(el.value)); },
