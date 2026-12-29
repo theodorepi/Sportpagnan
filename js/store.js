@@ -51,6 +51,7 @@ export function mend(s) {
   keep('goals', g => text(g.key) && jour(g.by) && (g.kind === 'meas' ? TESTS.some(q => q.k === g.key) : Object.hasOwn(METRICS, g.m))); keep('prog', x => jour(x.from) && [...PROGS, ...s.pgs].some(p => p.id === x.p));
   s.logs.forEach(l => { l.items = work(l.items); l.items.forEach(i => { i.sets = (Array.isArray(i.sets) ? i.sets : []).filter(obj); i.sets.forEach(x => fill(x, { a: 0, b: 0 })); }); });
   s.tpls.forEach(t => { t.items = work(t.items); t.items.forEach(i => fill(i, { sets: 3, lo: 8, hi: 12, rest: 90 })); if (t.fin) t.fin.items = work(t.fin.items); });
+  s.pgs.forEach(p => { const ok = l => (Array.isArray(l) ? l : []).filter(x => obj(x) && text(x.k) && text(x.sp)); p.wk = ok(p.wk); Object.values(p.ov).forEach(o => { if (o?.l) o.l = ok(o.l); }); });
   // Une saisie sans sport a existé : elle garde un nom de sport générique
   if (!Array.isArray(s.sports)) s.sports = null; else s.sports = s.sports.filter(x => text(x) && x); s.events.forEach(e => { if (e.sp === '') e.sp = 'sport'; }); if (s.seasons['']) { s.seasons.sport ??= s.seasons['']; delete s.seasons['']; }
   return lost;
