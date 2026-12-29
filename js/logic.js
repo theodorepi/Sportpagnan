@@ -334,7 +334,7 @@ export function readDur(s) {
 export const pace = (s, km, min) => !km || !min ? '' : s.pace === 'h' ? `${nf(km / min * 60)} km/h` : s.pace === '100' ? `${clock(min * 6 / km)} /100 m` : `${clock(min * 60 / km)} /km`;
 export const fmtKm = (s, km) => s.m ? `${nf(km * 1000, 0)} m` : `${nf(km, km < 100 ? 2 : 0)} km`;
 // Score « nous-eux » : 1 gagné, 0 nul, -1 perdu, null illisible
-export const won = r => { const x = String(r || '').match(/(\d+)\s*[-–/]\s*(\d+)/); return x ? Math.sign(x[1] - x[2]) : null; };
+export const won = r => { const x = String(r || '').match(/(\d+)\s*[-–/]\s*(\d+)/); return x ? Math.sign(x[1] - x[2]) : /^victoire/i.test(r || '') ? 1 : /^défaite/i.test(r || '') ? -1 : /^nul\b/i.test(r || '') ? 0 : null; };
 
 // Supersets : des exercices qui se suivent, dont chacun sauf le dernier porte ss
 export const groups = items => items.reduce((g, it, i) => { if (i && items[i - 1].ss) g.at(-1).push(it); else g.push([it]); return g; }, []);

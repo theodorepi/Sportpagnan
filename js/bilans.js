@@ -47,7 +47,7 @@ export function bests(es, s) {
     if (s.pace === 'km') DIST.forEach(([d, n]) => top('t' + d, n, 's', e => e.km >= d * .98 && e.km <= d * 1.1 && e.min ? e.min / e.km * d * 60 : 0, true));
     if (s.up) top('dp', 'Plus gros dénivelé', 'dp', e => e.dp);
   }
-  if (s.id === 'escalade') [['bloc', /[A-C]/, 'Meilleur bloc'], ['voie', /[a-c]/, 'Meilleure voie']].forEach(([k, re, n]) => { top(k, n, 'gr', e => re.test(e.gr || '') ? rank(e.gr) : 0); });
+  if (s.id === 'escalade') [['bloc', /[A-C]/, 'Meilleur bloc'], ['voie', /[a-c]/, 'Meilleure voie']].forEach(([k, re, n]) => { top(k, n, 'gr', e => e.kind !== 'match' && re.test(e.gr || '') ? rank(e.gr) : 0); });
   if (s.k !== 'club') top('min', 'Plus longue durée', 'min', e => e.min);
   return out;
 }
@@ -58,7 +58,7 @@ export function extras(es, s) {
   es.forEach(e => { const k = monday(e.date); wk[k] = (wk[k] || 0) + (e[f] || 0); });
   const w = Object.entries(wk).sort((a, b) => b[1] - a[1])[0]; if (w?.[1] > 0) out.week = { d: w[0], v: w[1], u: f };
   const ms = es.filter(e => e.kind === 'match' && won(e.res) !== null); if (ms.length) { let n = 0, run = 0; ms.forEach(e => { n = won(e.res) > 0 ? n + 1 : 0; run = Math.max(run, n); }); out.win = { n: ms.filter(e => won(e.res) > 0).length, of: ms.length, run }; }
-  if (s.mark && s.id !== 'escalade') { const g = es.filter(e => e.gr), v = s.id === 'hyrox' ? e => secs(e.gr) : e => numOf(e.gr), l = g.filter(e => v(e) > 0); if (s.id === 'hyrox' || HIGH.includes(s.id)) out.mark = l.reduce((a, b) => !a || (s.id === 'hyrox' ? v(b) < v(a) : v(b) > v(a)) ? b : a, null); else out.last = g.slice(-6).reverse(); }
+  if (s.mark && s.id !== 'escalade') { const g = es.filter(e => e.gr && (e.kind !== 'match' || !['crossfit', 'corde'].includes(s.id))), v = s.id === 'hyrox' ? e => secs(e.gr) : e => numOf(e.gr), l = g.filter(e => v(e) > 0); if (s.id === 'hyrox' || HIGH.includes(s.id)) out.mark = l.reduce((a, b) => !a || (s.id === 'hyrox' ? v(b) < v(a) : v(b) > v(a)) ? b : a, null); else out.last = g.slice(-6).reverse(); }
   return out;
 }
 // Records battus ce jour-là : il faut déjà quelques activités pour que cela veuille dire quelque chose

@@ -120,3 +120,9 @@ test('fichier pour montre : entête, sommes de contrôle et répétitions', asyn
 test('copies de sécurité : cinq jours et trois mises à jour', async () => {
   const { extra } = await import('../js/copies.js'), l = [...Array.from({ length: 7 }, (_, i) => ({ t: i, why: 'jour' })), ...Array.from({ length: 4 }, (_, i) => ({ t: 100 + i, why: 'maj' }))]; assert.deepEqual(extra(l).map(c => c.t).sort((a, b) => a - b), [0, 1, 100]);
 });
+test('compétitions : tous les sports, anciens classements, podiums', async () => {
+  const C = await import('../js/compets.js'), { SPORTS } = await import('../js/sports.js'), { won } = await import('../js/logic.js'), sp = id => SPORTS.find(s => s.id === id);
+  assert.ok(SPORTS.every(s => s.g)); assert.ok(C.duel(sp('tennis'), {})); assert.ok(!C.duel(sp('tennis'), { fm: 't' })); assert.ok(!C.duel(sp('judo'), {}));
+  assert.deepEqual(C.old({ res: '12e sur 240' }), { rk: 12, of: 240, res: '' }); assert.deepEqual(C.old({ res: '3/40' }), { rk: 3, of: 40, res: '' }); assert.deepEqual(C.old({ res: 'finisher' }), { gr: 'finisher', res: '' }); assert.deepEqual(C.old({ res: '1', rk: 2 }), {});
+  assert.equal(C.rkTxt({ rk: 1, of: 9 }), '1er sur 9'); assert.equal(C.recap([{ rk: 4 }, { rk: 2, of: 8 }, { rk: 2, of: 80 }, {}]).best.of, 80); assert.equal(C.many('Concours'), 'Concours'); assert.equal(won('Victoire par décision'), 1); assert.equal(won('Défaite'), -1); assert.equal(won('12:40'), null);
+});
