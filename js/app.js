@@ -887,7 +887,7 @@ function begin(o, ok) {
   if (!ok && GU.ask(o.items, o.fin?.items, (items, fin) => begin({ ...o, items, ...(o.fin && { fin: fin.length ? { ...o.fin, items: fin } : undefined }) }, 1))) return; // gêne signalée : on propose d'adapter
   S.live = { id: uid(), start: Date.now(), last: 0, cur: 0, restEnd: 0, restDur: 0, hold: 0, ...o, items: o.items.map(o.circ ? mkCirc(o.circ) : mkItem) };
   if (o.circ) { S.live.circ = { ...o.circ }; S.live.c0 = S.live.pausedAt = Date.now(); S.live.sk = []; circK = -1; }
-  save(); close(); go('live');
+  save(); close(); dockT = Date.now() + 700; go('live'); // un double appui sur « Commencer » ne valide pas la première série
 }
 // Séance entièrement en durée : efforts, repos et changements s'enchaînent sans toucher le téléphone
 const timed = v => !v.circ && v.items.length > 0 && v.items.every(i => isSec(exo(i.ex).type) || L.isIso(i.ef));
@@ -1527,7 +1527,7 @@ const A = {
   stMv: d => { const l = seq(E.id).b[E.b].st; L.moveItem(l, E.k, E.k + +d.d); E.k += +d.d; save(); drawSheet(); }, stDel: () => { const { id, b, k } = E; close(); undoable('Étape supprimée.', () => { seq(id).b[b].st.splice(k, 1); }); },
   bwo: d => { const q = seq(d.v); B.wo = q ? q.id : ''; B.name = q ? q.name : ''; B.ty = q?.ty || ''; if (q) { const t = seqTot(q); B.min = t.min; if (t.km) B.km = t.km; B.src = 'wo'; if (B.v && B.km) B.v = B.min / B.km; } drawSheet(); }, bty: d => { B.ty = SQ.toggleTy(spOf(B.sp), B.ty, d.v); drawSheet(); }, tyAll: () => { tyAll = true; if (sheet.open) drawSheet(); else render(); }, bgrs: d => { B.gr = B.gr === d.v ? '' : d.v; drawSheet(); },
   runGo: d => startRun(seq(d.id)), runEv: d => { const e = S.events.find(x => x.id === d.id); startRun(seqOf(e), e.id); },
-  runPause: () => { audio(); hush(); SQ.pause(S.run, Date.now()); save(); render(); wake(); }, runPrev: () => { SQ.prev(S.run, Date.now()); runB = 0; save(); render(); }, runNext: () => { audio(); const v = S.run; SQ.next(v, Date.now()); runB = 0; if (v.done) ring(); save(); render(); scrollTo(0, 0); runSay(v); },
+  runPause: () => { audio(); hush(); SQ.pause(S.run, Date.now()); save(); render(); wake(); }, runPrev: () => { SQ.prev(S.run, Date.now()); runB = 0; save(); render(); }, runNext: (d, b) => { if (b?.matches?.('.btn')) { if (Date.now() < dockT) return; dockT = Date.now() + 450; } /* un double appui sur « C’est fait » ne saute pas l'étape d'après */ audio(); const v = S.run; SQ.next(v, Date.now()); runB = 0; if (v.done) ring(); save(); render(); scrollTo(0, 0); runSay(v); },
   runOk: d => { const v = S.run, x = SQ.flat(v)[v.n]; v[d.v]++; buzz(12); if (v.ok + v.ko >= x.v) return A.runNext(); save(); render(); }, runStop: () => open(stopSheet), runEnd: () => { const v = S.run, now = Date.now(); if (v.pausedAt) SQ.pause(v, now); const x = SQ.flat(v)[v.n]; if (x) SQ.stop(v, now); save(); const s = spOf(v.sp); if (runAsk(s, SQ.result(v, s, usualPace(v.sp), now))) { close(); render(); scrollTo(0, 0); } else A.runSave(); },
   runDrop: () => { close(); location.replace('#aujourdhui'); undoable('Séance abandonnée.', () => { S.run = null; }); },
   // Même chemin que le formulaire, sans l'ouvrir pour rien : il reste affiché seulement s'il manque quelque chose
