@@ -11,6 +11,7 @@ import * as TR from './traces.js';
 import * as H8 from './cardio.js';
 import * as VX from './voix.js';
 import * as PRG from './programmes.js';
+import * as PL from './plans.js';
 import { SPIC, AUTRE } from './icons.js';
 import * as C from './charts.js';
 import * as store from './store.js';
@@ -239,7 +240,7 @@ const dots = it => it.slice(0, 3).map(i => `<i class="k${spN(i.e ? i.e.sp || 'vo
 const logRow = l => actCard({ sp: 'muscu', date: dkey(l.t), min: l.min, l });
 
 // ---------- Séances, exercices, figures
-const libTabs = cur => seg('go2', cur, [['seances', 'Séances'], ['exos', 'Exercices'], ['figures', 'Figures']]);
+const libTabs = cur => seg('go2', cur, [['seances', 'Séances'], ['programmes', 'Programmes'], ['exos', 'Exercices'], ['figures', 'Figures']]);
 const F = { cat: '', group: '', q: '' };
 const allByUse = () => { const { used, rest } = byUse(); return [...used, ...rest]; };
 function vTpls() {
@@ -249,7 +250,7 @@ function vTpls() {
   const head1 = top('Séances', ico('newAny', 'plus', 'Créer une séance') + meBtn()) + libTabs('seances') + (ids.length > 2 ? `<div class="chips scroll ico">${ids.map(id => `<button data-a="stab" data-v="${id}" aria-pressed="${id === stab}">${id ? chip(id, 'xs') + esc(spName(id)) : 'Tout'}</button>`).join('')}</div>` : '');
   if (stab && stab !== 'muscu') return head1 + seqPage(spOf(stab));
   const sps = stab ? [] : mySp(), full = sps.filter(s => seqsOf(s.id).length), none = sps.filter(s => !seqsOf(s.id).length);
-  return head1 + (stab ? '' : `<section class="pan"><button class="ph2" data-a="go" data-to="programmes"><h2>Programmes</h2><span>${S.prog.length ? 'Tout voir' : 'En test'}</span>${ic('right')}</button>${S.prog.length ? `<ul>${S.prog.map(o => pgRow(PG(o.p))).join('')}</ul>` : '<p class="sub">5 km débutant, prise de force ou prise de muscle, semaine après semaine.</p>'}</section>`) + full.map(s => `<section class="pan"><button class="ph2" data-a="stab" data-v="${s.id}"><h2>${esc(s.name)}</h2><span>Tout voir</span>${ic('right')}</button><ul>${seqsOf(s.id).slice(0, 4).map(seqRow).join('')}</ul></section>`).join('') +
+  return head1 + full.map(s => `<section class="pan"><button class="ph2" data-a="stab" data-v="${s.id}"><h2>${esc(s.name)}</h2><span>Tout voir</span>${ic('right')}</button><ul>${seqsOf(s.id).slice(0, 4).map(seqRow).join('')}</ul></section>`).join('') +
     (none.length ? `<section class="pan"><h2>${full.length ? 'Tes autres sports' : 'Tes sports'}</h2><ul>${none.map(s => `<li class="ag"><button data-a="stab" data-v="${s.id}">${chip(s.id)}<span><b>${esc(s.name)}</b><span>${esc(SQ.typesOf(s).slice(0, 3).map(t => t.name).join(', '))}…</span></span>${ic('right')}</button></li>`).join('')}</ul></section>` : '') +
     (S.tpls.length ? sec('Tes habituelles', used) + Object.entries({ ...CATS, circ: 'Circuits chronométrés' }).map(([c, n]) => sec(n, rest.filter(t => t.circ ? c === 'circ' : (CATS[t.cat] ? t.cat : 'muscu') === c))).join('')
       : empty('Aucune séance', 'Crée la tienne en choisissant tes exercices.')) +
@@ -290,14 +291,14 @@ function edList(o, b = '') {
 const CM = Object.entries(L.CIRC).map(([k, c]) => [k, c.name]);
 function vEdit(id) {
   const t = tpl(id); if (!t) return gone('seances');
-  return top('Modifier la séance', '', 'seance-' + id) +
+  return top('Modifier la séance', '', edRet || 'seance-' + id) +
     `<label class="fld">Nom<input id="tname" data-i="tname" data-id="${id}" value="${esc(t.name)}" placeholder="Ma séance" autocomplete="off"></label>
     <div class="fld">Type${chips('tcat', t.cat, Object.entries(CATS))}</div>
     <div class="fld">Déroulé${seg('tcirc', t.circ?.m || '', [['', 'Séries'], ...CM])}</div>${edList(t)}
     ${t.items.length ? '' : `<p class="sub">Aucun exercice pour l'instant.</p>`}
     ${t.circ || !t.items.length ? '' : t.fin ? `<section class="finb"><h2>Circuit de fin</h2>${seg('tcirc', t.fin.circ.m, CM, 'data-b="1"')}${edList(t.fin, 1)}<div class="two">${btn('addItems', 'Ajouter au circuit', 'soft', 'data-b="1"')}${btn('finDel', 'Retirer le circuit', 'soft')}</div></section>` : btn('finAdd', 'Finir par un circuit chronométré', 'soft')}
     ${!t.circ && t.items.length > 1 ? btn('ssNew', `${ic('link')}Créer un superset`, 'soft') : ''}
-    <div class="bar">${btn('addItems', 'Ajouter des exercices', t.items.length ? 'soft' : 'main')}${t.items.length ? btn('go', 'Terminé', 'main', `data-to="seance-${id}"`) : ''}</div>`;
+    <div class="bar">${btn('addItems', 'Ajouter des exercices', t.items.length ? 'soft' : 'main')}${t.items.length ? btn('go', edRet ? 'Revenir au programme' : 'Terminé', 'main', `data-to="${edRet || 'seance-' + id}"`) : ''}</div>`;
 }
 
 // ---------- Séances des autres sports : blocs répétés et étapes
@@ -340,12 +341,12 @@ function vSeq(id) {
 }
 function vSeqEd(id) {
   const q = seq(id); if (!q) return gone('seances'); const t = q.b.some(b => b.st.length) && seqTot(q), s = spOf(q.sp), one = q.b.length === 1;
-  return top('Modifier la séance', '', 'sport-' + id) + `<label class="fld">Nom<input id="sqn" data-i="sqn" data-id="${id}" value="${esc(q.name)}" autocomplete="off"></label>
+  return top('Modifier la séance', '', edRet || 'sport-' + id) + `<label class="fld">Nom<input id="sqn" data-i="sqn" data-id="${id}" value="${esc(q.name)}" autocomplete="off"></label>
     <div class="fld">Types <span class="opt">un ou plusieurs</span>${tyPick('sqTy', s, q.ty)}</div>
     ${t ? `<section class="pan c${spN(q.sp)}"><div class="sum"><div><b>${L.dur(t.min)}</b><span>Durée estimée</span></div>${t.km ? `<div><b>${L.fmtKm(s, t.km)}</b><span>${t.est ? 'Distance estimée' : 'Distance'}</span></div>` : ''}</div>${prof(q)}</section>` : ''}
     ${t ? '' : `<section class="pan"><h2>Compose ta séance</h2><p class="sub">Pioche dans les ateliers ${q.ty ? 'de tes types' : `de ton sport`}, ou écris les tiens.</p>${btn('stAdd', `${ic('plus')}Choisir les étapes`, 'main', 'data-b="0"')}${q.ty ? btn('sqFill', `Reprendre le déroulé type : ${esc(low(SQ.typeOf(s, q.ty)?.name || 'séance'))}`, 'soft') : ''}</section>`}${!t ? '' : q.b.map((b, i) => `<section class="pan c${spN(q.sp)}"><div class="bt"><b>${b.r > 1 ? 'Répéter' : 'Une fois'}</b>${ico('blR', 'minus', 'Une répétition de moins', `data-b="${i}" data-d="-1" ${b.r < 2 ? 'disabled' : ''}`)}<output>${b.r} ×</output>${ico('blR', 'plus', 'Une répétition de plus', `data-b="${i}" data-d="1"`)}${ico('blMenu', 'dots', 'Actions sur le bloc', `data-b="${i}"`)}</div>
       <div class="blk edb"><ul>${b.st.map((x, k) => `<li><button data-a="stOpen" data-b="${i}" data-k="${k}"><i class="zb z${x.z}"></i><span><b>${esc(x.n)}</b><span>${esc(stSub(x))}</span></span><em>${esc(SQ.qty(x))}</em>${ic('right')}</button></li>`).join('')}</ul></div>${btn('stAdd', 'Ajouter des étapes ici', 'mini', `data-b="${i}"`)}</section>`).join('')}
-    ${t ? btn('blAdd', 'Ajouter un bloc à répéter', 'soft') : ''}<div class="bar">${btn('go', 'Terminé', 'main', `data-to="sport-${id}"`)}</div>`;
+    ${t ? btn('blAdd', 'Ajouter un bloc à répéter', 'soft') : ''}<div class="bar">${btn('go', edRet ? 'Revenir au programme' : 'Terminé', 'main', `data-to="${edRet || 'sport-' + id}"`)}</div>`;
 }
 // Types d'une séance : plusieurs à la fois, les moins courants derrière « Voir tous »
 let tyAll = false;
@@ -517,33 +518,93 @@ const evSheet = id => () => { const e = S.events.find(x => x.id === id), s = evS
   <div class="two"><label class="fld">Heure<input type="time" id="evh" data-i="evf" data-f="h" data-id="${id}" value="${esc(e.h)}"></label>${s.k === 'dist' ? '' : `<label class="fld">Durée (min)<input id="evmin" inputmode="numeric" data-i="evmin" data-id="${id}" value="${Math.round(e.min)}"></label></div>`}
   <label class="fld">Date<input type="date" id="evd" data-c="evd" data-id="${id}" value="${e.date}"></label>${s.k === 'dist' ? '</div>' : ''}
   <div class="stack">${btn('gearDone', 'Terminé', L.evDone(e) || e.date > today() ? 'main' : 'soft')}${btn('evDel', 'Supprimer', 'soft', `data-id="${id}"`)}${e.serie && S.events.some(x => x.serie === e.serie && x.date > e.date) ? btn('evDel', 'Supprimer celui-ci et les suivants', 'soft', `data-id="${id}" data-all="1"`) : ''}</div>`; };
-// ---------- Programmes de test
-const PG = id => PRG.PROGS.find(p => p.id === id), pgOn = id => S.prog.find(x => x.p === id), pgDone = x => x.tpl ? !!x.log : L.evDone(x), pgList = o => [...S.events, ...S.plan].filter(x => x.pg === o.id).sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : 0);
-const pgFeel = x => x.tpl ? S.logs.find(l => l.id === x.log)?.feel : x.feel, pgName = x => x.tpl ? tpl(x.tpl)?.name || 'Séance' : x.name;
+// ---------- Programmes : les siens (S.pgs, voir plans.js) et les modèles en test (programmes.js)
+const own = id => S.pgs.find(p => p.id === id), PG = id => PRG.PROGS.find(p => p.id === id) || own(id), pgOn = id => S.prog.find(x => x.p === id), pgDone = x => x.tpl ? !!x.log : L.evDone(x), pgList = o => [...S.events, ...S.plan].filter(x => x.pg === o.id).sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : 0);
+const pgFeel = x => x.tpl ? S.logs.find(l => l.id === x.log)?.feel : x.feel, pgName = x => x.tpl ? tpl(x.tpl)?.name || 'Séance' : evName(x);
+const pgLen = p => p.wk ? p.n : PRG.weeks(p), perOf = (o, w) => o.c ? o.c[w] || 0 : PG(o.p)?.per || 0, pgSp = p => p.wk ? [...new Set([p.wk, ...Object.values(p.ov).map(v => v.l || [])].flat().map(s => s.sp))] : [p.sp];
 // l : séances, nx : prochaine, w : semaine en cours, end : programme fini. Sans séance à venir, on reprend après la dernière faite
 const pgNow = o => { const l = pgList(o), nx = l.find(x => !pgDone(x) && x.date >= today()), d = l.map(pgDone).lastIndexOf(true), end = !nx && d === l.length - 1; return { l, nx, end, w: (nx || l[Math.min(d + 1, l.length - 1)])?.pw ?? 0, n: l.filter(pgDone).length }; };
 // Une semaine à refaire : deux séances manquées, ou deux séances épuisantes
-const pgHard = o => { const { l, w, nx } = pgNow(o), per = PG(o.p).per; if (nx) for (const k of [w, w - 1]) if (PRG.last(l, o.id, k, per).filter(x => (!pgDone(x) && x.date < today()) || pgFeel(x) === 5).length > 1) return k; return -1; };
+const pgHard = o => { const { l, w, nx } = pgNow(o); if (nx) for (const k of [w, w - 1]) if (PRG.last(l, o.id, k, perOf(o, k)).filter(x => (!pgDone(x) && x.date < today()) || pgFeel(x) === 5).length > 1) return k; return -1; };
 const WARN = `<div class="alrt">${ic('info')}<p><b>Programmes en phase de test.</b> Les résultats ne sont pas garantis et aucun coach ne les a relus. Ils s’adressent à des adultes en bonne santé. En cas de douleur, de maladie, de grossesse ou de reprise après une blessure, demande d’abord un avis médical.</p></div>`;
-const pgRow = p => { const o = pgOn(p.id), z = o && pgNow(o); return `<li class="ag"><button data-a="go" data-to="programme-${p.id}">${chip(p.sp)}<span><b>${p.name}</b><span>${o ? z.end ? 'Terminé' : z.nx ? `Semaine ${z.w + 1} sur ${PRG.weeks(p)}, ${z.n} sur ${z.l.length} faites` : 'Interrompu, à reprendre' : p.sub}</span></span>${ic('right')}</button></li>`; };
-const vProgs = () => top('Programmes', '', 'seances') + WARN + `<section class="pan"><ul>${PRG.PROGS.map(pgRow).join('')}</ul></section>`;
-const pgWeeks = p => `<ul class="rows">${(p.run || p.w).map((w, k) => { const txt = p.wt ? p.wt[k] : [...new Set(w.map(b => { const l = SQ.build(b), t = l.slice(0).flatMap(x => Array.from({ length: x.r }, () => x.st).flat()).filter(s => s.z === 2).map(s => s.v / 60); return t.length === 1 ? `${nf(t[0], 1)} min de course` : new Set(t).size === 1 ? `${t.length} × ${nf(t[0], 1)} min de course` : `${t.map(n => nf(n, 1)).join(' + ')} min de course`; }))].join(', puis '); return `<li><div class="wkr"><b>Semaine ${k + 1}</b><span>${txt}</span></div></li>`; }).join('')}</ul>`;
+const pgSub = p => { if (!p.wk) return p.sub; const n = p.wk.length; return `${pl(p.n, 'semaine')}, ${n ? `${pl(n, 'séance')} par semaine` : 'à composer'}`; };
+const pgIc = p => { const l = pgSp(p); return l.length ? chip(l[0]) : `<i class="sp k0">${ic('cal')}</i>`; };
+const pgRow = p => `<li class="ag"><button data-a="go" data-to="programme-${p.id}">${pgIc(p)}<span><b>${esc(p.name)}</b><span>${pgSub(p)}</span></span>${ic('right')}</button></li>`;
+const pgCard = o => { const p = PG(o.p), z = pgNow(o), W = pgLen(p); return `<section class="pan pgc"><button data-a="go" data-to="programme-${p.id}">${pgIc(p)}<span><b>${esc(p.name)}</b><span>${z.end ? 'Terminé' : z.nx ? `Semaine ${z.w + 1} sur ${W}` : 'Interrompu, à reprendre'}</span></span>${ic('right')}</button><i class="cb"><u style="width:${z.n / (z.l.length || 1) * 100}%"></u></i><p class="sub">${z.n} sur ${pl(z.l.length, 'séance faite', 'séances faites')}${z.nx ? `. Prochaine : ${esc(lowr(pgName(z.nx)))}, ${lowr(dayTxt(z.nx.date))}` : ''}</p></section>`; };
+function vProgs() {
+  const mine = S.pgs.filter(p => !pgOn(p.id)), rd = PRG.PROGS.filter(p => !pgOn(p.id)), none = !S.pgs.length && !S.prog.length;
+  return top('Programmes', ico('pgMake', 'plus', 'Créer un programme') + meBtn()) + libTabs('programmes') + S.prog.map(pgCard).join('') +
+    (none ? `<section class="pan"><h2>Crée ton programme</h2><p class="sub">Compose ta semaine avec tes sports, choisis la durée et la progression. L’appli remplit ton planning.</p>${btn('pgMake', 'Partir de zéro', 'main')}</section>` : `<section class="pan"><h2>Mes programmes</h2>${mine.length ? `<ul>${mine.map(pgRow).join('')}</ul>` : ''}${btn('pgMake', `${ic('plus')}Créer un programme`, 'soft')}</section>`) +
+    (rd.length ? `<section class="pan"><h2>Modèles en test</h2><p class="sub">Non relus par un coach, résultats non garantis.</p><ul>${rd.map(pgRow).join('')}</ul></section>` : '');
+}
+const pgWeeks = p => `<ul class="rows">${(p.run || p.w).map((w, k) => { const txt = p.wt ? p.wt[k] : [...new Set(w.map(b => { const l = SQ.build(b), t = l.flatMap(x => Array.from({ length: x.r }, () => x.st).flat()).filter(s => s.z === 2).map(s => s.v / 60); return t.length === 1 ? `${nf(t[0], 1)} min de course` : new Set(t).size === 1 ? `${t.length} × ${nf(t[0], 1)} min de course` : `${t.map(n => nf(n, 1)).join(' + ')} min de course`; }))].join(', puis '); return `<li><div class="wkr"><b>Semaine ${k + 1}</b><span>${txt}</span></div></li>`; }).join('')}</ul>`;
+const pgProg = (p, o) => {
+  const z = pgNow(o), hard = pgHard(o), k = hard >= 0 ? hard : z.w, now = PRG.last(z.l, o.id, z.w, perOf(o, z.w)), d0 = `data-id="${p.id}"`;
+  const lab = !z.nx ? `Reprendre à la semaine ${k + 1}` : hard >= 0 || PRG.last(z.l, o.id, k, perOf(o, k)).some(x => pgDone(x) || x.date < today()) ? `Refaire la semaine ${k + 1}` : 'Repousser d’une semaine';
+  return `<section class="pan"><h2>${z.end ? 'Programme terminé' : z.nx ? `Semaine ${z.w + 1} sur ${pgLen(p)}` : 'Programme interrompu'}</h2><div class="lead"><b>${z.n} sur ${z.l.length}</b><span>séances faites</span></div><i class="cb"><u style="width:${z.n / (z.l.length || 1) * 100}%"></u></i>
+      <ul class="ags">${now.map(x => { const d = pgDone(x); return `<li class="ag ${d ? 'done' : ''}"><button data-a="${x.tpl ? d ? 'go' : 'plan' : 'ev'}" ${x.tpl && d ? `data-to="bilan-${x.log}"` : `data-id="${x.id}"`}><span><b>${esc(pgName(x))}</b><span>${dayTxt(x.date)}${!d && x.date < today() ? ' · Pas faite' : ''}</span></span></button>${d ? `<span class="okd">${ic('check')}</span>` : ''}</li>`; }).join('')}</ul>
+      ${hard >= 0 ? `<p class="sub">La semaine ${hard + 1} a été difficile ou incomplète. Tu peux la refaire avant de continuer.</p>` : ''}${z.end || !z.l.length ? '' : btn('pgAgain', lab, hard >= 0 || !z.nx ? 'main' : 'soft', `${d0} data-w="${k}"`)}${btn('pgStop', z.end ? 'Clore le programme' : 'Arrêter le programme', 'soft', d0)}</section>`;
+};
 function vProgr(id) {
-  const p = PG(id); if (!p) return gone('programmes'); const o = pgOn(id), z = o && pgNow(o), hard = o ? pgHard(o) : -1, W = PRG.weeks(p);
-  const k = hard >= 0 ? hard : z?.w, lab = !o ? '' : !z.nx ? `Reprendre à la semaine ${k + 1}` : hard >= 0 || PRG.last(z.l, o.id, k, p.per).some(x => pgDone(x) || x.date < today()) ? `Refaire la semaine ${k + 1}` : 'Repousser d’une semaine';
-  return top(p.name, '', 'programmes') + (o ? '' : WARN) + (o ? `<section class="pan"><h2>${z.end ? 'Programme terminé' : z.nx ? `Semaine ${z.w + 1} sur ${W}` : 'Programme interrompu'}</h2><div class="lead"><b>${z.n} sur ${z.l.length}</b><span>séances faites</span></div><i class="cb"><u style="width:${z.n / (z.l.length || 1) * 100}%"></u></i>
-      <ul class="ags">${PRG.last(z.l, o.id, z.w, p.per).map(x => { const d = pgDone(x); return `<li class="ag ${d ? 'done' : ''}"><button data-a="${x.tpl ? d ? 'go' : 'plan' : 'ev'}" ${x.tpl && d ? `data-to="bilan-${x.log}"` : `data-id="${x.id}"`}><span><b>${esc(pgName(x))}</b><span>${dayTxt(x.date)}${!d && x.date < today() ? ' · Pas faite' : ''}</span></span></button>${d ? `<span class="okd">${ic('check')}</span>` : ''}</li>`; }).join('')}</ul>
-      ${hard >= 0 ? `<p class="sub">La semaine ${hard + 1} a été difficile ou incomplète. Tu peux la refaire avant de continuer.</p>` : ''}${z.end ? '' : btn('pgAgain', lab, hard >= 0 || !z.nx ? 'main' : 'soft', `data-id="${id}" data-w="${k}"`)}${btn('pgStop', z.end ? 'Clore le programme' : 'Arrêter le programme', 'soft', `data-id="${id}"`)}</section>` : '') +
+  const p = PG(id); if (!p) return gone('programmes'); if (p.wk) return vPgEd(p); const o = pgOn(id);
+  return top(p.name, '', 'programmes') + (o ? pgProg(p, o) : WARN) +
     `<section class="pan"><h2>Le programme</h2><p>${p.txt}</p><p class="sub">Il te faut : ${lowr(p.need)}</p>${pgWeeks(p)}</section>
     ${p.t ? `<section class="pan"><h2>Les séances</h2>${Object.values(p.t).filter(([n]) => !/allégée|prise en main/.test(n)).map(([n, l]) => `<h3>${n}</h3><ul class="rcp">${l.map(i => `<li><b>${esc(exo(i.ex).name)}</b><span>${fmtTarget(exo(i.ex).type, i)}</span></li>`).join('')}</ul>`).join('')}<p class="sub">Les semaines allégées gardent les mêmes exercices avec 2 séries.</p></section>` : ''}
     <section class="pan"><h2>D’où ça vient</h2><p><b>Selon la source :</b> ${lowr(p.vu)}</p><p><b>Choix de l’appli, sans preuve directe :</b> ${lowr(p.choix)}</p><ul>${p.src.map(([n, u]) => `<li><a href="${u}" target="_blank" rel="noopener">${n}</a></li>`).join('')}</ul></section>
-    ${o ? WARN : `<div class="bar">${btn('pgNew', 'Choisir mes jours et commencer', 'main', `data-id="${id}"`)}</div>`}`;
+    ${btn('pgCopy', 'En faire une copie à modifier', 'soft', `data-id="${id}"`)}${o ? WARN : `<div class="bar">${btn('pgNew', 'Choisir mes jours et commencer', 'main', `data-id="${id}"`)}</div>`}`;
 }
 let PN = null; // programme en préparation
-const pgSheet = () => { const p = PG(PN.p), n = PN.days.length, bad = p.gap && n === p.per && !PRG.spaced(PN.days); return head(p.name) + WARN + `<label class="fld">Premier jour<input type="date" id="pgf" data-c="pgf" value="${PN.from}" min="${today()}"></label>
+const pgSheet = () => { const p = PG(PN.p); if (p.wk) return pgOwnSheet(p); const n = PN.days.length, bad = p.gap && n === p.per && !PRG.spaced(PN.days); return head(p.name) + WARN + `<label class="fld">Premier jour<input type="date" id="pgf" data-c="pgf" value="${PN.from}" min="${today()}"></label>
   <div class="fld">Tes ${p.per} jours<div class="wrap jj">${JOURS.map(([d, x]) => `<button data-a="pgDay" data-d="${d}" aria-pressed="${PN.days.includes(d)}" aria-label="${x}">${x.slice(0, 3)}</button>`).join('')}</div></div>
   <p class="sub">${n !== p.per ? `Choisis ${p.per} jours, il y en a ${n}.` : bad ? 'Laisse au moins un jour de repos entre deux séances.' : `Du ${fdate(PRG.dates(p, PN.from, PN.days)[0].date)} au ${fdate(PRG.dates(p, PN.from, PN.days).at(-1).date, { day: 'numeric', month: 'long' })}. Tout s’ajoute à ton planning.`}</p>
   <div class="bar">${btn('pgOk', 'J’ai compris, commencer', 'main', n !== p.per || bad ? 'disabled' : '')}</div>`; };
+const nextMon = () => addDays(monday(today()), 7);
+const pgOwnSheet = p => { const l = PL.plan(p, PN.from, 'x', srcOf, spOf, uid, usualPace), all = [...l.events, ...l.plan].map(x => x.date).sort(); return head(esc(p.name)) + `${seg('pgFr', PN.from, [[today(), 'Aujourd’hui'], ...(monday(today()) === today() ? [] : [[nextMon(), 'Lundi prochain']])])}
+  <label class="fld">Premier jour<input type="date" id="pgf" data-c="pgf" value="${PN.from}" min="${today()}"></label><p class="sub">${all.length ? `${pl(all.length, 'séance')}, du ${fdate(all[0])} au ${fdate(all.at(-1), { day: 'numeric', month: 'long' })}. Tout s’ajoute à ton planning.` : 'Ce programme ne contient aucune séance.'}</p><div class="bar">${btn('pgOk', 'Commencer', 'main', all.length ? '' : 'disabled')}</div>`; };
+
+// ---------- Créateur de programme
+const srcOf = s => s.k === 't' ? tpl(s.ref) : seq(s.ref), sesName = s => s.k === 'f' ? spOf(s.sp).name : srcOf(s)?.name || 'Séance supprimée';
+const sesMin = (s, f) => { const x = srcOf(s); return s.k === 'f' ? PL.scaleMin(s.min, f) : !x ? 0 : s.k === 't' ? mins(PL.scaleTpl(x, f)) : SQ.total({ ...x, b: PL.scaleB(x.b, f) }, spOf(s.sp), usualPace(s.sp)).min; };
+const sesSub = (s, f) => { const x = srcOf(s); if (!x && s.k !== 'f') return 'Retire-la ou choisis-en une autre'; const d = [s.h, L.dur(sesMin(s, f))]; if (s.k === 'f') d.push(s.km ? L.fmtKm(spOf(s.sp), PL.scaleKm(s.km, f, spOf(s.sp).m)) : ''); else if (s.k === 't') { const t = PL.scaleTpl(x, f); d.push(t.circ ? pl(t.circ.rounds, 'tour') : t.items.length ? pl(t.items.reduce((n, i) => n + i.sets, 0), 'série') : 'séance vide'); } else { const b = PL.scaleB(x.b, f), w = b.find(y => y.r > 1) || b.find(y => y.st.some(z => z.z > 1)); if (w) d.push(w.r > 1 ? `${w.r} × ${w.st.slice(0, 1).map(stTxt).join('')}` : stTxt(w.st.find(z => z.z > 1))); } return esc(d.filter(Boolean).join(' · ')); };
+const wkMin = (p, k) => { const f = PL.factor(p, k); return f ? PL.listOf(p, k).reduce((n, s) => n + sesMin(s, f), 0) : 0; };
+// Une semaine : sept jours, chacun avec ses séances. w = -1 pour la semaine type
+const wkGrid = (p, w, f = 1) => { const l = PL.byDay(w < 0 ? p.wk : PL.listOf(p, w)); return `<ul class="days pgd">${JOURS.map(([d, n]) => { const it = l.filter(s => s.d === d), at = `data-id="${p.id}" data-w="${w}"`; return `<li class="${it.length ? '' : 'off'}"><div class="dt"><b>${n.slice(0, 3)}</b></div><div>${it.length ? `<ul>${it.map(s => `<li class="ag"><button data-a="sesOpen" ${at} data-s="${s.id}">${chip(s.sp)}<span><b>${esc(sesName(s))}</b><span>${sesSub(s, f)}</span></span></button></li>`).join('')}</ul>` : '<p class="sub">Repos</p>'}</div>${ico('sesAdd', 'plus', `Ajouter une séance le ${n.toLowerCase()}`, `${at} data-d="${d}"`)}</li>`; }).join('')}</ul>`; };
+const pgSig = p => { const t = JSON.stringify([p, [p.wk, ...Object.values(p.ov).map(v => v.l || [])].flat().map(s => s.k !== 'f' && srcOf(s))]); let h = 0; for (let i = 0; i < t.length; i++) h = h * 31 + t.charCodeAt(i) | 0; return h; };
+const UPS = [['0', 'Stable'], ['5', '+5 %'], ['10', '+10 %']];
+let wkAll = false;
+function vPgEd(p) {
+  const id = p.id, d0 = `data-id="${id}"`, o = pgOn(id), some = p.wk.length || Object.values(p.ov).some(v => v.l?.length), m = p.wk.reduce((n, s) => n + sesMin(s, 1), 0), W = Array.from({ length: p.n }, (_, k) => wkMin(p, k)), mx = Math.max(...W, 1), sh = wkAll || p.n < 10 ? p.n : 8;
+  return top(o ? esc(p.name) : 'Mon programme', ico('pgMenu', 'dots', 'Plus d’actions', d0), 'programmes') + (o ? pgProg(p, o) : '') +
+    `<section class="pan"><label class="fld">Nom<input id="pgn" data-i="pgn" ${d0} value="${esc(p.name)}" autocomplete="off"></label><div class="bt"><b>Durée</b>${ico('pgN', 'minus', 'Une semaine de moins', `${d0} data-d="-1" ${p.n < 2 ? 'disabled' : ''}`)}<output class="wide">${pl(p.n, 'semaine')}</output>${ico('pgN', 'plus', 'Une semaine de plus', `${d0} data-d="1" ${p.n >= PL.MAX ? 'disabled' : ''}`)}</div></section>
+    <section class="pan"><h2>Ta semaine type</h2><p class="sub">${p.wk.length ? `${pl(p.wk.length, 'séance')}, ${L.dur(m)}` : 'Touche + sur un jour pour y mettre une séance, du sport que tu veux.'}</p>${wkGrid(p, -1)}</section>
+    ${some ? `<section class="pan"><h2>Progression</h2><div class="fld">Volume, chaque semaine${seg('pgUp', String(p.up), UPS, d0)}</div><p class="sub">${p.up ? 'En muscu, des séries en plus. Ailleurs, des tours, du temps ou de la distance. Jamais plus du double.' : 'Le volume ne change pas. En muscu, l’appli te conseille quand même de monter les charges.'}</p>
+      <div class="fld">Une semaine allégée toutes les${seg('pgLt', String(p.light), [['0', 'Jamais'], ...[3, 4, 5, 6].map(n => [String(n), `${n} sem.`])], d0)}</div>${p.light ? `<div class="fld">Volume retiré ces semaines-là${seg('pgCut', String(p.cut), [['30', '30 %'], ['40', '40 %'], ['50', '50 %']], d0)}</div>` : ''}</section>
+    <section class="pan"><h2>Semaine par semaine</h2><p class="sub">Touche une semaine pour changer son volume ou ses séances.</p><ul class="pgw">${W.slice(0, sh).map((v, k) => { const f = PL.factor(p, k), ch = p.ov[k]; return `<li><button data-a="go" data-to="etape-${id}-${k}"><span><b>Semaine ${k + 1}</b><span>${!f || !v ? 'Repos' : [f !== 1 && `${nf(f * 100, 0)} %`, PL.isLight(p, k) && ch?.f === undefined && 'allégée', ch && 'modifiée'].filter(Boolean).join(', ') || 'Semaine type'}</span></span><i class="${PL.isLight(p, k) ? 'lt' : ''}"><u style="width:${v / mx * 100}%"></u></i><em>${v ? L.dur(v) : ''}</em></button></li>`; }).join('')}</ul>${sh < p.n ? btn('wkAll', `Voir les ${p.n} semaines`, 'soft') : ''}</section>` : ''}
+    ${!some ? '' : !o ? `<div class="bar">${btn('pgNew', 'Commencer ce programme', 'main', d0)}</div>` : o.sig !== pgSig(p) && !pgNow(o).end ? `<div class="bar">${btn('pgUpd', 'Mettre à jour mon planning', 'main', d0)}</div>` : ''}`;
+}
+// Une semaine en particulier : son volume et ses séances
+function vPgWk(x = '') {
+  const i = x.lastIndexOf('-'), p = own(x.slice(0, i)), k = +x.slice(i + 1); if (!p || !(k >= 0 && k < p.n)) return gone('programmes');
+  const f = PL.factor(p, k), pc = Math.round(f * 100), o = p.ov[k], at = `data-id="${p.id}" data-w="${k}"`, v = wkMin(p, k);
+  return top(`Semaine ${k + 1}`, ico('go', 'left', 'Semaine précédente', `data-to="etape-${p.id}-${k - 1}" ${k ? '' : 'disabled'}`) + ico('go', 'right', 'Semaine suivante', `data-to="etape-${p.id}-${k + 1}" ${k < p.n - 1 ? '' : 'disabled'}`), 'programme-' + p.id) +
+    `<section class="pan"><div class="bt"><b>Volume</b>${ico('wkF', 'minus', 'Moins de volume', `${at} data-v="${Math.max(0, pc - 10)}" ${pc ? '' : 'disabled'}`)}<output class="wide">${pc} %</output>${ico('wkF', 'plus', 'Plus de volume', `${at} data-v="${Math.min(200, pc + 10)}" ${pc < 200 ? '' : 'disabled'}`)}</div>${seg('wkF', String(pc), [['0', 'Repos'], ['60', 'Allégée'], ['100', 'Normale'], ['120', 'Chargée']], at)}${o?.f !== undefined ? `<button class="lk in" data-a="wkF" ${at} data-v="">Reprendre la progression prévue</button>` : ''}</section>
+    ${f ? `<section class="pan"><h2>Séances</h2><p class="sub">${v ? `${L.dur(v)} en tout. ` : ''}${o?.l ? 'Tes changements ne touchent que cette semaine.' : 'Ce que tu changes ici ne touche que cette semaine.'}</p>${wkGrid(p, k, f)}${o?.l ? btn('wkBase', 'Revenir à la semaine type', 'soft', at) : ''}</section>` : '<p class="sub">Aucune séance cette semaine-là.</p>'}`;
+}
+// Ajouter une séance : le sport, puis la séance
+let PK = null; // { id programme, w semaine, d jour, sp, all }
+const pkList = () => { const p = own(PK.id); if (PK.w < 0) return p.wk; const o = p.ov[PK.w] ||= {}; return o.l ||= structuredClone(p.wk); };
+const pkSheet = () => { const day = JOURS.find(x => x[0] === PK.d)[1];
+  if (!PK.sp) { const l = PK.all ? [...SPORTS, ...S.mine].map(s => s.id) : mySp().map(s => s.id); return head(`${day} : quel sport ?`) + `<div class="pk">${['muscu', ...l].map(x => `<button data-a="pkSp" data-v="${x}">${chip(x)}<span>${esc(spName(x))}</span></button>`).join('')}</div>${PK.all ? '' : btn('pkAll', 'Voir tous les sports', 'soft')}`; }
+  const gym = PK.sp === 'muscu', s = !gym && spOf(PK.sp), row = (a, d, n, x) => `<li class="ag"><button data-a="${a}" ${d}><span><b>${esc(n)}</b><span>${x}</span></span>${ic('plus')}</button></li>`;
+  const mine = gym ? [...S.tpls.filter(t => t.pg === PK.id), ...allByUse()] : [...S.seqs.filter(q => q.pg === PK.id && q.sp === PK.sp), ...seqsOf(PK.sp)];
+  return head(`${chip(PK.sp, 'sm')}${esc(spName(PK.sp))}`) + (gym ? '' : btn('pkFree', `Juste une durée${s.k === 'dist' ? ' ou une distance' : ''}`, 'soft')) + btn('pkNew', 'Créer une séance vierge', 'soft') +
+    (mine.length ? `<h3>${gym ? 'Tes séances' : 'Tes séances déjà créées'}</h3><ul class="ags">${mine.map(x => row('pkRef', `data-v="${x.id}"`, x.name, gym ? summary(x) : seqSum(x))).join('')}</ul>` : '') +
+    (gym ? '' : `<h3>Partir d’un type</h3><ul class="ags">${SQ.typesOf(s).map(t => row('pkTy', `data-v="${t.id}"`, t.name, esc(t.sub))).join('')}</ul>`) + btn('pkBack', 'Changer de sport', 'soft'); };
+const sesNow = () => (PK.w < 0 ? own(PK.id).wk : PL.listOf(own(PK.id), PK.w)).find(s => s.id === PK.s), sameSes = (a, b) => a.k === b.k && a.sp === b.sp && (a.k === 'f' || a.ref === b.ref);
+const sesSheet = () => { const s = sesNow(), p = own(PK.id), sp = s.sp === 'muscu' ? null : spOf(s.sp), l = PK.w < 0 ? p.wk : PL.listOf(p, PK.w);
+  return head(`${chip(s.sp, 'sm')}${esc(sesName(s))}`) + `<div class="fld">Jours<div class="wrap jj">${JOURS.map(([d, n]) => `<button data-a="sesDay" data-d="${d}" aria-pressed="${l.some(x => x.d === d && sameSes(x, s))}" aria-label="${n}">${n.slice(0, 3)}</button>`).join('')}</div></div>
+    <div class="grid2">${s.k === 'f' ? `<label class="fld">Minutes<input id="sesm" inputmode="numeric" data-i="ses" data-f="min" value="${s.min}" autocomplete="off"></label>${sp.k === 'dist' ? `<label class="fld">${sp.m ? 'Mètres' : 'Kilomètres'} <input id="sesk" inputmode="decimal" data-i="ses" data-f="km" value="${s.km ? kmTxt(sp, s.km) : ''}" autocomplete="off"></label>` : ''}` : ''}${sp ? `<label class="fld">Heure<input type="time" id="sesh" data-i="ses" data-f="h" value="${s.h || ''}"></label>` : ''}</div>
+    ${s.k !== 'f' && srcOf(s) ? btn('sesEdit', 'Voir et modifier la séance', 'soft') : ''}${btn('sesDel', 'Retirer', 'soft')}<div class="bar">${btn('gearDone', 'Terminé', 'main')}</div>`; };
 // ---------- Saison d'un sport
 let sea = '';
 const seaOf = id => id === 'volley' ? S.season : S.seasons[id] || null, setSea = (id, z) => { if (id === 'volley') S.season = z; else if (z) S.seasons[id] = z; else delete S.seasons[id]; };
@@ -942,6 +1003,13 @@ function vMeas(k) {
     ${k === 'attaque' || k === 'contre' ? `<label class="fld">Ta hauteur bras levé, pieds au sol (cm)<input id="reach" inputmode="numeric" data-i="reach" value="${S.set.reach || ''}" autocomplete="off"></label>` : ''}
     ${p.length ? `<section><h2>Historique</h2><ul class="mh">${[...p].reverse().slice(0, 60).map(x => `<li><b>${nf(x.v, q.d)} ${q.unit}</b><span>${fdate(x.d, { day: 'numeric', month: 'long', year: 'numeric' })}${x.id ? '' : ', en séance'}</span>${x.id ? ico('measDel', 'trash', 'Supprimer', `data-id="${x.id}"`) : ''}</li>`).join('')}</ul></section>` : ''}`;
 }
+// Contenu d'un programme : nombre de séances par semaine, ajout au planning, arrêt et ménage
+const pgCount = (p, o) => Array.from({ length: p.n }, (_, k) => [...o.events, ...o.plan].filter(x => x.pw === k).length);
+const addPg = o => { for (const k of ['seqs', 'tpls', 'events', 'plan']) S[k].push(...o[k]); };
+const cleanPg = id => { S.tpls = S.tpls.filter(t => t.pg !== id || S.live?.tpl === t.id || S.plan.some(x => x.tpl === t.id && !x.log)); S.seqs = S.seqs.filter(q => q.pg !== id || S.events.some(e => e.wo === q.id)); };
+const stopPg = o => { S.prog = S.prog.filter(x => x.id !== o.id); S.events = S.events.filter(e => e.pg !== o.id || L.evDone(e)); S.plan = S.plan.filter(x => x.pg !== o.id || x.log); cleanPg(o.id); };
+const addSes = o => { const s = { id: uid(), d: PK.d, sp: PK.sp, ...o }; pkList().push(s); PK.s = s.id; save(); render(); open(sesSheet); };
+let edRet = ''; // page du programme où revenir après avoir modifié une de ses séances
 let hf = '';
 const vHist = () => { const all = acts(), ids = [...new Set(all.map(a => a.sp))], ls = all.filter(a => !hf || a.sp === hf), by = {}; if (hf && !ids.includes(hf)) hf = ''; ls.slice(0, 200).forEach(a => (by[a.date.slice(0, 7)] ||= []).push(a)); return top('Journal', '', 'hist') + (ids.length > 1 ? `<div class="chips scroll ico">${['', ...ids].map(id => `<button data-a="hf" data-v="${id}" aria-pressed="${id === hf}">${id ? chip(id, 'xs') + esc(spName(id)) : 'Tout'}</button>`).join('')}</div>` : '') + (ls.length ? Object.entries(by).map(([m, l]) => `<section class="pan"><div class="ph2"><h2>${cap(fdate(m + '-01', { month: 'long', year: 'numeric' }))}</h2><span>${l.length} fois, ${L.dur(l.reduce((n, a) => n + a.min, 0) || 0)}</span></div><ul class="feed">${l.map(actCard).join('')}</ul></section>`).join('') + (ls.length > 200 ? '<p class="sub">Les 200 plus récentes.</p>' : '') : empty('Aucune activité', 'Tout ce que tu fais apparaîtra ici.', btn('add', 'Noter une activité', 'main'))); };
 
@@ -1172,10 +1240,27 @@ const A = {
   ev: d => open(evSheet(d.id)), gearDone: () => { close(); render(); },
   evFeel: d => { const e = S.events.find(x => x.id === d.id); e.ok = true; e.feel = e.feel === +d.v ? 0 : +d.v; save(); drawSheet(); render(); },
   evDel: d => { close(); undoable('Retiré du planning.', () => { const e = S.events.find(x => x.id === d.id); const z = seaOf(e.sp || 'volley'); if (e.auto && z) (z.skip ||= []).push(e.auto); S.events = S.events.filter(x => d.all ? !(x.serie === e.serie && x.date >= e.date) : x !== e); }); },
-  pgNew: d => { const p = PG(d.id); PN = { p: p.id, from: today(), days: [...p.days] }; open(pgSheet); }, pgDay: d => { const n = +d.d; PN.days = PN.days.includes(n) ? PN.days.filter(x => x !== n) : [...PN.days, n]; drawSheet(); },
-  pgOk: () => { const p = PG(PN.p); if (!PN.from || PN.from < today() || pgOn(p.id)) return; close(); undoable('Programme ajouté à ton planning.', () => { const o = PRG.make(p, PN.from, PN.days, uid); S.prog.push(o.prog); for (const k of ['seqs', 'tpls', 'events', 'plan']) S[k].push(...o[k]); S.sports ||= []; if (p.sp !== 'muscu' && !S.sports.includes(p.sp)) S.sports.push(p.sp); }); scrollTo(0, 0); },
-  pgAgain: d => { const o = pgOn(d.id), p = PG(d.id); undoable(`Semaine ${+d.w + 1} reprogrammée, la suite est décalée.`, () => { PRG.again(p.run ? S.events : S.plan, o.id, +d.w, p.per, pgDone, today(), uid); }); },
-  pgStop: d => { const o = pgOn(d.id); undoable('Programme arrêté. Tes séances faites sont gardées.', () => { S.prog = S.prog.filter(x => x !== o); S.events = S.events.filter(e => e.pg !== o.id || L.evDone(e)); S.plan = S.plan.filter(x => x.pg !== o.id || x.log); S.tpls = S.tpls.filter(t => t.pg !== o.id || S.live?.tpl === t.id); S.seqs = S.seqs.filter(q => q.pg !== o.id || S.events.some(e => e.wo === q.id)); }); },
+  pgNew: d => { const p = PG(d.id); PN = { p: p.id, from: p.wk ? monday(today()) === today() ? today() : nextMon() : today(), days: [...(p.days || [])] }; open(pgSheet); }, pgDay: d => { const n = +d.d; PN.days = PN.days.includes(n) ? PN.days.filter(x => x !== n) : [...PN.days, n]; drawSheet(); }, pgFr: d => { PN.from = d.v; drawSheet(); },
+  pgOk: () => { const p = PG(PN.p); if (!PN.from || PN.from < today() || pgOn(p.id)) return; close(); undoable('Programme ajouté à ton planning.', () => { let o; if (p.wk) { const id = uid(); o = { ...PL.plan(p, PN.from, id, srcOf, spOf, uid, usualPace), prog: { id, p: p.id, from: PN.from, days: [], sig: pgSig(p) } }; o.prog.c = pgCount(p, o); } else o = PRG.make(p, PN.from, PN.days, uid); S.prog.push(o.prog); addPg(o); S.sports ||= []; pgSp(p).forEach(x => { if (x !== 'muscu' && !S.sports.includes(x)) S.sports.push(x); }); }); scrollTo(0, 0); },
+  pgAgain: d => { const o = pgOn(d.id); undoable(`Semaine ${+d.w + 1} reprogrammée, la suite est décalée.`, () => { o.from = addDays(o.from, PRG.again([S.events, S.plan], o.id, +d.w, perOf(o, +d.w), pgDone, today(), uid)); }); },
+  pgStop: d => { const o = pgOn(d.id); undoable('Programme arrêté. Tes séances faites sont gardées.', () => stopPg(o)); },
+  // Programme modifié en cours de route : ce qui reste à venir est refait, ce qui est fait ne bouge pas
+  pgUpd: d => { const p = own(d.id), o = pgOn(d.id), k = today(), w = pgNow(o).w; undoable('Planning mis à jour.', () => {
+    const n = PL.plan(p, o.from, o.id, srcOf, spOf, uid, usualPace), done = new Set(pgList(o).filter(pgDone).map(x => x.date)), ok = x => x.date >= k && x.pw >= w && !done.has(x.date), old = x => x.pg !== o.id || pgDone(x) || x.date < k;
+    o.c = pgCount(p, n); o.sig = pgSig(p); S.events = S.events.filter(old); S.plan = S.plan.filter(old); n.events = n.events.filter(ok); n.plan = n.plan.filter(ok); addPg(n); cleanPg(o.id); }); },
+  pgMake: () => { const p = PL.blank(uid()); if (S.pgs.some(x => x.name === p.name)) p.name += ` ${S.pgs.length + 1}`; S.pgs.push(p); save(); wkAll = false; go('programme-' + p.id); },
+  pgCopy: d => { const p = PG(d.id); let o; if (p.wk) { const m = {}, id = uid(); o = { p: { ...structuredClone(p), id, name: p.name + ' (copie)' }, tpls: S.tpls.filter(t => t.pg === p.id), seqs: S.seqs.filter(q => q.pg === p.id) }; for (const k of ['tpls', 'seqs']) o[k] = o[k].map(x => ({ ...structuredClone(x), id: m[x.id] = uid(), pg: id })); [o.p.wk, ...Object.values(o.p.ov).map(v => v.l || [])].flat().forEach(s => { s.ref = m[s.ref] || s.ref; }); } else o = PL.fromReady(p, uid); S.pgs.push(o.p); S.tpls.push(...o.tpls); S.seqs.push(...o.seqs); save(); close(); go('programme-' + o.p.id); toast('Copie créée. Change ce que tu veux.'); },
+  pgMenu: d => open(() => head(esc(own(d.id).name)) + `<div class="stack">${btn('pgCopy', 'Dupliquer', 'soft', `data-id="${d.id}"`)}${btn('pgDel', 'Supprimer', 'soft', `data-id="${d.id}"`)}</div>`),
+  pgDel: d => { close(); location.replace('#programmes'); undoable('Programme supprimé. Tes séances faites sont gardées.', () => { const o = pgOn(d.id); if (o) stopPg(o); S.pgs = S.pgs.filter(p => p.id !== d.id); S.tpls = S.tpls.filter(t => t.pg !== d.id); S.seqs = S.seqs.filter(q => q.pg !== d.id); }); },
+  pgN: d => { const p = own(d.id); p.n = Math.max(1, Math.min(PL.MAX, p.n + +d.d)); save(); render(); }, pgUp: d => { own(d.id).up = +d.v; save(); render(); }, pgLt: d => { own(d.id).light = +d.v; save(); render(); }, pgCut: d => { own(d.id).cut = +d.v; save(); render(); }, wkAll: () => { wkAll = true; render(); },
+  wkF: d => { const p = own(d.id), o = p.ov[d.w] ||= {}; if (d.v === '') delete o.f; else o.f = +d.v; if (o.f === undefined && !o.l) delete p.ov[d.w]; save(); render(); }, wkBase: d => { const p = own(d.id); undoable('Semaine type remise.', () => { delete p.ov[d.w].l; if (p.ov[d.w].f === undefined) delete p.ov[d.w]; }); },
+  sesAdd: d => { PK = { id: d.id, w: +d.w, d: +d.d, sp: '' }; open(pkSheet); }, pkSp: d => { PK.sp = d.v; drawSheet(); sheet.scrollTop = 0; }, pkBack: () => { PK.sp = ''; drawSheet(); }, pkAll: () => { PK.all = true; drawSheet(); },
+  pkFree: () => { const s = spOf(PK.sp); addSes({ k: 'f', min: s.min }); }, pkRef: d => addSes({ k: PK.sp === 'muscu' ? 't' : 's', ref: d.v, min: 0 }),
+  pkTy: d => { const s = spOf(PK.sp), t = SQ.typeOf(s, d.v), q = { id: uid(), sp: s.id, name: t.name, ty: t.id, b: SQ.build(t.b), pg: PK.id }; S.seqs.push(q); addSes({ k: 's', ref: q.id, min: 0 }); },
+  pkNew: () => { const id = uid(); if (PK.sp === 'muscu') S.tpls.push({ id, name: 'Nouvelle séance', cat: 'muscu', items: [], pg: PK.id }); else S.seqs.push({ id, sp: PK.sp, name: 'Nouvelle séance', b: [{ r: 1, st: [] }], pg: PK.id }); addSes({ k: PK.sp === 'muscu' ? 't' : 's', ref: id, min: 0 }); A.sesEdit(); },
+  sesOpen: d => { PK = { id: d.id, w: +d.w, s: d.s }; open(sesSheet); }, sesEdit: () => { const s = sesNow(); edRet = location.hash.slice(1); close(); openItem = -1; go((s.k === 't' ? 'edit-' : 'modif-') + s.ref); },
+  sesDay: d => { const s = sesNow(), l = pkList(), day = +d.d, on = l.filter(x => x.d === day && sameSes(x, s)); if (on.length) { const left = l.filter(x => !on.includes(x)), nx = left.find(x => sameSes(x, s)); if (!nx) return toastIn('Garde au moins un jour, ou touche Retirer.'); l.splice(0, l.length, ...left); if (on.some(x => x.id === PK.s)) PK.s = nx.id; } else l.push({ ...s, id: uid(), d: day }); save(); render(); drawSheet(); },
+  sesDel: () => { const l = pkList(); close(); undoable('Séance retirée.', () => { l.splice(0, l.length, ...l.filter(s => s.id !== PK.s)); }); },
   bodyNew: () => open(bodySheet), bodyOk: () => { const day = $('#bdy').value, l = bodyT().map(q => [q.k, L.num($('#bd-' + q.k).value)]).filter(x => x[1] > 0); if (!day || day > today()) return toastIn('Choisis une date passée ou aujourd’hui.'); if (!l.length) return toastIn('Remplis au moins une mesure.'); close(); undoable(l.length > 1 ? 'Mesures notées.' : 'Mesure notée.', () => { S.meas = S.meas.filter(m => !(m.d === day && l.some(x => x[0] === m.k))); l.forEach(([k, v]) => S.meas.push({ id: uid(), k, d: day, v })); }); go('corps'); },
   voice: () => { S.set.voice = !S.set.voice; save(); render(); if (S.set.voice && !VX.can()) { S.set.voice = false; save(); render(); return toast('Ce navigateur ne sait pas lire à voix haute.'); } S.set.voice ? VX.say('Voix activée.') : VX.hush(); toast(S.set.voice ? 'Voix activée. Monte le son du téléphone.' : 'Voix coupée.'); },
   ssNew: d => { const l = d.live ? S.live.items : eT().items; U = { live: !!d.live, sel: d.live ? [S.live.cur] : [], rest: 90 }; if (d.live && curSet(l[S.live.cur]) < 0) U.sel = []; open(ssSheet); }, ssPick: d => { const n = +d.n; U.sel = U.sel.includes(n) ? U.sel.filter(x => x !== n) : [...U.sel, n]; drawSheet(); },
@@ -1279,6 +1364,8 @@ const I = {
   bt: () => { B.est = false; B.min = L.num($('#bh').value) * 60 + L.num($('#bm').value) + ($('#bs') ? L.num($('#bs').value) / 60 : 0); const p = $('#bp'); if (p) { p.textContent = L.pace(spOf(B.sp), B.km, B.min); $('#bhint').textContent = ''; } }, bf: (el, d) => { B[d.f] = el.value; },
   wme: el => { W.me = el.value; }, sme: el => { S.set.me = el.value.trim(); }, nname: el => { N.name = el.value; }, pkm: el => { Q.km = el.value; },
   evkm: (el, d) => { const e = S.events.find(x => x.id === d.id), v = Math.max(0, L.num(el.value)); e.km = v / (evSp(e).m ? 1000 : 1); evNum(e); }, evt: (el, d) => { const e = S.events.find(x => x.id === d.id); e.min = Math.max(0, L.readDur(el.value)); evNum(e); }, evdp: (el, d) => { const e = S.events.find(x => x.id === d.id); e.dp = Math.max(0, L.num(el.value)); e.own = true; },
+  pgn: el => { own(el.dataset.id).name = el.value.trim() || 'Mon programme'; save(); },
+  ses: el => { const l = pkList(), s = l.find(x => x.id === PK.s), f = el.dataset.f, v = f === 'h' ? el.value : L.num(el.value) || 0; if (f === 'h') s.h = v; else if (f === 'min') s.min = Math.min(1440, Math.max(1, v)); else if (v > 0) { const sp = spOf(s.sp); s.km = Math.min(1000, sp.m ? v / 1000 : v); if (!PK.mt) { s.min = Math.max(5, Math.min(1440, Math.round(s.km * (usualPace(s.sp) || sp.min / ({ velo: 30, natation: 1.5, running: 7.5 }[s.sp] || 8)) / 5) * 5)); $('#sesm').value = s.min; } } else delete s.km; if (f === 'min') PK.mt = 1; save(); },
   popp: el => { Q.opp = el.value; }, ph: el => { Q.h = el.value; }, mtxt: el => { G.txt = el.value; },
   evf: (el, d) => { const e = S.events.find(x => x.id === d.id); e[d.f] = el.value; e.own = true; }, zd: (el, d) => { Z.days[d.d][d.f] = d.f === 'min' ? Math.max(1, L.num(el.value)) : el.value; },
   pmin: el => { Q.min = L.num(el.value); }, evmin: (el, d) => { const e = S.events.find(e => e.id === d.id); e.min = Math.max(1, L.num(el.value)); e.own = true; },
@@ -1318,12 +1405,13 @@ async function exportData() {
 }
 
 // ---------- Rendu
-const V = { aujourdhui: vHome, seances: vTpls, sport: vSeq, modif: vSeqEd, guide: vRun, seance: vTpl, edit: vEdit, exos: vExos, exo: vExo, figures: vSkills, figure: vSkill, planning: vPlan, live: vLive, bilan: vLog, progres: vProg, historique: vHist, mesure: vMeas, corps: vBody, profil: vProfil, programmes: vProgs, programme: vProgr, semaine: vWeek, mois: vRecap('month'), annee: vRecap('year'), ajout: vAdd, reglages: vSet };
-const TAB = { aujourdhui: 0, seances: 2, sport: 2, modif: 2, seance: 2, edit: 2, exos: 2, exo: 2, figures: 2, figure: 2, planning: 1, progres: 3, historique: 3, programmes: 2, programme: 2, semaine: 3, mois: 3, annee: 3, bilan: 3, ajout: 2 };
+const V = { aujourdhui: vHome, seances: vTpls, sport: vSeq, modif: vSeqEd, guide: vRun, seance: vTpl, edit: vEdit, exos: vExos, exo: vExo, figures: vSkills, figure: vSkill, planning: vPlan, live: vLive, bilan: vLog, progres: vProg, historique: vHist, mesure: vMeas, corps: vBody, profil: vProfil, programmes: vProgs, programme: vProgr, etape: vPgWk, semaine: vWeek, mois: vRecap('month'), annee: vRecap('year'), ajout: vAdd, reglages: vSet };
+const TAB = { aujourdhui: 0, seances: 2, sport: 2, modif: 2, seance: 2, edit: 2, exos: 2, exo: 2, figures: 2, figure: 2, planning: 1, progres: 3, historique: 3, programmes: 2, programme: 2, etape: 2, semaine: 3, mois: 3, annee: 3, bilan: 3, ajout: 2 };
 let charts = [], lastR = '', depth = 0;
 const NAV = [['aujourdhui', 'home', 'Accueil'], ['planning', 'cal', 'Planning'], ['seances', 'list', 'Séances'], ['progres', 'chart', 'Progrès']];
 function render() {
   const [r, id] = route(), f = V[r] || vHome, a = document.activeElement, key = a?.dataset?.a && main.contains(a) ? JSON.stringify({ ...a.dataset }) : a?.id && main.contains(a) ? '#' + a.id : '';
+  if (!['edit', 'modif'].includes(r)) edRet = '';
   C.reset(); charts = []; L.setBody(S.meas.filter(m => m.k === 'poids'));
   const chipX = [...main.querySelectorAll('.chips')].map(c => c.scrollLeft);
   main.innerHTML = f(id); main.className = 'v-' + (V[r] ? r : 'aujourdhui'); document.querySelectorAll('meta[name=theme-color]').forEach((m, i) => { m.content = f === vHome && S.sports ? '#1b46d1' : i ? '#0b0c0f' : '#f3f4f7'; }); document.body.classList.toggle('inlive', r === 'live' || r === 'guide'); document.body.classList.toggle('inwel', !S.sports && f === vHome);

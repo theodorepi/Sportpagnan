@@ -61,8 +61,8 @@ test('programmes : conformes à leurs sources, planifiés et reportables', async
   for (const p of P.PROGS) { const o = P.make(p, '2026-12-30', p.days, uid), l = [...o.events, ...o.plan]; assert.equal(l.length, P.weeks(p) * p.per); assert.ok(l.every(x => x.date >= '2026-12-30')); assert.deepEqual([...l].map(x => x.date), [...l].map(x => x.date).sort()); assert.ok(P.okProg(o.prog)); assert.ok(o.seqs.every(Q.okSeq)); assert.ok(o.tpls.every(t => t.items.every(i => EXOS.some(e => e.id === i.ex)))); if (p.gap) assert.ok(P.spaced(p.days)); }
   const m = P.PROGS[2], by = {}; 'abcd'.split('').forEach(k => m.t[k][1].forEach(i => { const g = EXOS.find(e => e.id === i.ex).group; by[g] = (by[g] || 0) + i.sets; })); assert.ok(by.Pectoraux === 10 && by.Dos === 10 && by.Quadriceps === 10 && by.Ischios + by.Fessiers === 10, JSON.stringify(by));
   assert.ok(!P.spaced([1, 2, 4])); assert.ok(!P.spaced([0, 1, 3])); assert.ok(P.spaced([0, 2, 4]));
-  const o = P.make(run, '2026-12-28', [1, 3, 5], uid), id = o.prog.id; o.events[0].ok = true; P.again(o.events, id, 0, 3, e => !!e.ok, '2026-12-29', uid); assert.equal(o.events.length, 28); assert.equal(o.events[0].date, '2026-12-28'); assert.equal(o.events[1].date, '2027-01-06'); assert.equal(o.events.at(-1).date, '2027-01-04'); assert.equal(o.events.at(-1).pw, 0);
-  P.again(o.events, id, 0, 3, e => !!e.ok, '2027-02-01', uid); assert.equal(o.events.length, 28); assert.deepEqual(P.last(o.events, id, 0, 3).map(x => x.date), ['2027-02-01', '2027-02-03', '2027-02-05']);
+  const o = P.make(run, '2026-12-28', [1, 3, 5], uid), id = o.prog.id; o.events[0].ok = true; P.again([o.events], id, 0, 3, e => !!e.ok, '2026-12-29', uid); assert.equal(o.events.length, 28); assert.equal(o.events[0].date, '2026-12-28'); assert.equal(o.events[1].date, '2027-01-06'); assert.equal(o.events.at(-1).date, '2027-01-04'); assert.equal(o.events.at(-1).pw, 0);
+  P.again([o.events], id, 0, 3, e => !!e.ok, '2027-02-01', uid); assert.equal(o.events.length, 28); assert.deepEqual(P.last(o.events, id, 0, 3).map(x => x.date), ['2027-02-01', '2027-02-03', '2027-02-05']);
 });
 
 test('profil : meilleures performances et compléments', async () => {
@@ -74,4 +74,19 @@ test('profil : meilleures performances et compléments', async () => {
   assert.equal(B.extras([e('2026-01-01', { gr: '1:18:30' }), e('2026-02-01', { gr: '1:12:05' })], { id: 'hyrox', k: 'temps', mark: 'Temps' }).mark.gr, '1:12:05');
   assert.deepEqual(B.extras([e('2026-01-01', { kind: 'match', res: '3-1' }), e('2026-01-08', { kind: 'match', res: '3-0' }), e('2026-01-15', { kind: 'match', res: '1-3' })], { id: 'volley', k: 'club' }).win, { n: 2, of: 3, run: 2 });
   assert.deepEqual(B.extras([e('2026-01-05', { km: 5 }), e('2026-01-07', { km: 7 }), e('2026-01-13', { km: 10 })], { id: 'running', k: 'dist' }).week, { d: '2026-01-05', v: 12, u: 'km' });
+});
+
+test('programmes créés : progression, semaines à part, planning multisport', async () => {
+  const P = await import('../js/plans.js'), R = await import('../js/programmes.js'), Q = await import('../js/seances.js'); let n = 0; const uid = () => 'k' + n++;
+  const p = { ...P.blank('pp'), n: 5, up: 10, light: 4, cut: 50 }; assert.ok(P.okPlan(p));
+  assert.deepEqual([0, 1, 2, 3, 4].map(k => Math.round(P.factor(p, k) * 100)), [100, 110, 120, 60, 130]); assert.equal(P.factor({ ...p, n: 40, light: 0 }, 39), 2);
+  assert.deepEqual(P.scaleItems([{ ex: 'a', sets: 3 }, { ex: 'b', sets: 1 }], .5).map(i => i.sets), [2, 1]);
+  const b = Q.build(['10min|Footing|1', [6, '400m|Vite|3', '90s|Trot|0'], '5min|Calme|0']), h = P.scaleB(b, 1.5); assert.deepEqual([h[0].st[0].v, h[1].r, h[1].st[0].v, h[2].st[0].v], [600, 9, 400, 300]);
+  assert.equal(P.scaleB(Q.build(['30min|Footing|1']), 1.1)[0].st[0].v, 1980); assert.equal(P.scaleKm(10, 1.1), 11); assert.equal(P.scaleKm(1.5, .6, true), .9);
+  const tpl = { id: 'tt', name: 'Haut', cat: 'muscu', items: [{ ex: 'curl-barre', sets: 4, lo: 8, hi: 12, rest: 60 }] }, sq = { id: 'qq', sp: 'running', name: 'VMA', b }, sp = id => ({ id, k: id === 'running' ? 'dist' : 'club', min: 90 });
+  p.wk = [{ id: 'a', d: 1, k: 't', ref: 'tt', sp: 'muscu', min: 0 }, { id: 'b', d: 0, k: 's', ref: 'qq', sp: 'running', min: 0 }, { id: 'c', d: 3, k: 'f', sp: 'volley', min: 90, h: '20:00' }, { id: 'd', d: 5, k: 't', ref: 'parti', sp: 'muscu', min: 0 }]; p.ov = { 1: { f: 0 }, 2: { l: [p.wk[0]] } }; assert.ok(P.okPlan(p));
+  const o = P.plan(p, '2027-01-04', 'inst', s => ({ tt: tpl, qq: sq })[s.ref], sp, uid); assert.equal(o.plan.length, 4); assert.equal(o.events.length, 6); assert.deepEqual(o.events.slice(0, 2).map(e => [e.date, e.sp, e.min]), [['2027-01-06', 'volley', 90], ['2027-01-10', 'running', o.events[1].min]]);
+  assert.ok(o.seqs.every(Q.okSeq)); assert.ok([...o.seqs, ...o.tpls].every(x => x.pg === 'inst')); assert.equal(o.tpls.length, 3); assert.equal(tpl.items[0].sets, 4);
+  const sh = R.again([o.events, o.plan], 'inst', 2, 1, () => false, '2027-01-04', uid); assert.equal(sh, 7); assert.equal(o.plan[1].date, '2027-01-25'); assert.equal(o.plan[0].date, '2027-01-04');
+  for (const r of R.PROGS) { const c = P.fromReady(r, uid); assert.ok(P.okPlan(c.p), r.id); const all = P.plan(c.p, '2027-01-04', 'z', s => [...c.tpls, ...c.seqs].find(x => x.id === s.ref), sp, uid); assert.equal(all.events.length + all.plan.length, R.weeks(r) * r.per); const m = R.make(r, '2027-01-04', r.days, uid); assert.deepEqual([...all.events, ...all.plan].map(x => x.date).sort(), [...m.events, ...m.plan].map(x => x.date).sort()); }
 });

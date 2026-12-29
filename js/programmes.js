@@ -54,11 +54,15 @@ export function make(p, from, days, uid) {
   return o;
 }
 // Les dernières séances d'une semaine : quand elle est refaite, seules les nouvelles comptent
-export const last = (list, pg, w, per) => list.filter(x => x.pg === pg && x.pw === w).sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : 0).slice(-per);
-// Refaire une semaine : elle est reprogrammée en entier à partir d'aujourd'hui au plus tôt, et la suite se décale d'autant
-export function again(list, pg, w, per, done, today, uid) {
-  const l = last(list, pg, w, per); let n = 7; while (addDays(l[0].date, n) < today) n += 7;
-  const copy = l.filter(done).map(x => ({ id: uid(), date: addDays(x.date, n), pg, pw: w, ...(x.tpl ? { tpl: x.tpl } : { sp: x.sp, kind: 'entr', feel: 0, h: '', min: x.min, wo: x.wo, name: x.name }) }));
-  list.filter(x => x.pg === pg && x.pw >= w && !done(x)).forEach(x => { x.date = addDays(x.date, n); }); list.push(...copy); return list;
+export const last = (list, pg, w, per) => list.filter(x => x.pg === pg && x.pw === w).sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : 0).slice(per ? -per : Infinity);
+// Refaire une semaine : elle est reprogrammée en entier à partir d'aujourd'hui au plus tôt, et la suite se décale d'autant. Rend le nombre de jours ajoutés
+export function again(lists, pg, w, per, done, today, uid) {
+  const l = last(lists.flat(), pg, w, per); let n = 7; if (!l.length) return 0; while (addDays(l[0].date, n) < today) n += 7;
+  const cp = l.filter(done);
+  for (const list of lists) {
+    const copy = list.filter(x => cp.includes(x)).map(x => ({ id: uid(), date: addDays(x.date, n), pg, pw: w, ...(x.tpl ? { tpl: x.tpl } : { sp: x.sp, kind: 'entr', feel: 0, h: '', min: x.min, ...(x.wo && { wo: x.wo }), ...(x.name && { name: x.name }), ...(!x.wo && x.km && { km: x.km }) }) }));
+    list.forEach(x => { if (x.pg === pg && x.pw >= w && !done(x)) x.date = addDays(x.date, n); }); list.push(...copy);
+  }
+  return n;
 }
-export const okProg = o => !!o && [o.id, o.p].every(k => typeof k === 'string' && /^[a-z0-9-]+$/.test(k)) && PROGS.some(p => p.id === o.p) && /^\d{4}-\d\d-\d\d$/.test(o.from) && Array.isArray(o.days) && o.days.every(d => Number.isInteger(d) && d >= 0 && d < 7);
+export const okProg = o => !!o && [o.id, o.p].every(k => typeof k === 'string' && /^[a-z0-9-]+$/.test(k)) && /^\d{4}-\d\d-\d\d$/.test(o.from) && Array.isArray(o.days) && o.days.every(d => Number.isInteger(d) && d >= 0 && d < 7) && (o.c === undefined || (Array.isArray(o.c) && o.c.every(Number.isInteger))) && (o.sig === undefined || typeof o.sig === 'number');
