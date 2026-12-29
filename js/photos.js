@@ -12,13 +12,16 @@ export const url = async id => { if (!urls.has(id)) { const b = await get(id).ca
 export const ready = id => urls.get(id) || '';
 
 export const image = src => new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ko(new Error('image')); i.src = src; });
+const bin = v => { const s = atob(v.slice(23)), a = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) a[i] = s.charCodeAt(i); return new Blob([a], { type: 'image/jpeg' }); };
+// Pas de toBlob : Chrome y attend un moment d'inactivité, et ne répond parfois jamais
+export const jpeg = (cv, q) => { const v = cv.toDataURL('image/jpeg', q); if (!v.startsWith('data:image/jpeg;base64,')) throw new Error('image'); return bin(v); };
 // Réduit la photo ; la redessiner retire aussi le lieu et l'appareil notés dans le fichier d'origine
 export async function shrink(file, max = 1600) {
   const u = URL.createObjectURL(file);
   try {
     const i = await image(u), k = Math.min(1, max / Math.max(i.naturalWidth, i.naturalHeight)), c = document.createElement('canvas');
     c.width = Math.max(1, Math.round(i.naturalWidth * k)); c.height = Math.max(1, Math.round(i.naturalHeight * k)); c.getContext('2d').drawImage(i, 0, 0, c.width, c.height);
-    const b = await new Promise(r => c.toBlob(r, 'image/jpeg', .82)); if (!b) throw new Error('image'); return b;
+    return jpeg(c, .82);
   } finally { URL.revokeObjectURL(u); }
 }
 // Retire les photos qui ne servent plus. Une heure de marge : une autre fenêtre peut être en train d'en ajouter.
@@ -31,5 +34,5 @@ const toText = b => new Promise((ok, ko) => { const r = new FileReader(); r.onlo
 export async function dump(ids) { const out = []; for (const id of ids) { const b = await get(id).catch(() => null); if (b) out.push(`${JSON.stringify(id)}:${JSON.stringify(await toText(b))}`); } return out; }
 export const okPhotos = o => o === undefined || (!!o && typeof o === 'object' && Object.entries(o).every(([k, v]) => /^[a-z0-9]+$/.test(k) && typeof v === 'string' && v.startsWith('data:image/jpeg;base64,')));
 export async function restore(o = {}) {
-  for (const [id, v] of Object.entries(o)) { const s = atob(v.slice(23)), a = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) a[i] = s.charCodeAt(i); await put(id, new Blob([a], { type: 'image/jpeg' })); const u = urls.get(id); if (u) { URL.revokeObjectURL(u); urls.delete(id); } }
+  for (const [id, v] of Object.entries(o)) { await put(id, bin(v)); const u = urls.get(id); if (u) { URL.revokeObjectURL(u); urls.delete(id); } }
 }

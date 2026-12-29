@@ -36,3 +36,20 @@ test('escalade : réussis, ratés et meilleure cotation', () => {
 });
 test('revenir à l’étape précédente efface son relevé', () => { const v = Q.begin(mk(run, 'vma'), 0); Q.next(v, 5000); Q.next(v, 90000); assert.equal(v.laps.length, 2); Q.prev(v, 91000); assert.equal(v.n, 1); assert.equal(v.laps.length, 1); });
 test('trail, VTT et home-trainer ne sont reconnus que si on suit ces sports', () => { assert.equal(sportOf('Trail Run'), 'running'); like(['trail', 'ht']); assert.equal(sportOf('Trail Run'), 'trail'); assert.equal(sportOf('Virtual Ride'), 'ht'); assert.equal(sportOf('Mountain Bike Ride'), 'velo'); like([]); });
+
+test('ateliers : chaque sport a les siens, lisibles et sans doublon', async () => {
+  const { SPORTS } = await import('../js/sports.js'), Q = await import('../js/seances.js'), A = await import('../js/ateliers.js');
+  for (const s of SPORTS) {
+    assert.ok(A.LIB[s.id], s.id); const l = Q.libOf(s).flatMap(g => g.st), names = l.map(x => x.n + x.v + x.u);
+    assert.ok(l.length > 9, s.id); assert.equal(new Set(names).size, names.length, s.id + ' ' + names.filter((n, i) => names.indexOf(n) !== i)); assert.ok(Q.okSeq({ id: 'a', sp: s.id, name: 'a', b: [{ r: 1, st: l }] }), s.id);
+    l.forEach(x => { const q = A.quick(s, x); assert.ok(q.length === 5 && q.every(v => v > 0), s.id + x.n); });
+    const ty = Q.typesOf(s).map(t => t.id); Object.keys(A.LIB[s.id]).flatMap(k => (k.split('#')[1] || '').split(',')).filter(Boolean).forEach(t => assert.ok(ty.includes(t) || /^(cardio|compet|phys|depl|sable)$/.test(t), s.id + ' ' + t));
+    const two = Q.typeOf(s, ty.slice(0, 2).join('+')); assert.ok(Q.okSeq({ id: 'a', sp: s.id, name: two.name, ty: two.id, b: Q.build(two.b) }), s.id);
+  }
+});
+test('plusieurs types dans une séance', async () => {
+  const { SPORTS } = await import('../js/sports.js'), Q = await import('../js/seances.js'), e = SPORTS.find(s => s.id === 'escalade');
+  assert.equal(Q.toggleTy(e, 'bloc', 'voie'), 'bloc+voie'); assert.equal(Q.toggleTy(e, 'bloc+voie', 'bloc'), 'voie'); assert.equal(Q.typeOf(e, 'bloc+voie').name, 'Bloc et voie'); assert.equal(Q.typeOf(e, 'bloc'), Q.typesOf(e)[0]);
+  const b = Q.typeOf(e, 'bloc+voie').b; assert.match(b[0], /Échauffement/); assert.match(b.at(-1), /Retour/); assert.equal(b.filter(x => /Échauffement/.test(x)).length, 1);
+  assert.ok(Q.detOf(e, '', 'bloc+voie').opts.includes('6A') && Q.detOf(e, '', 'bloc+voie').opts.includes('6a')); assert.equal(Q.detOf(e, '', 'poutre'), null);
+});

@@ -23,7 +23,7 @@ Lancer : `npx http-server`. Tester : `npm test`. Après chaque modification : `n
 
 ## Séances des autres sports
 
-`js/seances.js` contient les types de séances par sport (`TYPES`), l'éditeur d'étapes s'appuie sur `S.seqs`, et la séance guidée en cours est dans `S.run`.
+`js/ateliers.js` contient les étapes proposées pour chaque sport (stations, coups, éducatifs) et les valeurs suggérées. `js/seances.js` contient les types de séances par sport (`TYPES`), l'éditeur d'étapes s'appuie sur `S.seqs`, et la séance guidée en cours est dans `S.run`.
 
 ## Photos, partage et bilans
 

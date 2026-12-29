@@ -1,6 +1,8 @@
 // Séances de tous les sports hors muscu. Une séance est une liste de blocs répétés, chaque bloc une liste d'étapes.
 // Étape : n nom, u unité (t : secondes, d : mètres, r : nombre), v valeur, w ce que l'on compte, z intensité de 0 à 4, g détail (cotation, nage).
 import { nf, clock } from './logic.js';
+import { detail, groups } from './ateliers.js';
+export { quick } from './ateliers.js';
 
 export const ZN = ['Récup', 'Facile', 'Soutenu', 'Vite', 'À fond'];
 
@@ -243,7 +245,21 @@ const PAR = {
   temps: [T('seance', 'Séance complète', 'Échauffement, travail, retour au calme', '10min|Échauffement', '35min|Travail principal|2', '10min|Retour au calme|0'), T('inter', 'Intervalles', 'Efforts et repos', '10min|Échauffement', [8, '1min|Effort|3', '1min|Repos|0'], '8min|Retour au calme|0')],
 };
 export const typesOf = s => TYPES[s.id] || PAR[s.k] || PAR.temps;
-export const typeOf = (s, id) => typesOf(s).find(t => t.id === id);
+// Une séance peut mêler plusieurs types : leurs identifiants se suivent, séparés par +
+export const tyList = (s, ty) => String(ty || '').split('+').map(id => typesOf(s).find(t => t.id === id)).filter(Boolean);
+const low = n => n[0].toLowerCase() + n.slice(1), nameAnd = l => l.map((t, i) => (i ? i === l.length - 1 ? ' et ' : ', ' : '') + (i && !/^[0-9A-Z]{2}/.test(t.name) ? low(t.name) : t.name)).join('');
+const isIn = x => typeof x === 'string' && /échauffement|mise en route|mise en jambes|détente|^\d+min\|(corde|respiration)/i.test(x), isOut = x => typeof x === 'string' && /retour|étirements|relaxation|descente et rangement/i.test(x);
+// Le travail d'un type, sans son échauffement ni son retour au calme
+export const core = t => { let l = [...t.b]; if (l.length > 1 && isIn(l[0])) l = l.slice(1); if (l.length > 1 && isOut(l.at(-1))) l = l.slice(0, -1); return l; };
+export function typeOf(s, ty) {
+  const l = tyList(s, ty); if (l.length < 2) return l[0]; const a = l.map(t => t.b[0]).find(isIn), z = l.map(t => t.b.at(-1)).findLast(isOut);
+  return { id: l.map(t => t.id).join('+'), name: nameAnd(l), sub: '', b: [...(a ? [a] : []), ...l.flatMap(core), ...(z ? [z] : [])] };
+}
+export const toggleTy = (s, ty, id) => { const l = tyList(s, ty).map(t => t.id); return (id ? l.includes(id) ? l.filter(x => x !== id) : [...l, id] : []).join('+'); };
+// Ateliers du sport, prêts à ajouter
+const libs = new Map();
+export const libOf = (s, ty = '') => groups(s, ty).map(g => { if (!libs.has(g.st)) libs.set(g.st, g.st.map(step)); return { ...g, st: libs.get(g.st) }; });
+export const preset = (s, n) => libOf(s).flatMap(g => g.st).find(x => x.n === n);
 
 // Ce que l'on peut compter dans une étape, en plus du temps
 const W = {
@@ -254,25 +270,32 @@ const W = {
   crossfit: ['répétitions', 'tours'], hyrox: ['wall balls', 'répétitions'], hiit: ['répétitions'], corde: ['sauts'], judo: ['entrées', 'projections', 'passages'], jjb: ['passages', 'répétitions'], mma: ['frappes', 'répétitions'], muay: ['frappes', 'répétitions'], karate: ['répétitions', 'passages'], lutte: ['entrées', 'répétitions'],
   squash: ['services', 'balles', 'points'], pickle: ['services', 'balles', 'points'], golf: ['balles', 'putts', 'trous'], arc: ['flèches', 'cibles'], petanque: ['boules'], escrime: ['touches', 'répétitions'], gym: ['passages', 'répétitions', 'tractions'], athle: ['sauts', 'lancers', 'haies', 'bonds', 'passages'], equitation: ['sauts', 'passages'], vtt: ['descentes'],
 };
-export const wordsOf = s => W[s.id] || (s.k === 'dist' ? [] : ['répétitions']);
+export const wordsOf = s => [...new Set([...(W[s.id] || (s.k === 'dist' ? [] : ['répétitions'])), ...libOf(s).flatMap(g => g.st).map(x => x.w).filter(Boolean)])];
 // Détail propre au sport : cotation en escalade, nage en natation
 const BLOC = ['4', '5', '5+', '6A', '6A+', '6B', '6B+', '6C', '6C+', '7A', '7A+', '7B', '7C', '8A'], VOIE = ['4c', '5a', '5b', '5c', '6a', '6a+', '6b', '6b+', '6c', '6c+', '7a', '7a+', '7b', '7c', '8a'];
-export const detOf = (s, w = '', ty = '') => s.id === 'escalade' ? (w ? ['blocs', 'essais', 'voies', 'longueurs'].includes(w) : !['poutre', 'conti', 'campus', 'vitesse'].includes(ty)) ? { name: 'Cotation', hint: '6A, 6b ou une couleur', opts: ['voies', 'longueurs'].includes(w) || (!w && ['voie', 'falaise', 'grande'].includes(ty)) ? VOIE : BLOC } : null
-  : s.id === 'natation' && !w ? { name: 'Nage', hint: '', opts: ['Crawl', 'Dos', 'Brasse', 'Papillon', '4 nages'] } : null;
+const some = (ty, l) => String(ty).split('+').some(t => l.includes(t));
+export const detOf = (s, w = '', ty = '') => {
+  if (s.id === 'natation') return w ? null : { name: 'Nage', hint: '', opts: ['Crawl', 'Dos', 'Brasse', 'Papillon', '4 nages'] };
+  if (s.id !== 'escalade') return null;
+  const no = ['poutre', 'conti', 'campus', 'vitesse'], vo = ['voie', 'falaise', 'grande']; if (w ? !['blocs', 'essais', 'voies', 'longueurs'].includes(w) : ty && String(ty).split('+').every(t => no.includes(t))) return null;
+  const v = w ? ['voies', 'longueurs'].includes(w) : some(ty, vo), bl = w ? !v : !v || String(ty).split('+').some(t => ![...vo, ...no].includes(t)); return { name: 'Cotation', hint: '6A, 6b ou une couleur', opts: [...(bl ? BLOC : []), ...(v ? VOIE : [])] };
+};
+// Détail d'une étape : cotation, nage, enchaînement, charge ou simple consigne. Rien pour un repos.
+export const stepDet = (s, x, ty) => detOf(s, x.u === 'r' ? x.w || 'répétitions' : '', ty) || (x.z === 0 && !x.g ? null : detail(s, x.n));
 // Réussis ou ratés, comptés un par un pendant la séance
 export const counts = (s, x) => x.u === 'r' && s.id === 'escalade' && ['blocs', 'voies', 'essais', 'longueurs'].includes(x.w);
 export const gradeRank = g => { const m = String(g || '').trim().match(/^([3-9])([abc])?(\+)?$/i); return m ? m[1] * 10 + (m[2] ? 'abc'.indexOf(m[2].toLowerCase()) * 3 + 1 : 0) + (m[3] ? 1.5 : 0) : -1; };
 export const best = l => l.filter(g => gradeRank(g) >= 0).sort((a, b) => gradeRank(b) - gradeRank(a))[0] || '';
 
-const NOMS = { dist: ['Échauffement', 'Allure facile', 'Soutenu', 'Vite', 'Récupération', 'Retour au calme'], club: ['Échauffement', 'Technique', 'Situation de jeu', 'Jeu', 'Pause', 'Étirements'], temps: ['Échauffement', 'Technique', 'Travail principal', 'Pause', 'Relaxation'] };
-const NOMS2 = { escalade: ['Échauffement', 'Blocs faciles', 'À ton niveau', 'Projets', 'Repos', 'Retour au calme'], boxe: ['Corde', 'Shadow', 'Round au sac', 'Pattes d’ours', 'Sparring', 'Repos'], natation: ['Échauffement', 'Éducatif', 'Battements', 'Nage complète', 'Vite', 'Repos'], volley: ['Échauffement', 'Service', 'Réception', 'Attaque', 'Bloc', 'Jeu', 'Étirements'], yoga: ['Respiration', 'Salutations au soleil', 'Postures debout', 'Postures au sol', 'Relaxation'] };
-export const namesOf = s => NOMS2[s.id] || NOMS[s.k];
+export const namesOf = (s, ty) => [...new Set(libOf(s, ty).flatMap(g => g.st.map(x => x.n)))];
 
 // ---------- Calculs
 export const flat = q => q.b.flatMap((b, i) => Array.from({ length: b.r }, (_, k) => b.st.map(s => ({ ...s, i, k: k + 1, of: b.r }))).flat());
 const VIT = { running: 6, velo: 2.4, natation: 23, rando: 16, marche: 11, rameur: 5, ski: 6, trail: 7.5, triathlon: 4, vtt: 3.8, ht: 2 }, MUL = [1.3, 1.08, .95, .85, .76]; // min/km d'un pratiquant moyen, corrigées par l'intensité
-const UN = { blocs: 90, essais: 120, voies: 480, longueurs: 1500, descentes: 480, filages: 240, passages: 90, tractions: 4, suspensions: 10, services: 15, attaques: 12, points: 25, trous: 780, flèches: 25, cibles: 240, boules: 20, balles: 9, putts: 20, volants: 8, projections: 12, entrées: 5, lancers: 40, haies: 3, 'wall balls': 3, sauts: 6, sprints: 25 }; // secondes par unité comptée
-export const secs = (x, s, pace) => x.u === 't' ? x.v : x.u === 'd' ? x.v / 1000 * (s.id === 'triathlon' ? /natation/i.test(x.n) ? 23 : /vélo/i.test(x.n) ? 2.2 : 6 : pace || VIT[s.id] || 6) * MUL[x.z] * 60 : x.v * (UN[x.w] || 8);
+const UN = { blocs: 90, essais: 120, voies: 480, longueurs: 1500, descentes: 480, filages: 240, passages: 90, tractions: 4, suspensions: 10, services: 15, attaques: 12, calories: 5, plongeons: 40, virages: 15, arrêts: 12, relances: 12, plaquages: 20, poussées: 25, touches: 12, 'lancers francs': 12, 'coups de pied': 25, points: 25, trous: 780, flèches: 25, cibles: 240, boules: 20, balles: 9, putts: 20, volants: 8, projections: 12, entrées: 5, lancers: 40, haies: 3, 'wall balls': 3, sauts: 6, sprints: 25 }; // secondes par unité comptée
+// Distances qui ne se courent pas, en minutes par kilomètre
+const LENT = [[/traîneau/i, 40], [/burpees/i, 55], [/fentes|sur les mains/i, 45], [/skierg|rameur/i, 4.6], [/fermier|farmer/i, 11], [/^vélo$/i, 2.2]], lent = x => LENT.find(([re]) => re.test(x.n))?.[1];
+export const secs = (x, s, pace) => x.u === 't' ? x.v : x.u === 'd' ? x.v / 1000 * (s.k !== 'dist' && lent(x) ? lent(x) : s.id === 'triathlon' ? /natation/i.test(x.n) ? 23 : /vélo/i.test(x.n) ? 2.2 : 6 : pace || VIT[s.id] || 6) * MUL[x.z] * 60 : x.v * (UN[x.w] || 8);
 // Une étape « repos » d'un sport à distance ne compte que si l'on avance vraiment : pas en natation
 const moves = (x, s) => s.k === 'dist' && s.id !== 'ski' && s.id !== 'triathlon' && x.u === 't' && !(x.z === 0 && (s.m || /repos|pause|transition|contrôle/i.test(x.n)));
 export function total(q, s, pace) {

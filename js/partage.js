@@ -1,5 +1,6 @@
 // Ce qui sort de l'appli à la demande : une séance dans un lien, une image à envoyer
 import { CIRC } from './logic.js';
+import { jpeg } from './photos.js';
 import { okSeq } from './seances.js';
 import { CATS, EQUIP, EXOS } from './exos.js';
 
@@ -23,7 +24,7 @@ export function unpack(code) {
     if (!/^[\w-]{10,40000}$/.test(code)) return null; const o = JSON.parse(un64(code)); if (!o || o.v !== 1) return null; const name = str(o.n) || 'Séance reçue';
     if (o.k === 's') {
       if (!Array.isArray(o.b) || o.b.length > 40 || o.b.some(b => !Array.isArray(b?.st) || b.st.length > 60)) return null;
-      const b = o.b.map(b => ({ r: b.r, st: b.st.map(s => ({ n: str(s.n) || 'Étape', u: s.u, v: Math.min(3e5, s.v), z: s.z, ...(str(s.w, 30) && { w: str(s.w, 30) }), ...(str(s.g, 40) && { g: str(s.g, 40) }) })) })), q = { id: 'recue', sp: o.sp, name, ...(id(o.ty) && { ty: o.ty }), b };
+      const b = o.b.map(b => ({ r: b.r, st: b.st.map(s => ({ n: str(s.n) || 'Étape', u: s.u, v: Math.min(3e5, s.v), z: s.z, ...(str(s.w, 30) && { w: str(s.w, 30) }), ...(str(s.g, 40) && { g: str(s.g, 40) }) })) })), q = { id: 'recue', sp: o.sp, name, ...(typeof o.ty === 'string' && /^[\p{L}\d+-]{1,120}$/u.test(o.ty) && { ty: o.ty }), b };
       if (!okSeq(q) || !b.some(x => x.st.length)) return null;
       const m = o.m && str(o.m.name, 40) && ['club', 'dist', 'temps'].includes(o.m.k) ? { name: str(o.m.name, 40), k: o.m.k, min: int(o.m.min, 1, 600) || 60, ...(str(o.m.g, 20) && { g: str(o.m.g, 20) }), ...(['km', 'h', '100'].includes(o.m.pace) && { pace: o.m.pace }) } : null;
       return { k: 's', q, m };
@@ -70,5 +71,5 @@ export function draw(cv, o) {
 }
 export async function render(o) {
   try { await Promise.all([document.fonts.load(`700 40px ${F}`), document.fonts.load(`500 40px ${F}`)]); } catch {}
-  const cv = draw(document.createElement('canvas'), o); return new Promise((ok, ko) => cv.toBlob(b => b ? ok(b) : ko(new Error('image')), 'image/jpeg', .9));
+  return jpeg(draw(document.createElement('canvas'), o), .9);
 }
