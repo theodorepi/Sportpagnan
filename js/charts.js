@@ -1,8 +1,11 @@
 // Graphiques SVG dessinés à la largeur réelle, avec lecture au doigt.
 import { nf } from './logic.js';
-const day = t => new Date(t).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' });
-const ticks = (lo, hi, n = 3) => {
-  const raw = (hi - lo) / n || 1, m = 10 ** Math.floor(Math.log10(raw)), s = [1, 2, 2.5, 5, 10].find(x => x * m >= raw) * m;
+const court = t => new Date(t).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }).replace(/^1 /, '1er ');
+// L'année est écrite dès que ce n'est pas l'année en cours
+const day = t => { const y = new Date(t).getFullYear(); return court(t) + (y === new Date().getFullYear() ? '' : ' ' + y); };
+// min : plus petit écart lisible, pour ne pas écrire deux fois la même valeur
+export const ticks = (lo, hi, n = 3, min = 0) => {
+  const raw = Math.max((hi - lo) / n, min) || 1, m = 10 ** Math.floor(Math.log10(raw)), s = [1, 2, 2.5, 5, 10].find(x => x * m >= raw) * m;
   const out = []; for (let v = Math.floor(lo / s) * s; v < hi + s * .999; v += s) out.push(+v.toFixed(6)); return out;
 };
 const ro = new ResizeObserver(es => es.forEach(e => e.target._w !== e.contentRect.width && e.target._draw?.()));
@@ -15,7 +18,7 @@ export function line(el, pts, unit, dg = 1, goal = null, { f = v => nf(v, dg), i
   mount(el, W => {
     const H = 190, L = 40, R = 14, T = 26, B = 24;
     const vs = pts.map(p => p.v), all = goal ? [...vs, goal.v] : vs, lo = Math.min(...all), hi = Math.max(...all), pad = (hi - lo) * .15 || hi * .1 || 1;
-    const ty = ticks(Math.max(0, lo - pad), hi + pad), y0 = ty[0], y1 = ty.at(-1);
+    const ty = ticks(Math.max(0, lo - pad), hi + pad, 3, inv ? 1 / 60 : 10 ** -dg), y0 = ty[0], y1 = ty.at(-1);
     const t0 = pts[0].t, te = pts.at(-1).t, t1 = goal ? Math.max(te, goal.t1) : te, one = t0 === t1;
     const X = t => one ? (L + W - R) / 2 : L + (t - t0) / (t1 - t0 || 1) * (W - L - R), Y = v => { const r = (v - y0) / (y1 - y0); return T + (inv ? r : 1 - r) * (H - T - B); };
     const d = pts.map((p, i) => `${i ? 'L' : 'M'}${X(p.t).toFixed(1)} ${Y(p.v).toFixed(1)}`).join('');
@@ -49,7 +52,7 @@ export function bars(el, data, fmt, o) {
     el.innerHTML = `<svg width="${W}" height="${H}" role="img" tabindex="0" aria-label="Valeurs par ${o ? 'mois' : 'semaine'}">
       <line class="grid" x1="0" x2="${W}" y1="${H - B + .5}" y2="${H - B + .5}"/>
       ${data.map((d, i) => { const x = L + slot * i + (slot - bw) / 2, y = Y(d.v), r = 0; return `<g>${d.v ? `<path class="bar" d="M${x} ${H - B}V${y + r}q0 ${-r} ${r} ${-r}h${bw - 2 * r}q${r} 0 ${r} ${r}V${H - B}Z"/>` : ''}
-        ${(n - 1 - i) % every === 0 ? `<text x="${o ? x + bw / 2 : Math.max(24, Math.min(W - 24, x + bw / 2))}" y="${H - 5}" text-anchor="middle">${o ? o.x(d.t) : day(d.t)}</text>` : ''}</g>`; }).join('')}</svg><div class="tip"></div>`;
+        ${(n - 1 - i) % every === 0 ? `<text x="${o ? x + bw / 2 : Math.max(24, Math.min(W - 24, x + bw / 2))}" y="${H - 5}" text-anchor="middle">${o ? o.x(d.t) : court(d.t)}</text>` : ''}</g>`; }).join('')}</svg><div class="tip"></div>`;
     const svg = el.firstChild, tip = el.lastChild, gs = [...svg.querySelectorAll('g')]; let k = n - 1;
     const show = i => {
       k = Math.max(0, Math.min(n - 1, i)); gs.forEach((g, j) => g.classList.toggle('on', j === k));
@@ -84,7 +87,7 @@ export function stack(el, data, fmt, avg = 0) {
   mount(el, W => {
     const H = 172, T = 28, B = 22, n = data.length, slot = W / n, bw = Math.max(1, Math.min(26, slot - 5)), hi = Math.max(1, avg, ...data.map(d => d.v)), h = v => v / hi * (H - T - B), every = Math.ceil(n / Math.max(2, Math.floor(W / 64)));
     el.innerHTML = `<svg width="${W}" height="${H}" role="img" tabindex="0" aria-label="Temps par semaine et par sport"><line class="grid" x1="0" x2="${W}" y1="${H - B + .5}" y2="${H - B + .5}"/>
-      ${data.map((d, i) => { let y = H - B; const x = slot * i + (slot - bw) / 2; return `<g class="sk">${d.parts.filter(p => p[1]).map(([c, v]) => { const a = h(v); y -= a; return `<rect x="${x}" y="${y}" width="${bw}" height="${Math.max(1, a - 1)}" fill="${c}"/>`; }).join('')}${(n - 1 - i) % every === 0 ? `<text x="${Math.max(24, Math.min(W - 24, x + bw / 2))}" y="${H - 5}" text-anchor="middle">${day(d.t)}</text>` : ''}</g>`; }).join('')}
+      ${data.map((d, i) => { let y = H - B; const x = slot * i + (slot - bw) / 2; return `<g class="sk">${d.parts.filter(p => p[1]).map(([c, v]) => { const a = h(v); y -= a; return `<rect x="${x}" y="${y}" width="${bw}" height="${Math.max(1, a - 1)}" fill="${c}"/>`; }).join('')}${(n - 1 - i) % every === 0 ? `<text x="${Math.max(24, Math.min(W - 24, x + bw / 2))}" y="${H - 5}" text-anchor="middle">${court(d.t)}</text>` : ''}</g>`; }).join('')}
       ${avg ? `<line class="avg" x1="0" x2="${W}" y1="${H - B - h(avg)}" y2="${H - B - h(avg)}"/>` : ''}</svg><div class="tip"></div>`;
     const svg = el.firstChild, tip = el.lastChild, gs = [...svg.querySelectorAll('g')]; let k = n - 1;
     const show = i => { k = Math.max(0, Math.min(n - 1, i)); gs.forEach((g, j) => g.classList.toggle('on', j === k)); tip.innerHTML = `<b>${fmt(data[k].v)}</b> sem. du ${day(data[k].t)}`; tip.style.left = Math.max(0, Math.min(W - tip.offsetWidth, slot * (k + .5) - tip.offsetWidth / 2)) + 'px'; };

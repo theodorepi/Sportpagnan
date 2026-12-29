@@ -165,3 +165,15 @@ test('valeurs improbables', () => {
   assert.ok(L.oddMeas({ k: 'poids', body: true }, 745)); assert.ok(!L.oddMeas({ k: 'poids', body: true }, 74.5, 75)); assert.ok(L.oddMeas({ k: 'taille', body: true }, 120, 80));
   assert.equal(L.oddSet('kg', { a: 600, b: 5 }, { a: 60 }), 'a'); assert.equal(L.oddSet('kg', { a: 70, b: 5 }, { a: 60 }), ''); assert.equal(L.oddSet('kg', { a: 60, b: 5 }, {}), ''); assert.equal(L.oddSet('rep', { a: 0, b: 1000 }), 'b');
 });
+
+test('durées et totaux affichés : zéro, presque une heure, mètres exacts', () => {
+  assert.equal(L.dur(0), '0 min'); assert.equal(L.dur(.3), '1 min'); assert.equal(L.dur(59.7), '1 h 00'); assert.equal(L.dur(59.4), '59 min'); assert.equal(L.dur(119.8), '2 h 00');
+  const t = (s, km) => L.somKm(s, km).replace(/\s/g, ' ');
+  assert.equal(t({ m: true }, 1.95), '1 950 m'); assert.equal(t({}, 10.26), '10,3 km'); assert.equal(t({}, 5.72), '5,7 km');
+});
+test('graphiques : jamais deux fois la même valeur sur l’axe', async () => {
+  globalThis.ResizeObserver ??= class { observe() {} unobserve() {} };
+  const { ticks } = await import('../js/charts.js'), txt = l => l.map(v => L.nf(v, 1));
+  const l = txt(ticks(3.15, 3.24, 3, .1)); assert.equal(new Set(l).size, l.length);
+  assert.deepEqual(ticks(0, 140), [0, 50, 100, 150]);
+});

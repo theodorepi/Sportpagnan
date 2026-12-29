@@ -9,7 +9,7 @@ export const monday = k => addDays(k, -((kdate(k).getDay() + 6) % 7));
 export const nf = (n, d = 1) => (Math.round(n * 10 ** d) / 10 ** d).toLocaleString('fr-FR', { maximumFractionDigits: d });
 export const num = s => { const n = parseFloat(String(s).replace(',', '.').replace(/\s/g, '')); return isFinite(n) ? n : 0; };
 export const clock = s => { s = Math.max(0, Math.round(s)); const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60; return h ? `${h}:${p2(m)}:${p2(s % 60)}` : `${m}:${p2(s % 60)}`; };
-export const dur = min => min < 60 ? `${Math.max(1, Math.round(min))} min` : `${Math.floor(Math.round(min) / 60)} h ${p2(Math.round(min) % 60)}`;
+export const dur = min => Math.round(min) < 60 ? `${min > 0 ? Math.max(1, Math.round(min)) : 0} min` : `${Math.floor(Math.round(min) / 60)} h ${p2(Math.round(min) % 60)}`;
 
 // a = charge, lest ou distance ; b = répétitions ou secondes
 export const hasA = t => ['kg', 'pc', 'secl', 'cm', 'cht'].includes(t);
@@ -333,6 +333,8 @@ export function readDur(s) {
 }
 export const pace = (s, km, min) => !km || !min ? '' : s.pace === 'h' ? `${nf(km / min * 60)} km/h` : s.pace === '100' ? `${clock(min * 6 / km)} /100 m` : `${clock(min * 60 / km)} /km`;
 export const fmtKm = (s, km) => s.m ? `${nf(km * 1000, 0)} m` : `${nf(km, km < 100 ? 2 : 0)} km`;
+// Un total : au dixième de km, mais au mètre près pour les sports en mètres
+export const somKm = (s, km) => fmtKm(s, s.m ? km : Math.round(km * 10) / 10);
 // Score « nous-eux » : 1 gagné, 0 nul, -1 perdu, null illisible
 export const won = r => { const x = String(r || '').match(/(\d+)\s*[-–/]\s*(\d+)/); return x ? Math.sign(x[1] - x[2]) : /^victoire/i.test(r || '') ? 1 : /^défaite/i.test(r || '') ? -1 : /^nul\b/i.test(r || '') ? 0 : null; };
 
