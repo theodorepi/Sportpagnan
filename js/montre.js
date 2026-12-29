@@ -4,7 +4,7 @@ const crcT = [0, 0xCC01, 0xD801, 0x1400, 0xF001, 0x3C00, 0x2800, 0xE401, 0xA001,
 export const crc = b => { let c = 0; for (const x of b) { let t = crcT[c & 15]; c = (c >> 4) & 0xFFF; c = c ^ t ^ crcT[x & 15]; t = crcT[c & 15]; c = (c >> 4) & 0xFFF; c = c ^ t ^ crcT[(x >> 4) & 15]; } return c; };
 const SIZE = { 0: 1, 0x84: 2, 0x86: 4, 0x8C: 4 }, NONE = { 0: 0xFF, 0x84: 0xFFFF, 0x86: 0xFFFFFFFF, 0x8C: 0 };
 // Texte coupé sans casser un caractère accentué, avec un zéro final
-const text = (t, n) => { const e = new TextEncoder(), out = new Uint8Array(n); let s = String(t || '').replace(/[’]/g, "'").replace(/×/g, 'x'); while (e.encode(s).length > n - 1) s = s.slice(0, -1); out.set(e.encode(s)); return out; };
+const text = (t, n) => { const e = new TextEncoder(), out = new Uint8Array(n); let s = String(t || '').replace(/[’]/g, "'").replace(/×/g, 'x'); while (e.encode(s).length > n - 1) s = [...s].slice(0, -1).join(''); out.set(e.encode(s)); return out; };
 function table(local, num, fields, rows) {
   const out = [0x40 | local, 0, 0, num & 255, num >> 8, fields.length]; fields.forEach(([k, id, type, n]) => out.push(id, type === 7 ? n : SIZE[type], type));
   for (const r of rows) { out.push(local); for (const [k, , type, n] of fields) { if (type === 7) { out.push(...text(r[k], n)); continue; } let v = r[k] ?? NONE[type]; for (let i = 0; i < SIZE[type]; i++) { out.push(v & 255); v = Math.floor(v / 256); } } }

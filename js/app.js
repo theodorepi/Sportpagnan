@@ -1739,7 +1739,7 @@ const A = {
   dfMenu: d => open(() => head('Défi') + `<div class="stack">${btn('dfDel', 'Quitter ce défi', 'soft', `data-id="${d.id}"`)}</div><p class="sub">Tes activités ne changent pas.</p>`), dfDel: d => { close(); go('aujourdhui'); undoable('Tu as quitté le défi.', () => { S.defis = S.defis.filter(x => x.id !== d.id); }); },
   recu: () => open(recuSheet), recuOk: async () => { const c = PT.codeIn($('#rcu').value); if (!c || !PT.unpack(await PT.open(c))) return toastIn('Ce lien n’est pas lisible.'); close(); go((PT.unpack(await PT.open(c)).k === 'd' ? 'defi-' : 'ajout-') + c); },
   recuAdd: () => {
-    const r = G0; let to;
+    const r = G0; if (!r) return; G0 = null; let to; // un double appui n'ajoute qu'une fois
     if (r.k === 's') { const q = takeS(r); stab = q.sp; to = 'sport-' + q.id; } else if (r.k === 'g') { const t = takeG(r); stab = 'muscu'; to = 'seance-' + t.id; }
     else { const id = uid(), got = r.s.map(x => x.k === 's' ? takeS(x, { pg: id }) : takeG(x, { pg: id })), own = l => l.map(({ m, ...s }) => { const x = got[+s.ref?.slice(1)]; return { ...s, id: uid(), ...(x ? { ref: x.id, ...(x.sp && { sp: x.sp }) } : m ? { sp: takeSp(m) } : {}) }; }), p = { ...r.p, id, wk: own(r.p.wk), ov: Object.fromEntries(Object.entries(r.p.ov).map(([k, v]) => [k, { ...v, ...(v.l && { l: own(v.l) }) }])) }; S.pgs.push(p); to = 'programme-' + id; }
     save(); location.replace('#' + to); toast(r.k === 'p' ? 'Programme ajouté.' : 'Séance ajoutée.');
