@@ -19,11 +19,11 @@ export const labelA = t => ({ kg: 'Charge (kg)', pc: 'Lest (kg)', secl: 'Charge 
 
 export function fmtSet(t, s) {
   const b = isSec(t) ? (s.b >= 60 ? clock(s.b) : `${nf(s.b)} s`) : nf(s.b, 0);
-  if (t === 'kg') return s.a ? `${nf(s.a, 2)} kg × ${b}` : `${b} ${b === 1 ? 'rep' : 'reps'}`;
+  if (t === 'kg') return s.a ? `${nf(s.a, 2)} kg × ${b}` : `${b} ${s.b === 1 ? 'rep' : 'reps'}`;
   if (t === 'cht') return s.a ? `${nf(s.a, 2)} s${s.b > 1 ? ` × ${b}` : ''}` : `${b} passage${s.b > 1 ? 's' : ''}`;
   if (t === 'cm') return s.a ? `${nf(s.a)} cm × ${b}` : `${b} sauts`;
   const lest = hasA(t) && s.a ? ` +${nf(s.a, 2)} kg` : '';
-  return isSec(t) ? b + lest : `${b} ${b === 1 ? 'rep' : 'reps'}${lest}`;
+  return isSec(t) ? b + lest : `${b} ${s.b === 1 ? 'rep' : 'reps'}${lest}`;
 }
 export const fmtTarget = (t, i) => {
   const r = i.lo === i.hi || !i.hi ? `${i.lo}` : `${i.lo} à ${i.hi}`;
