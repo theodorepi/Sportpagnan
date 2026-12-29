@@ -6,7 +6,8 @@ export const kdate = k => { const [y, m, d] = k.split('-'); return new Date(+y, 
 export const addDays = (k, n) => { const d = kdate(k); d.setDate(d.getDate() + n); return dkey(d); };
 export const monday = k => addDays(k, -((kdate(k).getDay() + 6) % 7));
 
-export const nf = (n, d = 1) => (Math.round(n * 10 ** d) / 10 ** d).toLocaleString('fr-FR', { maximumFractionDigits: d });
+const NF = {}; // un format garde sa forme : le refaire à chaque nombre ralentit les longues listes
+export const nf = (n, d = 1) => (NF[d] ||= new Intl.NumberFormat('fr-FR', { maximumFractionDigits: d })).format(Math.round(n * 10 ** d) / 10 ** d);
 export const num = s => { const n = parseFloat(String(s).replace(',', '.').replace(/\s/g, '')); return isFinite(n) ? n : 0; };
 export const clock = s => { s = Math.max(0, Math.round(s)); const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60; return h ? `${h}:${p2(m)}:${p2(s % 60)}` : `${m}:${p2(s % 60)}`; };
 export const dur = min => Math.round(min) < 60 ? `${min > 0 ? Math.max(1, Math.round(min)) : 0} min` : `${Math.floor(Math.round(min) / 60)} h ${p2(Math.round(min) % 60)}`;
@@ -97,12 +98,13 @@ export function peak(type, hist) {
 }
 // Records battus dans une séance, par rapport à tout ce qui la précède
 export function recordsIn(logs, log, exo) {
-  const out = [];
-  for (const ex of new Set(log.items.filter(i => !varOf(i)).map(i => i.ex))) {
+  const out = [], exs = new Set(log.items.filter(i => !varOf(i)).map(i => i.ex)), av = new Map();
+  // Un seul passage sur les séances d'avant : un bilan annuel appelle cette fonction pour chaque séance
+  for (const l of logs) if (l.t < log.t && l.id !== log.id) for (const i of l.items) if (exs.has(i.ex) && !varOf(i)) for (const s of i.sets) if (!s.k) { const p = av.get(i.ex); if (p) p.push(s); else av.set(i.ex, [s]); }
+  for (const ex of exs) {
     const e = exo(ex);
     if (!e || e.cat === 'mob' || e.cat === 'prev') continue;
-    const prev = historyOf(logs.filter(l => l.id !== log.id), ex, log.t).flatMap(h => h.work);
-    if (!prev.length) continue;
+    const prev = av.get(ex); if (!prev) continue;
     const now = work(log.items.filter(i => i.ex === ex && !varOf(i)).flatMap(i => i.sets));
     for (const m of metricsOf(e.type)) {
       if (['vol', 'tot', 'tsec'].includes(m)) continue;

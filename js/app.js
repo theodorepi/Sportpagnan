@@ -59,8 +59,8 @@ const xs = id => S.ex[id] || {}, setX = (id, o) => { S.ex[id] = { ...xs(id), ...
 const play = (a, label, data) => `<button class="play" data-a="${a}" aria-label="${label}" ${data}>${ic('play')}</button>`;
 // Sol de chaque sport : une vignette pour le reconnaître, une teinte pour les graphiques
 document.body.insertAdjacentHTML('afterbegin', SPRITE);
-let tnK = '', tnV = {};
-const spN = id => { const l = ['muscu', ...allSp().map(s => s.id)], k = l.join(); if (k !== tnK) { tnK = k; tnV = teintes(l); } return tnV[id] ?? 8; }, col = id => `var(--c${spN(id)})`;
+let tnK = '', tnV = {}, tnOk = false; // tnOk : liste des sports déjà relue pour ce dessin
+const spN = id => { if (!tnOk || !(id in tnV)) { tnOk = true; const l = ['muscu', ...allSp().map(s => s.id)], k = l.join(); if (k !== tnK) { tnK = k; tnV = teintes(l); } } return tnV[id] ?? 8; }, col = id => `var(--c${spN(id)})`;
 const solId = id => hasSol(id) ? id : spOf(id)?.k || 'temps';
 const chip = (id, cls = '') => `<i class="sol ${cls}"><svg viewBox="0 0 40 40" aria-hidden="true"><use href="#sol-${solId(id)}"/></svg></i>`;
 const spName = id => id === 'muscu' ? 'Muscu' : spOf(id).name;
@@ -75,7 +75,7 @@ const empty = (t, d, b = '') => `<div class="empty"><h2>${t}</h2><p>${d}</p>${b}
 // ---------- Fenêtres et annulation
 let PQ = null; // brouillon de « Planifier »
 let sheetFn = null, undoSnap = null, toastT, toastAt = 0;
-const drawSheet = () => { const y = sheet.scrollTop; sheet.innerHTML = sheetFn(); sheet.scrollTop = y; pics(sheet); sheet.querySelectorAll('.chips.scroll').forEach(c => { const b = c.querySelector('[aria-pressed=true]'); if (b && b.offsetLeft - c.offsetLeft + b.offsetWidth > c.clientWidth) c.scrollLeft = b.offsetLeft - c.offsetLeft - 40; }); };
+const drawSheet = () => { tnOk = false; const y = sheet.scrollTop; sheet.innerHTML = sheetFn(); sheet.scrollTop = y; pics(sheet); sheet.querySelectorAll('.chips.scroll').forEach(c => { const b = c.querySelector('[aria-pressed=true]'); if (b && b.offsetLeft - c.offsetLeft + b.offsetWidth > c.clientWidth) c.scrollLeft = b.offsetLeft - c.offsetLeft - 40; }); };
 const open = f => { sheetFn = f; drawSheet(); if (!sheet.open) sheet.showModal(); sheet.scrollTop = 0; };
 const close = () => sheet.open && sheet.close();
 sheet.addEventListener('close', () => {
@@ -1227,7 +1227,7 @@ const vRecap = per => id => {
     ${gl.length || ob.length ? `<section class="pan"><h2>Objectifs</h2><ul class="fr">${gl.map(g => `<li><div><span>${esc(goalName(g))}</span><b>${goalVal(g, g.v)} atteint</b></div></li>`).join('')}${ob.map(({ x, p }) => `<li><div><span>${esc(obSp(x).name)}, ${obV(x, x.v)}</span><b>${p.ok ? 'Atteint' : obV(x, p.cur)}</b></div></li>`).join('')}</ul></section>` : ''}${phWall(r.list)}
     ${btn('shPer', `${ic('share')}Partager en image`, 'main', `data-per="${per}" data-k="${key}"`)}` : '<p class="sub">Rien de noté sur cette période.</p>');
 };
-const recapRecs = l => l.reduce((n, a) => n + (a.l ? L.recordsIn(S.logs, a.l, exo).length : BI.beaten(spEvs(a.sp), a.e, spOf(a.sp)).length), 0);
+const recapRecs = l => { const es = {}; return l.reduce((n, a) => n + (a.l ? L.recordsIn(S.logs, a.l, exo).length : BI.beaten(es[a.sp] ||= spEvs(a.sp), a.e, spOf(a.sp)).length), 0); };
 const phWall = l => { const p = l.flatMap(a => ((a.l || a.e).ph || []).map(id => [id, a.l ? 'l-' + a.l.id : 'e-' + a.e.id])); return p.length ? `<section class="pan"><h2>${pl(p.length, 'photo')}</h2><div class="phs">${p.slice(0, 24).map(([id, ref]) => `<button data-a="phOpen" data-ref="${ref}" data-v="${id}" aria-label="Voir la photo">${pic(id)}</button>`).join('')}</div></section>` : ''; };
 function vWeek(id) {
   const k = today(), wk = monday(/^\d{4}-\d\d-\d\d$/.test(id) ? id : k), w = review(wk), nx = addDays(wk, 7), best = {};
@@ -1878,7 +1878,7 @@ function render() {
 function dessine() {
   const [r, id] = route(), f = V[r] || vHome, a = document.activeElement, key = a?.dataset?.a && main.contains(a) ? JSON.stringify({ ...a.dataset }) : a?.id && main.contains(a) ? '#' + a.id : '';
   if (!['edit', 'modif', 'seance', 'sport'].includes(r)) edRet = '';
-  C.reset(); charts = []; L.setBody(S.meas.filter(m => m.k === 'poids'));
+  tnOk = false; C.reset(); charts = []; L.setBody(S.meas.filter(m => m.k === 'poids'));
   const chipX = [...main.querySelectorAll('.chips')].map(c => c.scrollLeft);
   main.innerHTML = f(id); main.className = 'v-' + (r === 'profil' ? 'reglages' : V[r] ? r : 'aujourdhui'); document.body.classList.toggle('inlive', r === 'live' || r === 'guide'); document.body.classList.toggle('inwel', !S.sports && f === vHome);
   nav.innerHTML = `<div>${NAV.map(([h, i, n], k) => `<a href="#${h}" ${TAB[r] === k || (!V[r] && !k) ? 'aria-current="page"' : ''}>${ic(i)}<span>${n}</span>${!k && (S.live || S.run) ? '<i></i>' : ''}</a>`).join('')}<button class="addb" data-a="add" aria-label="Commencer ou noter">${ic('plus')}</button></div>`;
