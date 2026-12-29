@@ -41,21 +41,23 @@ export const part = (d, v, best) => !v ? 0 : d.m === 'done' ? 1 : d.m === 'days'
 // Met mon résultat à jour, puis dit s'il a changé
 export function put(d, p, n, v, at) { const x = d.r.find(y => y.p === p); if (x && x.v === v && x.n === n) return false; if (x) Object.assign(x, { n, v, at }); else d.r.push({ p, n, v, at }); return true; }
 // Reprend les résultats des autres. Le mien ne vient jamais d'un lien
-export function merge(d, r, me) { const out = []; r.forEach(x => { if (x.p === me) return; const y = d.r.find(z => z.p === x.p); if (!y) { d.r.push(x); out.push(x.n); } else if (x.at > y.at) { if (x.v !== y.v) out.push(x.n); Object.assign(y, x); } }); return out; }
+export function merge(d, r, me) { const out = []; r.forEach(x => { if (x.p === me) return; const y = d.r.find(z => z.p === x.p); if (!y) { if (d.r.length < 60) { d.r.push(x); out.push(x.n); } } else if (x.at > y.at) { if (x.v !== y.v) out.push(x.n); Object.assign(y, x); } }); return out; }
 
 const KEYS = ['id', 'sp', 'm', 'd', 'ex', 'xm', 'n', 'u', 'lo', 'c', 'g', 't', 'f', 'to'];
+// Unité d'un défi calculé quand il passe en saisie libre
+const LIBRE = { n: 'séances', min: 'min', km: 'km', dp: 'm', t: 'temps' };
 export const forLink = (d, sport) => ({ v: 1, k: 'd', ...Object.fromEntries(KEYS.filter(k => d[k]).map(k => [k, d[k]])), ...(sport && { sn: sport }), r: d.r.map(x => [x.p, x.n, x.v, x.at]) });
 // Règle : seule la mise à la ligne est gardée parmi les caractères de contrôle
 const txt = s => typeof s === 'string' ? s.replace(/[\u0000-\u0009\u000b-\u001f\u007f]/g, ' ').trim().slice(0, 300) : '';
 const str = (s, n) => typeof s === 'string' ? s.replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, n) : '', num = (x, a, b) => typeof x === 'number' && Number.isFinite(x) && x >= a && x <= b, ident = x => typeof x === 'string' && /^[a-z0-9-]{4,40}$/.test(x);
 export const okDefi = d => !!d && ident(d.id) && typeof d.sp === 'string' && /^[a-z0-9-]{0,40}$/.test(d.sp) && Object.hasOwn(M, d.m) && day(d.f) && (d.to === '' || (day(d.to) && d.f <= d.to)) && (d.g === undefined || (typeof d.g === 'string' && d.g.length <= 300)) && (d.dj === undefined || (Array.isArray(d.dj) && d.dj.every(day))) && (d.t === undefined || num(d.t, 0, 1e7)) && (d.my === undefined || num(d.my, 0, 1e7)) &&
   (d.m !== 't' || num(d.d, .01, 1000)) && (d.m !== 'ex' || (EXOS.some(e => e.id === d.ex) && Object.hasOwn(METRICS, d.xm))) && (!byHand(d) || str(d.n, 80) !== '') && (d.m !== 'free' || str(d.u, 16) !== '') &&
-  Array.isArray(d.r) && d.r.length <= 60 && d.r.every(x => !!x && ident(x.p) && typeof x.n === 'string' && x.n.length <= 30 && num(x.v, 0, 1e7) && num(x.at, 0, 1e14));
-// Défi reçu : vérifié champ par champ. Un sport ajouté à la main chez l'ami ne peut pas être suivi ici, le défi passe en saisie libre
+  Array.isArray(d.r) && d.r.length <= 60 && d.r.every(x => !!x && ident(x.p) && typeof x.n === 'string' && x.n.length <= 300 && num(x.v, 0, 1e7) && num(x.at, 0, 1e14));
+// Défi reçu : vérifié champ par champ. Un sport ajouté à la main chez l'ami (sn : son nom) ne peut pas être suivi ici, le défi passe en saisie libre
 export function fromLink(o, now = Date.now()) {
   if (!o || o.v !== 1 || o.k !== 'd' || !Array.isArray(o.r)) return null;
   const known = !o.sp || o.sp === 'muscu' || SPORTS.some(s => s.id === o.sp), hand = byHand(o);
   const d = { id: o.id, sp: o.sp || '', m: o.m, f: o.f, to: o.to || '', t: o.t || 0, ...(o.m === 't' && { d: o.d }), ...(o.m === 'ex' && { ex: o.ex, xm: o.xm }), ...(hand && { n: str(o.n, 80), ...(txt(o.g) && { g: txt(o.g) }) }), ...(o.m === 'free' && { u: str(o.u, 16), ...(o.lo && { lo: 1 }), ...(o.c && !o.lo && { c: 1 }) }), r: o.r.map(x => Array.isArray(x) ? { p: x[0], n: str(x[1], 30) || 'Sans nom', v: x[2], at: Math.min(x[3], now) } : null) };
-  if (!known) { d.sp = ''; if (!hand) return null; }
+  if (!known) { d.sp = ''; if (!hand) { if (!Object.hasOwn(LIBRE, o.m)) return null; Object.assign(d, { m: 'free', n: `${M[o.m]}${o.m === 't' && num(o.d, .01, 1000) ? ` sur ${String(o.d).replace('.', ',')} km` : ''}${str(o.sn, 40) ? ` en ${str(o.sn, 40).toLowerCase()}` : ''}`, u: LIBRE[o.m], ...(o.m === 't' ? { lo: 1 } : { c: 1 }) }); delete d.d; } }
   return okDefi(d) ? d : null;
 }

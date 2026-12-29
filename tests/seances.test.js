@@ -159,3 +159,10 @@ test('défis libres : à faire, jours tenus, total, sans fin, et anciens liens',
   const old = P.unpack(code({ v: 1, k: 'd', id: 'my9ancien', m: 'free', n: '50 burpees', u: 'temps', lo: 1, f: '2026-12-29', to: '2027-01-05', r: [['pmy9abc', 'Léa', 275, 1798570000000]] })); assert.equal(old.d.n, '50 burpees'); assert.equal(old.d.r[0].v, 275); assert.ok(D.isTime(old.d) && D.low(old.d));
   for (const [t, m, , o = {}] of D.IDEAS) assert.ok(D.okDefi({ ...d, n: t, m, u: 'x', ...o }), t);
 });
+test('défis : sport ajouté à la main chez l’ami, prénom long, trop de monde', async () => {
+  const D = await import('../js/defis.js'), P = await import('../js/partage.js'), d = { id: 'abcd3', sp: 'x-roller', m: 'km', t: 0, f: '2026-12-01', to: '', r: [{ p: 'pami', n: 'Paul', v: 12.5, at: 5 }] };
+  const g = P.unpack(P.packDefi(d, 'Roller')).d; assert.ok(D.okDefi(g)); assert.deepEqual([g.sp, g.m, g.n, g.u, g.c, g.r[0].v], ['', 'free', 'Distance en roller', 'km', 1, 12.5]); assert.ok(D.okDefi(P.unpack(P.packDefi(d)).d));
+  const t = P.unpack(P.packDefi({ ...d, m: 't', d: 5 }, 'Roller')).d; assert.equal(t.n, 'Meilleur temps sur 5 km en roller'); assert.ok(D.low(t) && D.isTime(t) && D.okDefi(t));
+  assert.ok(D.okDefi({ ...d, r: [{ ...d.r[0], n: 'Jean-Christophe Maximilien de la Tour' }] }));
+  D.merge(d, Array.from({ length: 80 }, (_, i) => ({ p: 'pami' + i, n: 'A', v: 1, at: 1 })), 'pmoi'); assert.ok(D.okDefi(d));
+});
