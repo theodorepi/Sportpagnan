@@ -1,6 +1,6 @@
 // Lecture des sorties exportées par Strava, Garmin ou une montre : GPX, TCX, FIT, CSV, et l'archive ZIP complète de Strava.
 // Résultat : [{ sp, t, km, min, dp, name }], t = début en millisecondes. Tout se passe sur le téléphone.
-import { FIT, sportOf } from './sports.js';
+import { FIT, baseOf, sportOf } from './sports.js';
 import { dkey } from './logic.js';
 const r2 = n => Math.round(n * 100) / 100, p2 = n => String(n).padStart(2, '0');
 const unx = s => s.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;|&#39;/g, "'").replace(/&amp;/g, '&').trim();
@@ -117,7 +117,7 @@ export async function readFiles(files) {
 }
 
 const spE = e => e.sp || 'volley', srcOf = o => Math.round(o.t / 6e4);
-export const known = (events, o) => events.some(e => spE(e) === o.sp && e.src && Math.abs(e.src - srcOf(o)) <= 5);
+export const known = (events, o) => events.some(e => baseOf(spE(e)) === baseOf(o.sp) && e.src && Math.abs(e.src - srcOf(o)) <= 5);
 // Ajoute les sorties absentes. Une sortie prévue ou notée à la main le même jour est complétée au lieu d'être doublée.
 export function merge(events, list, uid) {
   let add = 0, upd = 0;

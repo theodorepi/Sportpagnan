@@ -1,5 +1,6 @@
 // État de l'appli, gardé dans le navigateur.
 import { EXOS, TEMPLATES, TESTS } from './exos.js';
+import { okSeq } from './seances.js';
 import { CIRC, METRICS, addDays, dkey, kdate, monday } from './logic.js';
 
 const KEY = 'elan.v1';
@@ -8,6 +9,7 @@ const fresh = () => ({
   v: 1, tpls: structuredClone(TEMPLATES), logs: [], plan: [], custom: [], skills: {}, live: null,
   events: [], season: null, meas: [], ex: {}, // volley, mesures et tests, réglages par exercice (note, barre, favori)
   sports: null, mine: [], seasons: {}, // sports choisis (null : pas encore demandé), sports ajoutés à la main, saisons hors volley
+  seqs: [], run: null, // séances des autres sports, séance guidée en cours
   goals: [], tv: 2, // version des séances modèles
   set: { sound: true, vib: true, step: 2.5, equip: null, bar: 20, plates: [25, 20, 15, 10, 5, 2.5, 1.25], reach: 0, team: '', rir: true }, saved: 0,
 });
@@ -56,10 +58,11 @@ export const isBackup = o => {
     o.plan.every(p => id(p.id) && /^\d{4}-\d\d-\d\d$/.test(p.date)) &&
     o.custom.every(e => id(e.id) && str(e.name) && str(e.group) && arr(e.equip) && e.equip.every(id) && ['kg', 'pc', 'rep', 'sec', 'secl', 'cm', 'cht'].includes(e.type)) &&
     (o.events ?? []).every(e => id(e.id) && day(e.date) && ['entr', 'match'].includes(e.kind) && typeof e.min === 'number' && typeof e.feel === 'number' &&
-      (e.sp === undefined || id(e.sp)) && [e.km, e.dp, e.src].every(n => n === undefined || num(n)) && (e.name === undefined || str(e.name)) && (e.url === undefined || /^https:\/\//.test(e.url))) &&
+      (e.sp === undefined || id(e.sp)) && [e.km, e.dp, e.src].every(n => n === undefined || num(n)) && [e.name, e.wo, e.ty, e.gr].every(x => x === undefined || str(x)) && (e.nb === undefined || num(e.nb)) && (e.laps === undefined || (arr(e.laps) && e.laps.every(x => !!x && str(x.t) && [x.s, x.ok, x.ko].every(n => n === undefined || num(n))))) && (e.url === undefined || /^https:\/\//.test(e.url))) &&
     (!o.sports || (arr(o.sports) && o.sports.every(id))) && (o.mine ?? []).every(x => id(x.id) && str(x.name) && ['club', 'dist', 'temps'].includes(x.k)) &&
     [o.season, ...Object.values(o.seasons ?? {})].every(z => !z || (day(z.from) && day(z.to) && arr(z.off) && z.off.every(x => day(x.from) && day(x.to)) && Object.entries(z.days).every(([k, v]) => /^[0-6]$/.test(k) && typeof v.min === 'number' && str(v.h)))) && Object.keys(o.seasons ?? {}).every(id) &&
     Object.values(o.ex ?? {}).every(x => !!x && (x.def === undefined || (!!x.def && ['sets', 'lo', 'hi', 'rest'].every(k => num(x.def[k]))))) &&
+    (o.seqs ?? []).every(okSeq) &&
     (o.goals ?? []).every(g => id(g.id) && id(g.key) && ['ex', 'meas'].includes(g.kind) && (g.kind === 'meas' ? TESTS.some(q => q.k === g.key) : Object.hasOwn(METRICS, g.m)) && num(g.v) && (g.v0 === null || num(g.v0)) && day(g.by) && day(g.d0)) &&
     (o.meas ?? []).every(m => id(m.id) && id(m.k) && day(m.d) && typeof m.v === 'number');
 };

@@ -1,6 +1,6 @@
 // Généré par tools/build-sw.mjs, ne pas modifier à la main.
-const V = 'sportpagnan-3f230903d38d';
-const FILES = ["./","index.html","style.css","manifest.webmanifest","js/app.js","js/charts.js","js/en.js","js/exos.js","js/icons.js","js/logic.js","js/matchs.js","js/sorties.js","js/sports.js","js/store.js","fonts/archivo.woff2","icons/icon-192.png","icons/icon-512.png","icons/maskable-512.png"];
+const V = 'sportpagnan-8de7e8884350';
+const FILES = ["./","index.html","style.css","manifest.webmanifest","js/app.js","js/charts.js","js/en.js","js/exos.js","js/icons.js","js/logic.js","js/matchs.js","js/seances.js","js/sorties.js","js/sports.js","js/store.js","fonts/archivo.woff2","icons/icon-192.png","icons/icon-512.png","icons/maskable-512.png"];
 self.addEventListener('install', e => e.waitUntil(caches.open(V).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('sportpagnan-') && k !== V).map(k => caches.delete(k)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {
