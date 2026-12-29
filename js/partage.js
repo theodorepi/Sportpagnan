@@ -4,6 +4,7 @@ import { jpeg } from './photos.js';
 import { place } from './traces.js';
 import { okSeq } from './seances.js';
 import { okPlan } from './plans.js';
+import { forLink, fromLink } from './defis.js';
 import { solSvg } from './sols.js';
 import { CATS, EQUIP, EXOS } from './exos.js';
 
@@ -25,6 +26,7 @@ export async function packPlan(p, get, exo, sport, mine) {
 }
 const pipe = async (bytes, tr, max = 2e6) => { const r = new Blob([bytes]).stream().pipeThrough(tr).getReader(), out = []; let n = 0; for (;;) { const { done, value } = await r.read(); if (done) break; n += value.length; if (n > max) { r.cancel(); throw Error('trop gros'); } out.push(value); } return new Uint8Array(await new Blob(out).arrayBuffer()); };
 const b64b = u => { let s = ''; for (const c of u) s += String.fromCharCode(c); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
+export const packDefi = (d, sport) => b64(JSON.stringify(forLink(d, sport)));
 async function squeeze(txt) { try { return 'z1' + b64b(await pipe(new TextEncoder().encode(txt), new CompressionStream('deflate-raw'))); } catch { return b64(txt); } }
 // Un code compressé redevient un code ordinaire, que unpack sait vérifier
 export async function open(code) { if (!/^z1[\w-]{10,60000}$/.test(code || '')) return code; try { return b64(new TextDecoder().decode(await pipe(Uint8Array.from(atob(code.slice(2).replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0)), new DecompressionStream('deflate-raw'), 1e6))); } catch { return ''; } }
@@ -49,6 +51,7 @@ function parse(o, root) {
   try {
     if (!o || o.v !== 1) return null; const name = str(o.n) || 'Séance reçue';
     if (o.k === 'p') return root ? parsePlan(o) : null;
+    if (o.k === 'd') { const d = root && fromLink(o); return d ? { k: 'd', d, sn: str(o.sn, 40) } : null; }
     if (o.k === 's') {
       if (!Array.isArray(o.b) || o.b.length > 40 || o.b.some(b => !Array.isArray(b?.st) || b.st.length > 60)) return null;
       const b = o.b.map(b => ({ r: b.r, st: b.st.map(s => ({ n: str(s.n) || 'Étape', u: s.u, v: Math.min(3e5, s.v), z: s.z, ...(str(s.w, 30) && { w: str(s.w, 30) }), ...(str(s.g, 40) && { g: str(s.g, 40) }) })) })), q = { id: 'recue', sp: o.sp, name, ...(typeof o.ty === 'string' && /^[\p{L}\d+-]{1,120}$/u.test(o.ty) && { ty: o.ty }), b };
@@ -62,7 +65,7 @@ function parse(o, root) {
     return { k: 'g', t: { id: 'recue', name, cat: Object.hasOwn(CATS, o.c) ? o.c : 'muscu', items: l, ...(c && { circ: c }), ...(f && { fin: f }) }, x };
   } catch { return null; }
 }
-export const codeIn = txt => String(txt).match(/#ajout-([\w-]+)/)?.[1] || (/^[\w-]{40,}$/.test(String(txt).trim()) ? String(txt).trim() : '');
+export const codeIn = txt => String(txt).match(/#(?:ajout|defi)-([\w-]+)/)?.[1] || (/^[\w-]{40,}$/.test(String(txt).trim()) ? String(txt).trim() : '');
 
 // ---------- Image : photo de la séance ou fond de l'appli, avec les chiffres par-dessus
 const F = '"Instrument Sans", system-ui, sans-serif', D = 'Newsreader, Georgia, serif', ENC = '#a5b1ff', INK = '#eeeef2', LIG = '#3a3d4a';

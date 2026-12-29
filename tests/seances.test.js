@@ -126,3 +126,13 @@ test('compétitions : tous les sports, anciens classements, podiums', async () =
   assert.deepEqual(C.old({ res: '12e sur 240' }), { rk: 12, of: 240, res: '' }); assert.deepEqual(C.old({ res: '3/40' }), { rk: 3, of: 40, res: '' }); assert.deepEqual(C.old({ res: 'finisher' }), { gr: 'finisher', res: '' }); assert.deepEqual(C.old({ res: '1', rk: 2 }), {});
   assert.equal(C.rkTxt({ rk: 1, of: 9 }), '1er sur 9'); assert.equal(C.recap([{ rk: 4 }, { rk: 2, of: 8 }, { rk: 2, of: 80 }, {}]).best.of, 80); assert.equal(C.many('Concours'), 'Concours'); assert.equal(won('Victoire par décision'), 1); assert.equal(won('Défaite'), -1); assert.equal(won('12:40'), null);
 });
+test('défis : calcul, classement, lien et fusion', async () => {
+  const D = await import('../js/defis.js'), P = await import('../js/partage.js'), acts = [{ sp: 'running', date: '2026-12-02', min: 50, e: { km: 10, min: 50 } }, { sp: 'running', date: '2026-12-05', min: 24, e: { km: 5, min: 24 } }, { sp: 'running', date: '2027-02-01', min: 60, e: { km: 12, min: 60 } }, { sp: 'muscu', date: '2026-12-03', min: 45, l: {} }];
+  const d = { id: 'abcd1', sp: 'running', m: 'km', t: 0, f: '2026-12-01', to: '2026-12-31', r: [] }; assert.equal(D.mine(d, acts, []), 15); assert.equal(D.mine({ ...d, sp: '', m: 'n' }, acts, []), 3); assert.equal(D.mine({ ...d, m: 't', d: 5 }, acts, []), 1440);
+  const logs = [{ t: +new Date(2026, 11, 4), items: [{ ex: 'pompes', sets: [{ a: 0, b: 21, ok: true }] }] }]; assert.equal(D.mine({ ...d, sp: 'muscu', m: 'ex', ex: 'pompes', xm: 'reps' }, acts, logs), 21);
+  assert.ok(D.put(d, 'pmoi', 'Moi', 15, 100)); assert.ok(!D.put(d, 'pmoi', 'Moi', 15, 200));
+  const got = P.unpack(P.packDefi(d)); assert.equal(got.k, 'd'); assert.deepEqual(got.d, d); assert.equal(P.codeIn('https://x.fr/#defi-' + P.packDefi(d)), P.packDefi(d));
+  assert.deepEqual(D.merge(d, [{ p: 'pmoi', n: 'Triche', v: 999, at: 900 }, { p: 'pami', n: 'Paul', v: 20, at: 300 }], 'pmoi'), ['Paul']); assert.deepEqual(D.merge(d, [{ p: 'pami', n: 'Paul', v: 1, at: 200 }], 'pmoi'), []); assert.deepEqual(D.rank(d).map(x => [x.p, x.k]), [['pami', 1], ['pmoi', 2]]);
+  assert.deepEqual(D.rank({ ...d, m: 't', d: 5, r: [{ p: 'a', v: 0, at: 1 }, { p: 'b', v: 1500, at: 1 }, { p: 'c', v: 1400, at: 1 }] }).map(x => x.p + x.k), ['c1', 'b2', 'a0']);
+  const bad = o => P.unpack(Buffer.from(JSON.stringify({ ...D.forLink(d), ...o })).toString('base64url')); assert.ok(bad({})); for (const o of [{ m: 'toString' }, { f: 'x' }, { to: '2026-01-01' }, { r: [['a b', 'x', 1, 1]] }, { r: [['pami', 'x', '9', 1]] }, { t: -1 }, { m: 'ex', ex: 'nul', xm: 'reps' }, { id: '<b>' }]) assert.equal(bad(o), null, JSON.stringify(o));
+});

@@ -44,6 +44,8 @@ Lancer : `npx http-server`. Tester : `npm test`. Après chaque modification : `n
 - `js/fond.js` garde un son inaudible pendant un chrono pour tenir écran verrouillé (`S.set.bg` : `mix`, `solo`, `off`), et `js/tic.js` donne le rythme depuis un worker. Non garanti : dépend du téléphone.
 - `js/copies.js` garde des copies de l'état dans IndexedDB (`sportpagnan-copies`). `sw.js` n'accepte une version que si l'empreinte de chaque fichier est bonne, puis attend le message `maj`, envoyé par `majApply` hors séance et après une copie.
 - `js/montre.js` écrit une séance au format FIT « workout ». Vérifié avec le SDK officiel de Garmin, pas sur une montre.
+- `js/compets.js` décrit les compétitions : duel (adversaire, score) ou épreuve (nom, classement, résultat). `g` dans `js/sports.js` donne le nom de la rencontre, obligatoire pour tout sport.
+- `js/defis.js` contient les défis entre amis (`S.defis`). Un seul type de lien (`#defi-…`) sert d'invitation et de résultat ; à l'ouverture, le résultat le plus récent de chacun est gardé, le sien n'est jamais remplacé par un lien. Tout nouveau champ doit être contrôlé dans `fromLink`.
 - `an: 1` sur une séance veut dire que son nom est encore automatique.
 - `aide.html` et `legal.html` sont des pages fixes, avec `doc.css` et les captures de `img/`. Les relire à chaque changement d'écran.
 
