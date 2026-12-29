@@ -1,0 +1,74 @@
+// Ce qui sort de l'appli à la demande : une séance dans un lien, une image à envoyer
+import { CIRC } from './logic.js';
+import { okSeq } from './seances.js';
+import { CATS, EQUIP, EXOS } from './exos.js';
+
+// ---------- Séance dans un lien : tout tient dans l'adresse, après le #, que le navigateur n'envoie à aucun serveur
+const b64 = s => btoa(Array.from(new TextEncoder().encode(s), c => String.fromCharCode(c)).join('')).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const un64 = s => new TextDecoder().decode(Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0)));
+const pick = (o, ks) => Object.fromEntries(ks.filter(k => o[k] !== undefined && o[k] !== '' && o[k] !== false).map(k => [k, o[k]]));
+const XK = ['name', 'en', 'cat', 'group', 'equip', 'type', 'uni', 'bw', 'cue'], IK = ['ex', 'sets', 'lo', 'hi', 'rest', 'ss'];
+export const packSeq = (q, sport, own) => b64(JSON.stringify({ v: 1, k: 's', n: q.name, sp: q.sp, ty: q.ty, b: q.b, ...(own && { m: pick(sport, ['name', 'k', 'g', 'pace', 'min']) }) }));
+export function packTpl(t, exo) {
+  const all = [...t.items, ...(t.fin?.items || [])], x = {}; all.forEach(i => { if (!EXOS.some(e => e.id === i.ex)) x[i.ex] = pick(exo(i.ex), XK); });
+  return b64(JSON.stringify({ v: 1, k: 'g', n: t.name, c: t.cat, i: t.items.map(i => pick(i, IK)), ci: t.circ, ...(t.fin?.items?.length && { f: { circ: t.fin.circ, items: t.fin.items.map(i => pick(i, IK)) } }), ...(Object.keys(x).length && { x }) }));
+}
+const str = (s, n = 80) => typeof s === 'string' ? s.replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, n) : '', id = x => typeof x === 'string' && /^[a-z0-9-]{1,80}$/.test(x);
+const int = (n, a, b) => Number.isFinite(n) ? Math.min(b, Math.max(a, Math.round(n))) : null;
+const items = (l, x) => { if (!Array.isArray(l) || !l.length || l.length > 60) return null; const out = l.map(i => i && id(i.ex) && (Object.hasOwn(x, i.ex) || EXOS.some(e => e.id === i.ex)) ? { ex: i.ex, sets: int(i.sets, 1, 20), lo: int(i.lo, 1, 3600), hi: int(i.hi, 1, 3600), rest: int(i.rest, 0, 900), ...(i.ss === true && { ss: true }) } : null); return out.every(i => i && Object.values(i).every(v => v !== null)) ? out : null; };
+const circ = c => { if (!c || !Object.hasOwn(CIRC, c.m)) return null; const o = { m: c.m, rounds: int(c.rounds, 1, 60), on: int(c.on, 1, 600), off: int(c.off, 0, 600), pause: int(c.pause, 0, 600) }; return Object.values(o).includes(null) ? null : o; };
+// Ouvre un code reçu. Rien n'est repris tel quel : tout ce qui ne ressemble pas à une séance est refusé.
+export function unpack(code) {
+  try {
+    if (!/^[\w-]{10,40000}$/.test(code)) return null; const o = JSON.parse(un64(code)); if (!o || o.v !== 1) return null; const name = str(o.n) || 'Séance reçue';
+    if (o.k === 's') {
+      if (!Array.isArray(o.b) || o.b.length > 40 || o.b.some(b => !Array.isArray(b?.st) || b.st.length > 60)) return null;
+      const b = o.b.map(b => ({ r: b.r, st: b.st.map(s => ({ n: str(s.n) || 'Étape', u: s.u, v: Math.min(3e5, s.v), z: s.z, ...(str(s.w, 30) && { w: str(s.w, 30) }), ...(str(s.g, 40) && { g: str(s.g, 40) }) })) })), q = { id: 'recue', sp: o.sp, name, ...(id(o.ty) && { ty: o.ty }), b };
+      if (!okSeq(q) || !b.some(x => x.st.length)) return null;
+      const m = o.m && str(o.m.name, 40) && ['club', 'dist', 'temps'].includes(o.m.k) ? { name: str(o.m.name, 40), k: o.m.k, min: int(o.m.min, 1, 600) || 60, ...(str(o.m.g, 20) && { g: str(o.m.g, 20) }), ...(['km', 'h', '100'].includes(o.m.pace) && { pace: o.m.pace }) } : null;
+      return { k: 's', q, m };
+    }
+    if (o.k !== 'g') return null;
+    const x = {}; for (const [k, e] of Object.entries(o.x || {}).slice(0, 60)) { if (!id(k) || !e || !str(e.name) || !['kg', 'pc', 'rep', 'sec', 'secl', 'cm', 'cht'].includes(e.type)) return null; const cat = Object.hasOwn(CATS, e.cat) ? e.cat : 'muscu'; x[k] = { name: str(e.name), en: str(e.en), cat, group: EXOS.some(y => y.group === e.group) ? e.group : EXOS.find(y => y.cat === cat).group, equip: Array.isArray(e.equip) ? e.equip.filter(y => Object.hasOwn(EQUIP, y)) : [], type: e.type, cue: str(e.cue, 500), ...(e.uni === true && { uni: true }), ...(e.bw && Number.isFinite(e.bw) && { bw: e.bw }) }; }
+    const l = items(o.i, x), c = o.ci === undefined ? undefined : circ(o.ci), f = o.f && { circ: circ(o.f.circ), items: items(o.f.items, x) }; if (!l || c === null || (f && (!f.circ || !f.items))) return null;
+    return { k: 'g', t: { id: 'recue', name, cat: Object.hasOwn(CATS, o.c) ? o.c : 'muscu', items: l, ...(c && { circ: c }), ...(f && { fin: f }) }, x };
+  } catch { return null; }
+}
+export const codeIn = txt => String(txt).match(/#ajout-([\w-]+)/)?.[1] || (/^[\w-]{40,}$/.test(String(txt).trim()) ? String(txt).trim() : '');
+
+// ---------- Image : photo de la séance ou fond de l'appli, avec les chiffres par-dessus
+const F = 'Archivo, system-ui, sans-serif';
+export const SIZES = { post: [1080, 1350], story: [1080, 1920] };
+export function draw(cv, o) {
+  const [W, H] = SIZES[o.fmt], g = cv.getContext('2d'), P = 84; cv.width = W; cv.height = H; g.textBaseline = 'alphabetic';
+  const font = (s, w) => { g.font = `${w} ${s}px ${F}`; try { g.letterSpacing = `${-s * .025}px`; } catch {} };
+  const fit = (t, s, w, max, min = 30) => { do { font(s, w); } while (g.measureText(t).width > max && (s -= 2) > min); while (t.length > 2 && g.measureText(t).width > max) t = t.slice(0, -2).trimEnd() + '…'; return [t, s]; };
+  const wrap = (t, s, w, max, lines) => { font(s, w); const out = ['']; for (const x of t.split(/\s+/)) { const n = out.at(-1) ? out.at(-1) + ' ' + x : x; if (g.measureText(n).width <= max || !out.at(-1)) out[out.length - 1] = n; else out.push(x); } if (out.length > lines) { out.length = lines; out[lines - 1] += '…'; } return out.map(x => fit(x, s, w, max)[0]); };
+  if (o.photo) {
+    const i = o.photo, k = Math.max(W / i.naturalWidth, H / i.naturalHeight), w = i.naturalWidth * k, h = i.naturalHeight * k; g.drawImage(i, (W - w) / 2, (H - h) / 2, w, h);
+    const sh = (a, b, c) => { const l = g.createLinearGradient(0, a, 0, b); c.forEach(([p, x]) => l.addColorStop(p, `rgba(6,10,22,${x})`)); g.fillStyle = l; g.fillRect(0, Math.min(a, b), W, Math.abs(b - a)); };
+    sh(0, 260, [[0, .5], [1, 0]]); sh(H, H - (o.rows?.length ? 1100 : 800), [[0, .9], [.45, .66], [1, 0]]);
+  } else { const l = g.createRadialGradient(W, 0, 0, W, 0, H * 1.15); l.addColorStop(0, '#3563f5'); l.addColorStop(.45, '#1b46d1'); l.addColorStop(1, '#1335a8'); g.fillStyle = l; g.fillRect(0, 0, W, H); }
+  const mut = 'rgba(255,255,255,.78)', top = o.fmt === 'story' ? 250 : P + 30, bot = o.fmt === 'story' ? H - 260 : H - P;
+  // En haut : le sport ou la période, et l'appli
+  g.fillStyle = '#fff'; const [k] = fit(o.kick, 40, 650, W - 2 * P - 300); g.fillText(k, P, top); g.textAlign = 'right'; g.fillStyle = mut; font(34, 600); g.fillText('Sportpagnan', W - P, top); g.textAlign = 'left';
+  // En bas, de bas en haut : chiffres, lignes par sport, titre
+  const lone = !o.photo && !o.rows?.length, hero = lone && o.stats[0]; let y = bot; const st = o.stats.slice(hero ? 1 : 0, 3);
+  if (st.length) {
+    let s = 94, ws; do { s -= 2; font(s, 720); ws = st.map(([v]) => g.measureText(v).width); font(32, 520); ws = ws.map((w, i) => Math.max(w, g.measureText(st[i][1]).width)); } while (s > 40 && ws.reduce((a, b) => a + b, 0) + 56 * (st.length - 1) > W - 2 * P);
+    const gap = Math.min(110, st.length > 1 ? (W - 2 * P - ws.reduce((a, b) => a + b, 0)) / (st.length - 1) : 0); let x = P;
+    st.forEach(([v, n], i) => { g.fillStyle = mut; font(32, 520); g.fillText(n, x, y); g.fillStyle = '#fff'; font(s, 720); g.fillText(v, x, y - 52); x += ws[i] + gap; });
+    y -= 52 + s + 34; g.fillStyle = '#ffd60a'; g.fillRect(P, y, 96, 8); y -= 56;
+  }
+  // Sans photo, le chiffre principal occupe la place
+  if (hero) { const [t, s] = fit(hero[0], 330, 740, W - 2 * P, 120), c = top + (y - 300 - top) / 2 + s * .4; g.fillStyle = '#fff'; g.fillText(t, P - s * .04, c); g.fillStyle = mut; font(44, 540); g.fillText(hero[1], P, c + 74); }
+  const rows = (o.rows || []).slice(0, 5); for (const [n, v, p] of [...rows].reverse()) { g.fillStyle = 'rgba(255,255,255,.22)'; g.beginPath(); g.roundRect(P, y - 14, W - 2 * P, 14, 7); g.fill(); g.fillStyle = '#ffd60a'; g.beginPath(); g.roundRect(P, y - 14, Math.max(14, (W - 2 * P) * p), 14, 7); g.fill(); g.textAlign = 'right'; g.fillStyle = mut; font(34, 560); g.fillText(v, W - P, y - 36); const vw = g.measureText(v).width; g.textAlign = 'left'; g.fillStyle = '#fff'; g.fillText(fit(n, 36, 640, W - 2 * P - vw - 30)[0], P, y - 36); y -= 104; }
+  if (rows.length) y -= 20;
+  if (o.sub) { g.fillStyle = mut; g.fillText(fit(o.sub, 38, 520, W - 2 * P)[0], P, y); y -= 62; }
+  const ts = o.photo ? 84 : 108, L = wrap(o.title, ts, 760, W - 2 * P, 3); g.fillStyle = '#fff'; [...L].reverse().forEach(t => { font(ts, 760); g.fillText(fit(t, ts, 760, W - 2 * P)[0], P, y); y -= ts * 1.04; });
+  return cv;
+}
+export async function render(o) {
+  try { await Promise.all([document.fonts.load(`700 40px ${F}`), document.fonts.load(`500 40px ${F}`)]); } catch {}
+  const cv = draw(document.createElement('canvas'), o); return new Promise((ok, ko) => cv.toBlob(b => b ? ok(b) : ko(new Error('image')), 'image/jpeg', .9));
+}

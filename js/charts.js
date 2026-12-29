@@ -40,19 +40,20 @@ export function line(el, pts, unit, dg = 1, goal = null, { f = v => nf(v, dg), i
   });
 }
 
-export function bars(el, data, fmt) {
+// o : autre découpage que la semaine { x, tip : textes à partir de la date, all : toutes les dates écrites }
+export function bars(el, data, fmt, o) {
   mount(el, W => {
     const H = 150, L = 0, T = 26, B = 22, n = data.length, slot = (W - L) / n, bw = Math.min(24, slot - 4);
     const hi = Math.max(1, ...data.map(d => d.v)), Y = v => T + (1 - v / hi) * (H - T - B);
-    const every = Math.ceil(n / Math.max(2, Math.floor(W / 64)));
-    el.innerHTML = `<svg width="${W}" height="${H}" role="img" tabindex="0" aria-label="Valeurs par semaine">
+    const every = o?.all ? 1 : Math.ceil(n / Math.max(2, Math.floor(W / 64)));
+    el.innerHTML = `<svg width="${W}" height="${H}" role="img" tabindex="0" aria-label="Valeurs par ${o ? 'mois' : 'semaine'}">
       <line class="grid" x1="0" x2="${W}" y1="${H - B + .5}" y2="${H - B + .5}"/>
       ${data.map((d, i) => { const x = L + slot * i + (slot - bw) / 2, y = Y(d.v), r = Math.min(4, H - B - y); return `<g>${d.v ? `<path class="bar" d="M${x} ${H - B}V${y + r}q0 ${-r} ${r} ${-r}h${bw - 2 * r}q${r} 0 ${r} ${r}V${H - B}Z"/>` : ''}
-        ${(n - 1 - i) % every === 0 ? `<text x="${Math.max(24, Math.min(W - 24, x + bw / 2))}" y="${H - 5}" text-anchor="middle">${day(d.t)}</text>` : ''}</g>`; }).join('')}</svg><div class="tip"></div>`;
+        ${(n - 1 - i) % every === 0 ? `<text x="${o ? x + bw / 2 : Math.max(24, Math.min(W - 24, x + bw / 2))}" y="${H - 5}" text-anchor="middle">${o ? o.x(d.t) : day(d.t)}</text>` : ''}</g>`; }).join('')}</svg><div class="tip"></div>`;
     const svg = el.firstChild, tip = el.lastChild, gs = [...svg.querySelectorAll('g')]; let k = n - 1;
     const show = i => {
       k = Math.max(0, Math.min(n - 1, i)); gs.forEach((g, j) => g.classList.toggle('on', j === k));
-      tip.innerHTML = `<b>${fmt(data[k].v)}</b> sem. du ${day(data[k].t)}`;
+      tip.innerHTML = `<b>${fmt(data[k].v)}</b> ${o ? o.tip(data[k].t) : `sem. du ${day(data[k].t)}`}`;
       tip.style.left = Math.max(0, Math.min(W - tip.offsetWidth, slot * (k + .5) - tip.offsetWidth / 2)) + 'px';
     };
     show(k);
