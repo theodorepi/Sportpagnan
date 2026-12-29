@@ -405,3 +405,12 @@ dialog .ims{min-height:154px}dialog .ims.story{min-height:202px}dialog .ims~.seg
 @media(prefers-reduced-motion:no-preference){.anim .bd i{animation:fin-bar .42s cubic-bezier(.2,.7,.2,1) both}.anim .bo i,.anim .finr li{animation:fin-vu .3s ease-out both}.anim :is(.bd i,.bo i,.finr li){animation-delay:calc((var(--r) - var(--t))*1ms)}}
 @keyframes fin-bar{from{transform:scaleY(0)}}@keyframes fin-vu{from{opacity:0}}
 #agm:empty{display:none}dialog a.btn.main{color:var(--on)}
+/* Rétrospective : l'image au milieu, rien dessus */
+.rts{position:fixed;inset:0;z-index:8;background:#0e0f14;display:grid;grid-template-rows:auto auto minmax(0,1fr) auto;gap:8px;padding:max(10px,env(safe-area-inset-top)) 0 max(12px,env(safe-area-inset-bottom));user-select:none;-webkit-user-select:none;touch-action:pan-y}
+.rtp{display:flex;gap:4px;padding:0 14px}.rtp i{flex:1;height:3px;border-radius:2px;background:#ffffff33}.rtp i.on{background:var(--ink)}
+.rts header{display:flex;align-items:center;justify-content:space-between;padding:0 6px 0 16px}.rts h1{font:600 16px/1.2 "Instrument Sans",system-ui,sans-serif;letter-spacing:0}
+.rtv{position:relative;display:grid;place-items:center;min-height:0;container-type:size}.rtv canvas{width:min(100cqw,56.25cqh);aspect-ratio:9/16;height:auto;display:block}
+.rtv button{position:absolute;inset:0 auto 0 0;width:35%}.rtv .rtr{inset:0 0 0 auto;width:65%}.rtv button:disabled{opacity:0}
+.rts footer{padding:0 16px;width:100%;max-width:440px;justify-self:center}.rts footer .btn{width:100%}
+.rtc{display:flex;align-items:center;gap:16px;width:100%;padding-right:14px;background:var(--sf,var(--in));border-radius:14px;overflow:hidden;min-height:112px}.rtc>span:nth-child(2){flex:1}.rtc b{display:block;font:400 46px/1 var(--d);letter-spacing:-.03em}.rtc>span>span{color:var(--mut);font-size:15px}
+.rtc{position:relative;padding-left:100px}.rtb{position:absolute;inset:0 auto 0 0;width:84px;display:flex;flex-direction:column}.rtb .sol{flex:1;width:100%;height:0;min-height:0;border-radius:0}.rtb .sol svg{height:84px;margin-top:-12px}
