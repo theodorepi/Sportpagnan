@@ -3,26 +3,28 @@
 import { FIT, baseOf, sportOf } from './sports.js';
 import { dkey } from './logic.js';
 import { shape } from './traces.js';
+import { heart } from './cardio.js';
 const r2 = n => Math.round(n * 100) / 100, p2 = n => String(n).padStart(2, '0');
 const unx = s => s.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;|&#39;/g, "'").replace(/&amp;/g, '&').trim();
-const tag = (x, n) => { const m = x.match(new RegExp(`<(?:\\w+:)?${n}(?:\\s[^>]*)?>([\\s\\S]*?)</(?:\\w+:)?${n}>`)); return m ? unx(m[1]) : ''; };
+const RX = {}, tag = (x, n) => { const m = x.match(RX[n] ||= new RegExp(`<(?:\\w+:)?${n}(?:\\s[^>]*)?>([\\s\\S]*?)</(?:\\w+:)?${n}>`)); return m ? unx(m[1]) : ''; };
 // Dénivelé positif, sans compter les petites variations du capteur
 const climb = es => { let up = 0, ref = es[0]; for (const e of es) { if (e - ref >= 3) { up += e - ref; ref = e; } else if (e < ref) ref = e; } return Math.round(up); };
 const dist = (a, b) => { const R = Math.PI / 180, x = Math.sin((b.la - a.la) * R / 2) ** 2 + Math.cos(a.la * R) * Math.cos(b.la * R) * Math.sin((b.lo - a.lo) * R / 2) ** 2; return 12742000 * Math.asin(Math.min(1, Math.sqrt(x))); };
 
+const hrOf = l => { const hr = heart(l); return hr ? { hr } : {}; };
 export function gpx(txt) {
   return txt.split(/<trk[\s>]/).slice(1).map(trk => {
-    let m = 0, s = 0, first = 0, last = 0; const es = [], pts = [];
+    let m = 0, s = 0, first = 0, last = 0; const es = [], pts = [], hs = [], hasH = /<(?:\w+:)?hr>/.test(trk);
     for (const seg of trk.split(/<trkseg[\s>]/).slice(1)) {
       let a = null;
       for (const x of seg.matchAll(/<trkpt([^>]*)>([\s\S]*?)<\/trkpt>/g)) {
         const la = +x[1].match(/lat=["']([^"']+)/)?.[1], lo = +x[1].match(/lon=["']([^"']+)/)?.[1], t = Date.parse(tag(x[2], 'time')), e = tag(x[2], 'ele');
         if (!isFinite(la) || !isFinite(lo)) continue; if (e !== '' && isFinite(+e)) es.push(+e); pts.push([la, lo, e === '' ? NaN : +e]);
         const b = { la, lo, t }; if (a) { const d = dist(a, b), dt = (t - a.t) / 1000; m += d; if (dt > 0 && d / dt >= .4) s += dt; }
-        if (t) { first ||= t; last = t; } a = b;
+        if (t) { first ||= t; last = t; if (hasH) hs.push([t, +tag(x[2], 'hr') || 0]); } a = b;
       }
     }
-    return first && m > 0 ? { sp: sportOf(tag(trk.split(/<trkseg/)[0], 'type')) || 'running', t: first, km: r2(m / 1000), min: r2((s || (last - first) / 1000) / 60), dp: es.length ? climb(es) : 0, name: tag(trk.split(/<trkseg/)[0], 'name'), ...shape(pts) } : null;
+    return first && m > 0 ? { sp: sportOf(tag(trk.split(/<trkseg/)[0], 'type')) || 'running', t: first, km: r2(m / 1000), min: r2((s || (last - first) / 1000) / 60), dp: es.length ? climb(es) : 0, name: tag(trk.split(/<trkseg/)[0], 'name'), ...shape(pts), ...hrOf(hs) } : null;
   }).filter(Boolean);
 }
 export function tcx(txt) {
@@ -31,12 +33,12 @@ export function tcx(txt) {
     if (!s) for (const [, lap] of x.matchAll(/<Lap\s([\s\S]*?)<\/Lap>/g)) { s += +tag(lap, 'TotalTimeSeconds') || 0; m += +tag(lap, 'DistanceMeters') || 0; }
     const es = [...x.matchAll(/<AltitudeMeters>([^<]+)</g)].map(e => +e[1]).filter(isFinite);
     const pts = [...x.matchAll(/<Trackpoint>([\s\S]*?)<\/Trackpoint>/g)].map(([, q]) => [tag(q, 'LatitudeDegrees'), tag(q, 'LongitudeDegrees'), tag(q, 'AltitudeMeters')]).filter(q => q[0] && q[1]).map(q => [+q[0], +q[1], q[2] ? +q[2] : NaN]);
-    return { sp: sportOf(sp) || 'running', t: Date.parse(tag(x, 'Id')), km: r2(m / 1000), min: r2(s / 60), dp: es.length ? climb(es) : 0, name: '', ...shape(pts) };
+    return { sp: sportOf(sp) || 'running', t: Date.parse(tag(x, 'Id')), km: r2(m / 1000), min: r2(s / 60), dp: es.length ? climb(es) : 0, name: '', ...shape(pts), ...hrOf([...x.matchAll(/<Trackpoint>([\s\S]*?)<\/Trackpoint>/g)].map(([, q]) => [Date.parse(tag(q, 'Time')), +tag(tag(q, 'HeartRateBpm'), 'Value') || 0])) };
   }).filter(o => o.t && o.min > 0);
 }
 // FIT : le message « session » (18) contient les totaux, les messages « record » (20) qui le précèdent contiennent les positions
 export function fit(buf) {
-  const v = new DataView(buf), out = [], defs = {}; let pts = []; if (buf.byteLength < 14 || v.getUint32(8, true) !== 0x5449462e) return out;
+  const v = new DataView(buf), out = [], defs = {}; let pts = [], hs = []; if (buf.byteLength < 14 || v.getUint32(8, true) !== 0x5449462e) return out;
   let p = v.getUint8(0); const end = Math.min(buf.byteLength, p + v.getUint32(4, true));
   try {
     while (p < end) {
@@ -49,13 +51,14 @@ export function fit(buf) {
       }
       const d = defs[id]; if (!d) break;
       if (d.g === 20) {
-        const at = n => d.f.find(x => x[0] === n), a = at(0), b = at(1), e = at(78) || at(2);
+        const at = n => d.f.find(x => x[0] === n), T = at(253), c = at(3); if (T && c) { const b = v.getUint8(p + c[2]); if (b !== 255) hs.push([v.getUint32(p + T[2], d.le) * 1000, b]); }
+        const a = at(0), b = at(1), e = at(78) || at(2);
         if (a?.[1] === 4 && b?.[1] === 4) { const la = v.getInt32(p + a[2], d.le), lo = v.getInt32(p + b[2], d.le), h = !e ? NaN : e[1] === 4 ? v.getUint32(p + e[2], d.le) : v.getUint16(p + e[2], d.le); if (la !== 2147483647 && lo !== 2147483647) pts.push([la * 180 / 2 ** 31, lo * 180 / 2 ** 31, h === 65535 || h === 4294967295 ? NaN : h / 5 - 500]); }
       }
       if (d.g === 18) {
         const g = (n, k = 1) => { const f = d.f.find(x => x[0] === n); if (!f) return 0; const [, size, at] = f, max = { 1: 255, 2: 65535, 4: 4294967295 }[size], x = size === 1 ? v.getUint8(p + at) : size === 2 ? v.getUint16(p + at, d.le) : size === 4 ? v.getUint32(p + at, d.le) : max; return x === max || x === undefined ? 0 : x / k; };
         const t = g(2), sub = g(6);
-        if (t) out.push({ sp: sub === 43 ? 'yoga' : FIT[g(5)] || null, t: (t + 631065600) * 1000, km: r2(g(9, 1e5)), min: r2((g(8, 1000) || g(7, 1000)) / 60), dp: g(22), name: '', ...shape(pts) }); pts = [];
+        if (t) out.push({ sp: sub === 43 ? 'yoga' : FIT[g(5)] || null, t: (t + 631065600) * 1000, km: r2(g(9, 1e5)), min: r2((g(8, 1000) || g(7, 1000)) / 60), dp: g(22), name: '', ...shape(pts), ...(heart(hs) ? { hr: heart(hs) } : g(16) && g(17) ? { hr: { a: g(16), x: g(17) } } : {}) }); pts = []; hs = [];
       }
       p += d.size;
     }
@@ -127,17 +130,17 @@ export async function readFiles(files) {
 
 const spE = e => e.sp || 'volley', srcOf = o => Math.round(o.t / 6e4);
 export const known = (events, o) => events.some(e => baseOf(spE(e)) === baseOf(o.sp) && e.src && Math.abs(e.src - srcOf(o)) <= 5);
-// Sortie déjà présente à laquelle ce fichier apporterait un tracé
-export const noTrace = (events, o) => (o.tr || o.load) && events.find(e => !e.tr && baseOf(spE(e)) === baseOf(o.sp) && e.src && Math.abs(e.src - srcOf(o)) <= 5);
+// Sortie déjà présente à laquelle ce fichier apporterait un tracé ou le cardio. fx : son fichier a déjà été lu.
+export const noTrace = (events, o) => (o.tr || o.hr || o.load) && events.find(e => (o.load ? !e.fx : (o.tr && !e.tr) || (o.hr && !e.hr)) && baseOf(spE(e)) === baseOf(o.sp) && e.src && Math.abs(e.src - srcOf(o)) <= 5);
 // Lit les tracés d'une archive, un par un pour ne pas remplir la mémoire
-export async function traces(list, step = () => true) { let k = 0; for (const o of list) { if (!step(k++, list.length)) return; if (o.load) { try { const x = await o.load(); if (x?.tr) { o.tr = x.tr; if (x.el) o.el = x.el; } } catch {} delete o.load; } } }
+export async function traces(list, step = () => true) { let k = 0; for (const o of list) { if (!step(k++, list.length)) return; if (o.load) { try { const x = await o.load(); for (const k of ['tr', 'el', 'hr']) if (x?.[k]) o[k] = x[k]; o.fx = 1; } catch {} delete o.load; } } }
 // Ajoute les sorties absentes. Une sortie prévue ou notée à la main le même jour est complétée au lieu d'être doublée.
 export function merge(events, list, uid) {
   let add = 0, upd = 0, tra = 0;
   for (const o of list) {
-    const z = noTrace(events, o); if (z && o.tr) { z.tr = o.tr; if (o.el) z.el = o.el; tra++; }
+    const z = o.fx ? events.find(e => !e.fx && e.src && baseOf(spE(e)) === baseOf(o.sp) && Math.abs(e.src - srcOf(o)) <= 5) : noTrace(events, o); if (z) { if ((o.tr && !z.tr) || (o.hr && !z.hr)) tra++; for (const k of ['tr', 'el', 'hr', 'fx']) if (o[k] && !z[k]) z[k] = o[k]; }
     if (known(events, o)) continue;
-    const d = new Date(o.t), date = dkey(o.t), f = { src: srcOf(o), h: `${p2(d.getHours())}:${p2(d.getMinutes())}`, min: o.min, ok: true, ...(o.km && { km: o.km }), ...(o.dp && { dp: o.dp }), ...(o.tr && { tr: o.tr }), ...(o.el && { el: o.el }) };
+    const d = new Date(o.t), date = dkey(o.t), f = { src: srcOf(o), h: `${p2(d.getHours())}:${p2(d.getMinutes())}`, min: o.min, ok: true, ...(o.km && { km: o.km }), ...(o.dp && { dp: o.dp }), ...(o.tr && { tr: o.tr }), ...(o.el && { el: o.el }), ...(o.hr && { hr: o.hr }), ...(o.fx && { fx: 1 }) };
     const e = events.find(e => spE(e) === o.sp && e.date === date && !e.src && (!(e.feel || e.ok) || !e.km || !o.km || Math.abs(e.km - o.km) <= o.km * .1));
     if (e) { Object.assign(e, f, { own: true }); delete e.tmp; upd++; } else { events.push({ id: uid(), ...(o.sp !== 'volley' && { sp: o.sp }), date, kind: 'entr', feel: 0, ...f, ...(o.name && { name: o.name.slice(0, 80) }) }); add++; }
   }

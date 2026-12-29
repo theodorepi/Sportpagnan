@@ -88,3 +88,9 @@ test('FIT et archive Strava : tracé, y compris pour une sortie déjà importée
   const csv = FR.replace('activities/1.fit.gz', 'activities/1.gpx.gz'), z = zip([['activities.csv', csv], ['activities/1.gpx.gz', gzipSync(GPX)]]), old = [{ id: 'a', sp: 'running', date: '2026-05-18', kind: 'entr', min: 14, km: 4.97, src: Math.round(Date.UTC(2026, 4, 18, 5, 35, 5) / 6e4) }];
   const { list } = await R.readFiles([F('strava.zip', z)]), o = list.find(x => x.sp === 'running'); assert.ok(o.load && R.noTrace(old, o)); await R.traces(list); assert.ok(o.tr); const r = R.merge(old, list, uid); assert.deepEqual([r.add, r.tra], [1, 1]); assert.equal(old[0].tr, o.tr); assert.equal(old[0].km, 4.97); assert.ok(!('load' in old[1]) && !('file' in old[1])); assert.ok(!R.noTrace(old, o));
 });
+
+test('Cardio lu dans un GPX et un TCX', () => {
+  const g = GPX.replace(/<\/time><\/trkpt>/g, '</time><extensions><gpxtpx:TrackPointExtension><gpxtpx:hr>150</gpxtpx:hr></gpxtpx:TrackPointExtension></extensions></trkpt>'), [o] = R.gpx(g); assert.equal(o.hr.a, 150);
+  const t = Array.from({ length: 60 }, (_, i) => `<Trackpoint><Time>${new Date(Date.UTC(2026, 4, 18, 5, 35, i * 2)).toISOString()}</Time><HeartRateBpm><Value>${140 + i % 2}</Value></HeartRateBpm></Trackpoint>`).join(''), [x] = R.tcx(TCX.replace('<Track></Track>', `<Track>${t}</Track>`)); assert.ok(x.hr.a >= 140 && x.hr.a <= 141);
+  const ev = []; R.merge(ev, [R.gpx(GPX)[0]], uid); assert.ok(!ev[0].hr); const r = R.merge(ev, [o], uid); assert.deepEqual([r.add, r.tra, ev.length, ev[0].hr.a], [0, 1, 1, 150]);
+});

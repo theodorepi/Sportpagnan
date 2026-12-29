@@ -296,3 +296,13 @@ export const pace = (s, km, min) => !km || !min ? '' : s.pace === 'h' ? `${nf(km
 export const fmtKm = (s, km) => s.m ? `${nf(km * 1000, 0)} m` : `${nf(km, km < 100 ? 2 : 0)} km`;
 // Score « nous-eux » : 1 gagné, 0 nul, -1 perdu, null illisible
 export const won = r => { const x = String(r || '').match(/(\d+)\s*[-–/]\s*(\d+)/); return x ? Math.sign(x[1] - x[2]) : null; };
+
+// Supersets : des exercices qui se suivent, dont chacun sauf le dernier porte ss
+export const groups = items => items.reduce((g, it, i) => { if (i && items[i - 1].ss) g.at(-1).push(it); else g.push([it]); return g; }, []);
+export function superset(items, idx, rest) {
+  const pick = idx.map(i => items[i]), first = Math.min(...idx), at = groups(items).findIndex(g => g.includes(items[first])), out = [];
+  groups(items).forEach((g, k) => { if (k === at) out.push(pick); const r = g.filter(x => !pick.includes(x)); if (r.length) out.push(r); });
+  out.forEach(g => g.forEach((x, i) => { x.ss = i < g.length - 1; })); if (rest !== undefined) pick.forEach(x => { x.rest = rest; });
+  items.splice(0, items.length, ...out.flat()); return items;
+}
+export const unlink = (items, n) => { groups(items).find(g => g.includes(items[n]))?.forEach(x => { x.ss = false; }); return items; };

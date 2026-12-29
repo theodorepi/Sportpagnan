@@ -130,3 +130,18 @@ test('niveau actuel : meilleur récent, ou dernier pour le poids', () => {
   const T = '2026-12-25', p = [[-200, 120], [-60, 92], [-10, 114], [0, 110]].map(([n, v]) => ({ t: +L.kdate(L.addDays(T, n)), v }));
   assert.equal(L.levelNow(p, T), 114); assert.equal(L.levelNow(p, T, { low: true }), 92); assert.equal(L.levelNow(p, T, { last: true }), 110); assert.equal(L.levelNow([], T), null);
 });
+
+test('supersets : créer, déplacer, séparer', () => {
+  const mk = s => s.split(' ').map(x => ({ n: x[0], ss: x[1] === '+', rest: 60 })), show = l => l.map(x => x.n + (x.ss ? '+' : '')).join(' ');
+  assert.equal(show(L.superset(mk('a b c d'), [3, 1], 90)), 'a d+ b c'); assert.equal(show(L.superset(mk('a+ b c'), [1, 2])), 'b+ c a'); assert.equal(show(L.superset(mk('a+ b+ c d'), [0, 3])), 'a+ d b+ c'); assert.equal(show(L.unlink(mk('a+ b c+ d'), 1)), 'a b c+ d');
+  assert.equal(L.superset(mk('a b'), [0, 1], 90)[1].rest, 90);
+});
+test('voix : durées et étapes dites en toutes lettres', async () => {
+  const V = await import('../js/voix.js'); assert.equal(V.time(30), '30 secondes'); assert.equal(V.time(60), 'une minute'); assert.equal(V.time(90), 'une minute 30'); assert.equal(V.time(3600), 'une heure');
+  assert.equal(V.step({ n: 'Course', u: 'd', v: 400 }), 'Course, 400 mètres'); assert.equal(V.step({ n: 'Course', u: 'd', v: 1000 }), 'Course, 1 kilomètre'); assert.equal(V.step({ n: 'Round au sac', u: 't', v: 180, g: 'Jab + Cross' }), 'Round au sac, 3 minutes, Jab, Cross'); assert.equal(V.step({ n: 'Marche', u: 'd', v: 200, g: '2 × 24 kg' }), 'Marche, 200 mètres, 2 fois 24 kilos'); V.say('x');
+});
+test('cardio : moyenne, pic isolé écarté, zones, pauses', async () => {
+  const H = await import('../js/cardio.js'), l = Array.from({ length: 600 }, (_, i) => [i * 1000, i < 300 ? 120 : 160]); l[100][1] = 230; const h = H.heart(l);
+  assert.equal(h.x, 160); assert.ok(Math.abs(h.a - 140) <= 1); assert.equal(h.c.length, 48); const z = H.zones(h, 200); assert.ok(Math.abs(z[1] - 299) < 3 && Math.abs(z[3] - 300) < 3, z.join()); assert.ok(H.okHr(h)); assert.ok(!H.okHr({ a: 'x', x: 1 }));
+  assert.equal(H.heart([[0, 100]]), null); const p = [...l.slice(0, 50), ...l.slice(50, 100).map(q => [q[0] + 6e5, q[1]])]; assert.ok(H.heart(p).b.slice(1).reduce((a, b) => a + b) < 101);
+});

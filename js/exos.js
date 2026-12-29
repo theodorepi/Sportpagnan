@@ -469,7 +469,15 @@ export const TEMPLATES = TPL.trim().split('\n= ').map(b => {
 
 // Mesures et tests. ex = exercice dont les séances alimentent aussi la courbe ; low = le plus petit est le meilleur
 export const TESTS = [
-  { k: 'poids', name: 'Poids', unit: 'kg', d: 1 },
+  { k: 'poids', name: 'Poids', unit: 'kg', d: 1, body: true, how: 'Ton poids compte dans les tractions, les dips et le muscle-up. Pèse-toi au même moment de la journée.' },
+  { k: 'gras', name: 'Masse grasse', unit: '%', d: 1, body: true, how: 'Une balance donne une estimation : compare seulement des mesures faites avec la même.' },
+  { k: 'ttaille', name: 'Tour de taille', unit: 'cm', d: 1, body: true, how: 'À hauteur du nombril, ventre relâché, à la fin d’une expiration.' },
+  { k: 'hanches', name: 'Tour de hanches', unit: 'cm', d: 1, body: true, how: 'À l’endroit le plus large, pieds joints.' },
+  { k: 'poitrine', name: 'Tour de poitrine', unit: 'cm', d: 1, body: true, how: 'À hauteur des mamelons, bras relâchés.' },
+  { k: 'epaules', name: 'Tour d’épaules', unit: 'cm', d: 1, body: true, how: 'À l’endroit le plus large, bras relâchés.' },
+  { k: 'bras', name: 'Tour de bras', unit: 'cm', d: 1, body: true, how: 'Bras contracté, toujours du même côté.' },
+  { k: 'cuisse', name: 'Tour de cuisse', unit: 'cm', d: 1, body: true, how: 'À mi-cuisse, debout, toujours du même côté.' },
+  { k: 'mollet', name: 'Tour de mollet', unit: 'cm', d: 1, body: true, how: 'À l’endroit le plus large, toujours du même côté.' },
   { k: 'detente', name: 'Détente sur place', unit: 'cm', d: 0, ex: 'countermovement-jump', m: 'cm', how: 'Trois essais bien reposés, garde le meilleur.' },
   { k: 'attaque', name: 'Hauteur d’attaque', unit: 'cm', d: 0, ex: 'saut-d-attaque-avec-elan', m: 'cm', how: 'Élan complet, note la hauteur touchée au mur.' },
   { k: 'contre', name: 'Hauteur de contre', unit: 'cm', d: 0, ex: 'saut-de-contre', m: 'cm', how: 'Sans élan, mains hautes, note la hauteur touchée.' },

@@ -2,6 +2,7 @@
 import { okTr, shape } from './traces.js';
 import { EXOS, TEMPLATES, TESTS } from './exos.js';
 import { okSeq } from './seances.js';
+import { okHr } from './cardio.js';
 import { okObj } from './bilans.js';
 import { CIRC, METRICS, addDays, dkey, kdate, monday } from './logic.js';
 
@@ -14,7 +15,7 @@ const fresh = () => ({
   seqs: [], run: null, // séances des autres sports, séance guidée en cours
   obj: [], // objectifs par sport et par période
   goals: [], tv: 2, // version des séances modèles
-  set: { sound: true, vib: true, step: 2.5, equip: null, bar: 20, plates: [25, 20, 15, 10, 5, 2.5, 1.25], reach: 0, team: '', rir: true }, saved: 0,
+  set: { sound: true, vib: true, step: 2.5, equip: null, bar: 20, plates: [25, 20, 15, 10, 5, 2.5, 1.25], reach: 0, team: '', rir: true, voice: false, fcm: 0 }, saved: 0,
 });
 // Complète un état plus ancien ; les séances modèles ajoutées depuis n'arrivent qu'une fois
 function load(o) {
@@ -63,7 +64,7 @@ export const isBackup = o => {
     o.plan.every(p => id(p.id) && /^\d{4}-\d\d-\d\d$/.test(p.date)) &&
     o.custom.every(e => id(e.id) && str(e.name) && str(e.group) && arr(e.equip) && e.equip.every(id) && ['kg', 'pc', 'rep', 'sec', 'secl', 'cm', 'cht'].includes(e.type)) &&
     (o.events ?? []).every(e => id(e.id) && day(e.date) && ['entr', 'match'].includes(e.kind) && typeof e.min === 'number' && typeof e.feel === 'number' &&
-      (e.sp === undefined || id(e.sp)) && [e.km, e.dp, e.src].every(n => n === undefined || num(n)) && [e.name, e.wo, e.ty, e.gr].every(x => x === undefined || str(x)) && (e.nb === undefined || num(e.nb)) && (e.laps === undefined || (arr(e.laps) && e.laps.every(x => !!x && str(x.t) && [x.s, x.ok, x.ko].every(n => n === undefined || num(n))))) && (e.tr === undefined || okTr(e.tr)) && (e.el === undefined || (arr(e.el) && e.el.length > 1 && e.el.length <= 80 && e.el.every(num))) && (e.url === undefined || /^https:\/\//.test(e.url))) &&
+      (e.sp === undefined || id(e.sp)) && [e.km, e.dp, e.src].every(n => n === undefined || num(n)) && [e.name, e.wo, e.ty, e.gr].every(x => x === undefined || str(x)) && (e.nb === undefined || num(e.nb)) && (e.laps === undefined || (arr(e.laps) && e.laps.every(x => !!x && str(x.t) && [x.s, x.ok, x.ko].every(n => n === undefined || num(n))))) && (e.hr === undefined || okHr(e.hr)) && (e.tr === undefined || okTr(e.tr)) && (e.el === undefined || (arr(e.el) && e.el.length > 1 && e.el.length <= 80 && e.el.every(num))) && (e.url === undefined || /^https:\/\//.test(e.url))) &&
     (!o.sports || (arr(o.sports) && o.sports.every(id))) && (o.mine ?? []).every(x => id(x.id) && str(x.name) && ['club', 'dist', 'temps'].includes(x.k)) &&
     [o.season, ...Object.values(o.seasons ?? {})].every(z => !z || (day(z.from) && day(z.to) && arr(z.off) && z.off.every(x => day(x.from) && day(x.to)) && Object.entries(z.days).every(([k, v]) => /^[0-6]$/.test(k) && typeof v.min === 'number' && str(v.h)))) && Object.keys(o.seasons ?? {}).every(id) &&
     Object.values(o.ex ?? {}).every(x => !!x && (x.def === undefined || (!!x.def && ['sets', 'lo', 'hi', 'rest'].every(k => num(x.def[k]))))) &&
@@ -100,7 +101,7 @@ export function addDemo() {
     const date = addDays(monday(today), o + w * 7), past = date < today, km = Math.round((base + (w + 11) * (o === 6 ? .5 : .15) + rnd()) * 100) / 100; if (past && rnd() < .12) continue;
     S.events.push({ id: uid(), demo: true, sp: 'running', date, kind: 'entr', h: o === 6 ? '09:30' : '18:45', min: past ? Math.round(km * (5.75 - (w + 11) * .035 + rnd() * .25) * 100) / 100 : Math.round(km * 5.6), km, feel: past ? 2 + Math.floor(rnd() * 3) : 0, ...(past && { ok: true, dp: Math.round(km * (6 + rnd() * 6)), ...demoTrace(km, rnd) }) });
   }
-  [['poids', 74, .15, 7], ['detente', 52, 2.2, 28], ['attaque', 301, 2.5, 28], ['sprint10', 1.94, -.03, 28]].forEach(([k, v, inc, gap]) => { for (let n = 0, d = 80; d > 0; d -= gap, n++) S.meas.push({ id: uid(), demo: true, k, d: addDays(today, -d), v: Math.round((v + inc * n) * 100) / 100 }); });
+  [['poids', 74, .15, 7], ['ttaille', 82, -.4, 14], ['bras', 34, .25, 14], ['detente', 52, 2.2, 28], ['attaque', 301, 2.5, 28], ['sprint10', 1.94, -.03, 28]].forEach(([k, v, inc, gap]) => { for (let n = 0, d = 80; d > 0; d -= gap, n++) S.meas.push({ id: uid(), demo: true, k, d: addDays(today, -d), v: Math.round((v + inc * n) * 100) / 100 }); });
   if (!S.plan.some(p => p.date === today)) S.plan.push({ id: uid(), demo: true, date: today, tpl: 'push' });
 }
 const DEMO = ['logs', 'plan', 'events', 'meas'];
