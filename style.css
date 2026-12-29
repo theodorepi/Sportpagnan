@@ -397,3 +397,10 @@ dialog .ims{min-height:154px}dialog .ims.story{min-height:202px}dialog .ims~.seg
 
 /* Gêne ou blessure */
 .gn{font-style:normal;color:#ffab8a}.gx{text-decoration:line-through;color:var(--mut)}.gz{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr))}.gz button{padding:0 8px}.gt{padding:2px 0 14px}.gt button{text-align:left;padding:8px 14px}
+/* Fin de séance : rien ne bouge si le téléphone demande moins d'animations */
+.finp{display:grid;gap:12px}.finp .figs{margin-top:10px;display:flex;flex-wrap:wrap;gap:10px 22px}.fins img:not([src]){visibility:hidden}.v-fin sup{font-size:.7em;line-height:0}.bd,.bo{margin:14px 0 0}.bd>div{display:flex;gap:9px;align-items:flex-end;height:clamp(110px,22dvh,180px)}.bd span{display:flex;gap:3px;align-items:flex-end;height:100%;flex:1 1 0}.bd i{flex:1 1 0;min-width:1px;background:var(--ink);transform-origin:bottom}.bd .b{background:var(--blue)}.bd .v{background:none;box-shadow:inset 0 0 0 1px var(--mut)}.bd.serre>div{gap:5px}.bd.serre span{gap:1px}.bd>div:has(>i){gap:3px}.bd.serre>div:has(>i){gap:1px}
+.bo{display:flex;flex-wrap:wrap;gap:8px}.bo i{width:22px;height:22px;border-radius:50%;background:var(--blue)}.bo .v{background:none;box-shadow:inset 0 0 0 2px var(--mut)}
+.finr li{display:flex!important;justify-content:space-between;align-items:center;gap:14px}.finr li>span{display:grid}.finr li b{color:var(--ink)}.finr li strong{flex:none;font-family:var(--d);font-weight:400;font-size:32px;line-height:1.1;letter-spacing:-.025em;white-space:nowrap;font-variant-numeric:tabular-nums}
+.finf,.fins{margin-top:20px!important}
+@media(prefers-reduced-motion:no-preference){.anim .bd i{animation:fin-bar .42s cubic-bezier(.2,.7,.2,1) both}.anim .bo i,.anim .finr li{animation:fin-vu .3s ease-out both}.anim :is(.bd i,.bo i,.finr li){animation-delay:calc((var(--r) - var(--t))*1ms)}}
+@keyframes fin-bar{from{transform:scaleY(0)}}@keyframes fin-vu{from{opacity:0}}
