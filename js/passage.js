@@ -28,6 +28,7 @@ function sens() {
 // Travail lourd (3D) : il attend la fin de l'animation
 export const apres = f => { if (vt) vt.finished.catch(() => {}).then(f); else f(); };
 export const hauteur = () => y;
+export const reculable = () => N ? N.canGoBack : rang > 0; // y a-t-il un écran de l'appli derrière celui-ci
 export const garde = () => { pos.set(ici, scrollY); history.replaceState({ ...history.state, y: scrollY }, ''); };
 // Revenir à un écran : on remonte l'historique s'il y est déjà, pour que la touche retour d'Android ne ramène pas en avant
 export function revient(h, proche) {

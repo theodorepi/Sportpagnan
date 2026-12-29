@@ -1432,7 +1432,7 @@ let onExo = null;
 const A = {
   // Période voisine : elle remplace la précédente, un seul retour suffit. Écran d'où l'on vient : c'est un retour
   go: d => { close(); const [r] = route(); if (['semaine', 'mois', 'annee', 'etape'].includes(r) && d.to.startsWith(r + '-')) location.replace('#' + d.to); else if (!PA.revient(d.to, true)) go(d.to); }, go2: d => location.replace('#' + d.v),
-  back: d => { const [h, to] = d.to.split('~'); if (h === 'hist' && (window.navigation ? navigation.canGoBack : depth > 0)) history.back(); else PA.revient(h === 'hist' ? to || (S.live ? 'live' : 'aujourdhui') : d.to); },
+  back: d => { const [h, to] = d.to.split('~'); if (h === 'hist' && PA.reculable()) history.back(); else PA.revient(h === 'hist' ? to || (S.live ? 'live' : 'aujourdhui') : d.to); },
   close, undo: () => { if (undoSnap) { store.replaceState(L.undo(...undoSnap.map(x => JSON.parse(x)), JSON.parse(store.snapshot()))); undoSnap = null; toastEl.hidden = true; render(); } },
   choose: () => open(addSheet), free: () => begin({ name: 'Séance libre', items: [] }),
   start: d => { const t = tpl(d.id); if (!t.items.length) return go('seance-' + t.id); begin({ tpl: t.id, name: t.name, plan: d.plan, items: t.items, ...(t.circ && { circ: t.circ }), ...(finOf(t) && { fin: structuredClone(t.fin) }) }); },
@@ -1867,7 +1867,7 @@ Object.assign(A, FU.acts);
 // ---------- Rendu
 const V = { aujourdhui: vHome, seances: vTpls, sport: vSeq, modif: vSeq, guide: () => GE.html() || vRun(), seance: vTpl, edit: vTpl, exos: vExos, exo: vExo, figures: vSkills, figure: vSkill, planning: vPlan, live: () => GE.html() || vLive(), bilan: vLog, fin: vFin, progres: vProg, historique: vHist, mesure: vMeas, corps: vBody, profil: vSet, records: vRec, objectifs: vObj, muscles: vMus, programmes: vProgs, programme: vProgr, etape: vPgWk, forme: () => FU.view(), semaine: vWeek, mois: vRecap('month'), annee: vRecap('year'), retro: id => RU.view(id), ajout: vAdd, defi: vDefi, reglages: vSet };
 const TAB = { aujourdhui: 0, fin: 0, planning: 1, seances: 1, sport: 1, modif: 1, seance: 1, edit: 1, exos: 1, exo: 1, figures: 1, figure: 1, programmes: 1, programme: 1, etape: 1, ajout: 1, historique: 1, bilan: 1, progres: 2, muscles: 2, records: 2, corps: 2, mesure: 2, objectifs: 2, forme: 2, semaine: 2, mois: 2, annee: 2, retro: 2, defi: 2 };
-let charts = [], lastR = '', depth = 0;
+let charts = [], lastR = '';
 const NAV = [['aujourdhui', 'home', 'Aujourd’hui'], ['planning', 'cal', 'Activité'], ['progres', 'chart', 'Progrès']];
 // Même écran : redessiné tout de suite. Autre écran : passage animé, voir passage.js
 let passe = false;
@@ -1916,7 +1916,7 @@ let newPg = null;
 addEventListener('hashchange', () => { if (!newPg || location.hash.includes(newPg.id)) return; const { id, was } = newPg, p = own(id); newPg = null; if (p && !pgOn(id) && JSON.stringify(p) === was) { S.pgs = S.pgs.filter(x => x !== p); save(); } });
 // Retrouver sa place dans une longue liste après un retour
 addEventListener('scrollend', () => { if (lastR === location.hash && !['live', 'guide'].includes(route()[0])) PA.garde(); });
-addEventListener('hashchange', () => { if (lien()) return; depth++; openItem = -1; cfg = ''; dropBlank(); if (route()[0] !== 'bilan') edit = false; if (!toastEl.querySelector('button') && Date.now() - toastAt > 500) toastEl.hidden = true; close(); render(); });
+addEventListener('hashchange', () => { if (lien()) return; openItem = -1; cfg = ''; dropBlank(); if (route()[0] !== 'bilan') edit = false; if (!toastEl.querySelector('button') && Date.now() - toastAt > 500) toastEl.hidden = true; close(); render(); });
 
 // ---------- Chronos, son, écran allumé
 let ac, lock, beepEnd = 0;
