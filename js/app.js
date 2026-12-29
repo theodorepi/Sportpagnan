@@ -1950,7 +1950,7 @@ function tick() {
     if (it && s >= it.lo && !holdRang) { holdRang = true; ring(); }
   }
 }
-FD.clock(() => { tick(); GE.tic(); bg(); testTick(); });
+FD.clock(() => { tick(); GE.tic(); bg(); testTick(); minuit(); });
 // Séance en cours : l'appli reste active écran verrouillé, et répond aux boutons de l'écran verrouillé
 let bgK = '', bgAt = 0;
 function bg() {
@@ -1977,6 +1977,8 @@ async function wake() {
   try { if (want && !lock) { lock = 1; lock = await navigator.wakeLock.request('screen'); lock.addEventListener('release', () => { lock = null; }); } else if (!want && lock?.release) { lock.release(); lock = null; } } catch { lock = null; }
 }
 let shown = today();
+// Appli laissée ouverte à minuit : l'écran passe au nouveau jour, dès que rien n'est en cours
+function minuit() { const k = today(); if (shown === k || document.hidden || !majOk()) return; if (ref === shown) ref = k; shown = k; render(); copyDay().catch(() => {}); }
 document.addEventListener('visibilitychange', () => { wake(); if (!document.hidden && shown !== today()) { shown = ref = today(); render(); copyDay().catch(() => {}); } });
 
 store.onSaveFail(() => toast('Attention : ce navigateur ne garde pas les données. Fais une sauvegarde dans les réglages.'));
