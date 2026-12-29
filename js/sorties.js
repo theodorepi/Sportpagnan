@@ -30,8 +30,7 @@ export function gpx(txt) {
 }
 export function tcx(txt) {
   return [...txt.matchAll(/<Activity\s+Sport="([^"]*)"[^>]*>([\s\S]*?)<\/Activity>/g)].map(([, sp, x]) => {
-    let s = 0, m = 0; for (const [, lap] of x.matchAll(/<Lap\s([\s\S]*?)<Track>/g)) { s += +tag(lap, 'TotalTimeSeconds') || 0; m += +tag(lap, 'DistanceMeters') || 0; }
-    if (!s) for (const [, lap] of x.matchAll(/<Lap\s([\s\S]*?)<\/Lap>/g)) { s += +tag(lap, 'TotalTimeSeconds') || 0; m += +tag(lap, 'DistanceMeters') || 0; }
+    let s = 0, m = 0; for (const [, l] of x.matchAll(/<Lap\s([\s\S]*?)<\/Lap>/g)) { const lap = l.replace(/<Track>[\s\S]*<\/Track>/, ''); s += +tag(lap, 'TotalTimeSeconds') || 0; m += +tag(lap, 'DistanceMeters') || 0; }
     const es = [...x.matchAll(/<AltitudeMeters>([^<]+)</g)].map(e => +e[1]).filter(isFinite);
     const pts = [...x.matchAll(/<Trackpoint>([\s\S]*?)<\/Trackpoint>/g)].map(([, q]) => [tag(q, 'LatitudeDegrees'), tag(q, 'LongitudeDegrees'), tag(q, 'AltitudeMeters')]).filter(q => q[0] && q[1]).map(q => [+q[0], +q[1], q[2] ? +q[2] : NaN]);
     return { ...(sp ? kindOf(/^other$/i.test(sp) ? 'Autre activité' : sp) : { sp: 'running' }), t: Date.parse(tag(x, 'Id')), km: r2(m / 1000), min: r2(s / 60), dp: es.length ? climb(es) : 0, name: '', ...shape(pts), ...hrOf([...x.matchAll(/<Trackpoint>([\s\S]*?)<\/Trackpoint>/g)].map(([, q]) => [Date.parse(tag(q, 'Time')), +tag(tag(q, 'HeartRateBpm'), 'Value') || 0])) };
@@ -99,7 +98,7 @@ export function csv(txt) {
   }
   const at = (...n) => hs.findIndex(x => n.includes(x)), T = at("type d'activite", 'activity type', 'type'), D = at('date', 'start time'), K = at('distance'), M = at('duree', 'time', 'temps', 'moving time', 'duration'), U = at('ascension totale', 'total ascent', 'elev gain'), N = at('titre', 'title', 'nom');
   if (T < 0 || D < 0 || M < 0) return [];
-  return ls.map(r => { const { sp, ...kd } = kindOf(r[T], r[N]), x = (r[D] || '').match(/(\d{4})-(\d\d)-(\d\d)[ T](\d\d):(\d\d)/); return { sp, ...kd, t: x ? +new Date(+x[1], x[2] - 1, +x[3], +x[4], +x[5]) : 0, km: r2(sp === 'natation' ? nb((r[K] || '').replace(/[.,](?=\d{3}\b)/, '')) / 1000 : nb(r[K])), min: r2(hms(r[M])), dp: Math.round(nb(r[U])), name: r[N] || '' }; }).filter(o => o.t && o.min > 0);
+  return ls.map(r => { const { sp, ...kd } = kindOf(r[T], r[N]), x = (r[D] || '').match(/(\d{4})-(\d\d)-(\d\d)[ T](\d\d):(\d\d)/); return { sp, ...kd, t: x ? +new Date(+x[1], x[2] - 1, +x[3], +x[4], +x[5]) : 0, km: r2(sp === 'natation' ? nb((r[K] || '').replace(/[.,](?=\d{3}\b)/, '')) / 1000 : nb(r[K])), min: r2(hms(r[M])), dp: Math.round(nb((r[U] || '').replace(/[.,](?=\d{3}\b)/, ''))), name: r[N] || '' }; }).filter(o => o.t && o.min > 0);
 }
 
 const inflate = (blob, how) => new Response(blob.stream().pipeThrough(new DecompressionStream(how))).blob();
@@ -129,7 +128,8 @@ async function one(name, blob) {
 }
 export async function readFiles(files) {
   const all = [], bad = []; for (const f of files) { let l = []; try { l = await one(f.name || '', f); } catch {} l.length ? all.push(...l) : bad.push(f.name || 'fichier'); }
-  const seen = new Set(), once = all.filter(o => { const k = (o.sp || o.ask || '') + Math.round(o.t / 6e4); return !seen.has(k) && seen.add(k); }).sort((a, b) => a.t - b.t);
+  // Même activité dans deux fichiers : gardée une fois, avec le tracé et le cardio de l'autre
+  const seen = new Map(), once = all.filter(o => { const k = (o.sp || o.ask || '') + Math.round(o.t / 6e4), z = seen.get(k); if (!z) return seen.set(k, o); for (const x of ['tr', 'el', 'hr', 'load']) if (o[x] && !z[x]) z[x] = o[x]; }).sort((a, b) => a.t - b.t);
   return { list: once.filter(o => o.sp), ask: once.filter(o => o.ask), all: once, bad, skip: once.filter(o => !o.sp && !o.ask).length };
 }
 

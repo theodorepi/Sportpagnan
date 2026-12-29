@@ -71,7 +71,8 @@ function text(txt, rd) {
     const m = out.at(-1); if (!m || !t) continue;
     if (!m.h && readTime(t)) { m.h = readTime(t); t = t.replace(/\b\d{1,2}\s?[:hH]\s?\d{2}\b/, ' ').trim(); }
     if (!m.sets && rd(t)) { m.sets = rd(t); continue; }
-    t = t.replace(/^(lun|mar|mer|jeu|ven|sam|dim)[a-z]*\.?(\s+(à|a))?\s*/i, '').replace(/^[\s,|àa-]+(?=[A-ZÉ])/, '').trim();
+    const z = !m.sets && t.match(/^(.*\S)\s+(\d{1,3}\s*[-–/]\s*\d{1,3})$/); if (z && rd(z[2])) { m.sets = rd(z[2]); t = z[1]; }
+    t = t.replace(/^j(ourn[ée]e)?\s?\d{1,2}\s+(?=\S)/i, '').replace(/^(lun|mar|mer|jeu|ven|sam|dim)[a-z]*\.?(\s+(à|a))?\s*/i, '').replace(/^[\s,|àa-]+(?=[A-ZÉ])/, '').trim();
     if (t.length < 3 || !/[a-zA-ZÀ-ÿ]{2}/.test(t) || /^(journ|jo?\s?\d|date|heure|match|arbitre|score|total|set)/i.test(t)) continue;
     if (!m.a) { const [a, b] = split(t); m.a = a; m.b = b; } else if (!m.b) m.b = t; else if (!m.place) m.place = t;
   }
@@ -82,8 +83,9 @@ export function parseMatches(txt, sp = 'volley') {
   const rd = sp === 'volley' ? readSets : readScore;
   txt = txt.replace(/^\uFEFF/, '').trim();
   const list = (txt.includes('BEGIN:VCALENDAR') ? ics(txt) : csv(txt, rd) || text(txt, rd)).filter(m => m.date && m.a && ![m.a, m.b].some(n => plain(n) === 'xxxxx' || /^exempt/.test(plain(n))));
-  const seen = new Set();
-  return list.map(m => ({ ...m, ext: m.ext || `${m.date} ${plain(m.a)} ${plain(m.b)}` })).filter(m => !seen.has(m.ext + m.date) && seen.add(m.ext + m.date));
+  // Un numéro qui revient pour d'autres équipes n'identifie pas un match
+  const seen = new Set(), who = {}; list.forEach(m => { const k = plain(m.a) + ' ' + plain(m.b); who[m.ext] = m.ext in who && who[m.ext] !== k ? null : k; });
+  return list.map(m => ({ ...m, ext: (who[m.ext] !== null && m.ext) || `${m.date} ${plain(m.a)} ${plain(m.b)}` })).filter(m => !seen.has(m.ext + m.date) && seen.add(m.ext + m.date));
 }
 // Équipes présentes, de la plus fréquente à la moins fréquente
 export function teams(list) {
@@ -99,11 +101,13 @@ export function forTeam(list, team) {
 // Calendrier sans numéro de match : « date équipe équipe » sert de repère, un report se reconnaît aux mêmes équipes dans le même ordre
 const noDay = x => /^\d{4}-\d\d-\d\d ./.test(x || '') ? x.slice(10) : '';
 const moved = (events, list, m, sp) => noDay(m.ext) && events.find(x => x.kind === 'match' && (x.sp || 'volley') === sp && !x.res && noDay(x.ext) === noDay(m.ext) && !list.some(y => y.ext === x.ext) && Math.abs(Date.parse(x.date) - Date.parse(m.date)) < 1.2e10);
+// Les fédérations reprennent les mêmes numéros chaque saison : à plus de 300 jours, c'est un autre match
+const near = (x, m) => Math.abs(Date.parse(x.date) - Date.parse(m.date)) < 2.6e10;
 // Ajoute les nouveaux matchs et met à jour les anciens (match reporté, score), sans toucher au ressenti
 export function merge(events, list, uid, sp = 'volley') {
   let add = 0, upd = 0;
   for (const m of list) {
-    const e = events.find(x => x.kind === 'match' && (x.sp || 'volley') === sp && (x.ext === m.ext || (!x.ext && x.date === m.date))) || moved(events, list, m, sp);
+    const e = events.find(x => x.kind === 'match' && (x.sp || 'volley') === sp && ((x.ext === m.ext && near(x, m)) || (!x.ext && x.date === m.date))) || moved(events, list, m, sp);
     const { min, ...o } = m;
     if (!e) { events.push({ id: uid(), ...(sp !== 'volley' && { sp }), kind: 'match', feel: 0, min: min || 90, ...o }); add++; continue; }
     const ch = Object.keys(o).filter(k => o[k] !== '' && o[k] !== null && o[k] !== e[k]); if (ch.length) upd++;

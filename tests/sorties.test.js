@@ -123,3 +123,11 @@ test('Montre : la séance notée garde ses rounds, son ressenti et sa durée', a
   R.merge(ev, [{ ...c, to: 'b' }], uid); assert.equal(ev.length, 2); assert.ok(ev[0].hr && !ev[1].hr); assert.ok(R.known(ev, c) && R.known(ev, o));
   const run = { id: 'k', sp: 'running', date, kind: 'entr', min: 50, km: 9.5, feel: 3 }; R.attach(run, { ...o, min: 52, km: 10 }, true); assert.deepEqual([run.min, run.km, run.hr.x], [50, 9.5, 160]);
 });
+test('TCX : un tour sans tracé compte aussi ; CSV Garmin anglais : dénivelé au-dessus de 1000 m', () => {
+  const lap = (s, m, tr) => `<Lap StartTime="x"><TotalTimeSeconds>${s}</TotalTimeSeconds><DistanceMeters>${m}</DistanceMeters>${tr ? '<Track><Trackpoint><DistanceMeters>4</DistanceMeters></Trackpoint></Track>' : ''}</Lap>`, [o] = R.tcx(`<TrainingCenterDatabase><Activity Sport="Running"><Id>2026-05-18T05:35:00Z</Id>${lap(600, 2000, 1)}${lap(300, 1000)}${lap(600, 2000, 1)}</Activity></TrainingCenterDatabase>`);
+  assert.deepEqual([o.km, o.min], [5, 25]); assert.equal(R.csv('Activity Type,Date,Title,Distance,Time,Total Ascent\nTrail Running,2026-07-12 06:00:00,Big day,"42.20",07:12:33,"2,150"\n')[0].dp, 2150);
+});
+test('Même activité dans un CSV et un GPX : gardée une fois, avec son tracé', async () => {
+  const d = new Date(Date.UTC(2026, 4, 18, 5, 35)), p = n => String(n).padStart(2, '0'), when = `${L.dkey(+d)} ${p(d.getHours())}:${p(d.getMinutes())}:00`, r = await R.readFiles([F('a.csv', `Activity Type,Date,Title,Distance,Time\nRunning,${when},Matin,"1.00",00:05:00\n`), F('a.gpx', GPX)]);
+  assert.equal(r.list.length, 1); assert.ok(r.list[0].tr);
+});
