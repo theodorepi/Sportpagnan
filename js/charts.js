@@ -43,8 +43,8 @@ export function line(el, pts, unit, dg = 1, goal = null, { f = v => nf(v, dg), i
   });
 }
 
-// o : autre découpage que la semaine { x, tip : textes à partir de la date, all : toutes les dates écrites }
-export function bars(el, data, fmt, o) {
+// o : autre découpage que la semaine { x, tip : textes à partir de la date, all : toutes les dates écrites }. at : barre lue au départ, la dernière sinon
+export function bars(el, data, fmt, o, at = -1) {
   mount(el, W => {
     const H = 150, L = 0, T = 26, B = 22, n = data.length, slot = (W - L) / n, bw = Math.max(1, Math.min(24, slot - 4));
     const hi = Math.max(1, ...data.map(d => d.v)), Y = v => T + (1 - v / hi) * (H - T - B);
@@ -53,7 +53,7 @@ export function bars(el, data, fmt, o) {
       <line class="grid" x1="0" x2="${W}" y1="${H - B + .5}" y2="${H - B + .5}"/>
       ${data.map((d, i) => { const x = L + slot * i + (slot - bw) / 2, y = Y(d.v), r = 0; return `<g>${d.v ? `<path class="bar" d="M${x} ${H - B}V${y + r}q0 ${-r} ${r} ${-r}h${bw - 2 * r}q${r} 0 ${r} ${r}V${H - B}Z"/>` : ''}
         ${(n - 1 - i) % every === 0 ? `<text x="${o ? x + bw / 2 : Math.max(24, Math.min(W - 24, x + bw / 2))}" y="${H - 5}" text-anchor="middle">${o ? o.x(d.t) : court(d.t)}</text>` : ''}</g>`; }).join('')}</svg><div class="tip"></div>`;
-    const svg = el.firstChild, tip = el.lastChild, gs = [...svg.querySelectorAll('g')]; let k = n - 1;
+    const svg = el.firstChild, tip = el.lastChild, gs = [...svg.querySelectorAll('g')]; let k = at < 0 ? n - 1 : at;
     const show = i => {
       k = Math.max(0, Math.min(n - 1, i)); gs.forEach((g, j) => g.classList.toggle('on', j === k));
       tip.innerHTML = `<b>${fmt(data[k].v)}</b> ${o ? o.tip(data[k].t) : `sem. du ${day(data[k].t)}`}`;
