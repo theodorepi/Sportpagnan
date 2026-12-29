@@ -131,3 +131,8 @@ test('Même activité dans un CSV et un GPX : gardée une fois, avec son tracé'
   const d = new Date(Date.UTC(2026, 4, 18, 5, 35)), p = n => String(n).padStart(2, '0'), when = `${L.dkey(+d)} ${p(d.getHours())}:${p(d.getMinutes())}:00`, r = await R.readFiles([F('a.csv', `Activity Type,Date,Title,Distance,Time\nRunning,${when},Matin,"1.00",00:05:00\n`), F('a.gpx', GPX)]);
   assert.equal(r.list.length, 1); assert.ok(r.list[0].tr);
 });
+test('FIT de triathlon, totaux écrits à la fin : chaque sport garde son cardio', async () => {
+  const t = Date.UTC(2026, 5, 7, 6), one = (sport, at) => { const b = salle({ sport, t: at }), body = b.subarray(14, -2), cut = body.length - 15 - 21; return [body.subarray(0, cut), body.subarray(cut)]; }, l = [one(5, t), one(2, t + 9e5), one(1, t + 18e5)];
+  const body = Buffer.concat([...l.map(x => x[0]), ...l.map(x => x[1])]), h = Buffer.alloc(14); h[0] = 14; h.writeUInt32LE(body.length, 4); h.write('.FIT', 8); const { list } = await lire(Buffer.concat([h, body, Buffer.alloc(2)]));
+  assert.deepEqual(list.map(o => [o.sp, o.hr?.a, o.hr?.x]), [['natation', 140, 160], ['velo', 140, 160], ['running', 140, 160]]);
+});

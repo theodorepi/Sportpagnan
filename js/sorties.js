@@ -38,7 +38,7 @@ export function tcx(txt) {
 }
 // FIT : le message « session » (18) contient les totaux, les messages « record » (20) qui le précèdent contiennent les positions
 export function fit(buf) {
-  const v = new DataView(buf), out = [], defs = {}; let pts = [], hs = [], nm = '', now = 0; if (buf.byteLength < 14 || v.getUint32(8, true) !== 0x5449462e) return out;
+  const v = new DataView(buf), ses = [], defs = {}; let pts = [], hs = [], nm = '', now = 0; if (buf.byteLength < 14 || v.getUint32(8, true) !== 0x5449462e) return [];
   let p = v.getUint8(0); const end = Math.min(buf.byteLength, p + v.getUint32(4, true));
   try {
     while (p < end) {
@@ -57,17 +57,19 @@ export function fit(buf) {
       if (d.g === 20) {
         const at = n => d.f.find(x => x[0] === n), c = at(3); if (now && c) { const b = v.getUint8(p + c[2]); if (b !== 255) hs.push([now * 1000, b]); }
         const a = at(0), b = at(1), e = at(78) || at(2);
-        if (a?.[1] === 4 && b?.[1] === 4) { const la = v.getInt32(p + a[2], d.le), lo = v.getInt32(p + b[2], d.le), h = !e ? NaN : e[1] === 4 ? v.getUint32(p + e[2], d.le) : v.getUint16(p + e[2], d.le); if (la !== 2147483647 && lo !== 2147483647) pts.push([la * 180 / 2 ** 31, lo * 180 / 2 ** 31, h === 65535 || h === 4294967295 ? NaN : h / 5 - 500]); }
+        if (a?.[1] === 4 && b?.[1] === 4) { const la = v.getInt32(p + a[2], d.le), lo = v.getInt32(p + b[2], d.le), h = !e ? NaN : e[1] === 4 ? v.getUint32(p + e[2], d.le) : v.getUint16(p + e[2], d.le); if (la !== 2147483647 && lo !== 2147483647) pts.push([la * 180 / 2 ** 31, lo * 180 / 2 ** 31, h === 65535 || h === 4294967295 ? NaN : h / 5 - 500, now * 1000]); }
       }
       if (d.g === 18) {
         const g = (n, k = 1) => { const f = d.f.find(x => x[0] === n); if (!f) return 0; const [, size, at] = f, max = { 1: 255, 2: 65535, 4: 4294967295 }[size], x = size === 1 ? v.getUint8(p + at) : size === 2 ? v.getUint16(p + at, d.le) : size === 4 ? v.getUint32(p + at, d.le) : max; return x === max || x === undefined ? 0 : x / k; };
         const t = g(2), kd = fitSport(g(5), g(6), str(110) || nm);
-        if (t && kd) out.push({ ...kd, t: (t + 631065600) * 1000, km: r2(g(9, 1e5)), min: r2((g(8, 1000) || g(7, 1000)) / 60), dp: g(22), name: '', ...shape(pts), ...(heart(hs) ? { hr: heart(hs) } : g(16) && g(17) ? { hr: { a: g(16), x: g(17) } } : {}) }); pts = []; hs = []; nm = '';
+        ses.push({ at: t * 1000, pts, hs, o: t && kd && { ...kd, t: (t + 631065600) * 1000, km: r2(g(9, 1e5)), min: r2((g(8, 1000) || g(7, 1000)) / 60), dp: g(22), name: '' }, hr: g(16) && g(17) ? { hr: { a: g(16), x: g(17) } } : {} }); pts = []; hs = []; nm = '';
       }
       p += d.size;
     }
   } catch {}
-  return out.filter(o => o.min > 0);
+  // Triathlon : la montre écrit parfois tous les totaux à la fin. Chaque sport reprend alors sa part des mesures, d'après l'heure
+  if (ses.length > 1 && ses.slice(1).every(x => !x.pts.length && !x.hs.length)) { const [{ pts, hs }] = ses, l = ses.sort((a, b) => a.at - b.at); l.forEach((x, i) => { const inn = t => (!i || t >= x.at) && !(t >= l[i + 1]?.at); x.pts = pts.filter(p => inn(p[3])); x.hs = hs.filter(h => inn(h[0])); }); }
+  return ses.filter(x => x.o?.min > 0).map(x => { const hr = heart(x.hs); return { ...x.o, ...shape(x.pts), ...(hr ? { hr } : x.hr) }; });
 }
 
 function rows(txt) {
