@@ -53,16 +53,34 @@ export const SPORTS = [
 export const FAMS = { end: 'Endurance', col: 'Collectifs', raq: 'Raquettes', com: 'Combat', sal: 'Salle et cardio', pre: 'Précision et technique', aut: 'Autres' };
 
 // Type d'activité écrit par Strava, Garmin ou une montre, en français ou en anglais. L'ordre compte : « ski de randonnée » est du ski.
+const GYM = /weight|poids|muscul|strength|force|renforcement/;
 const TYPES = [
-  [null, /ellip|weight|poids|muscul|strength|force|workout|entra[iî]nement$|crossfit|stair|escalier/], ['ski', /ski|snowboard/], ['rameur', /row|aviron|rameur/],
+  [null, GYM], ['crossfit', /crossfit/], ['hyrox', /hyrox/], ['hiit', /hiit|(high|haute).intensit/], ['elliptique', /ellip/], [null, /stair|escalier|floor.?climb|[eé]tages|american.?foot|am[eé]ricain|disc.?golf/],
+  ['mma', /\bmma\b|mixed.?martial|martiaux mixtes/], ['muay', /muay|tha[iï]/], ['jjb', /jiu|\bjjb\b|\bbjj\b/], ['judo', /judo/], ['karate', /karat/], ['lutte', /wrestl|\blutte\b/], ['boxe', /box(e|ing)\b/], ['martial', /martial|combat|taekwondo|a[iï]kido/],
+  ['equitation', /horse|[eé]quitation|cheval/], ['triathlon', /triathl/], ['corde', /jump.?rope|\bcorde\b/], ['arc', /archery|tir [aà] l.arc/], ['escrime', /fencing|escrime/], ['gym', /gymnast/], ['athle', /athl[eé]tisme|track.?and.?field/], ['petanque', /p[eé]tanque/],
+  ['ski', /ski|snowboard/], ['rameur', /row|aviron|rameur/],
   ['natation', /swim|natation|nage/], ['velo', /ride|v[eé]lo|cycl|bik|vtt|gravel/], ['running', /run|course|trail|jog|tapis/], ['rando', /hik|rando/], ['marche', /walk|marche/],
-  ['escalade', /climb|escalad/], ['yoga', /yoga|pilates/], ['danse', /danc|danse/], ['ping', /table/], ['badminton', /badmin/], ['padel', /padel/], ['tennis', /tennis/],
+  ['escalade', /climb|escalad/], ['yoga', /yoga|pilates/], ['danse', /danc|danse/], ['pickle', /pickle/], ['squash', /squash/], ['golf', /golf/], ['ping', /table/], ['badminton', /badmin/], ['padel', /padel/], ['tennis', /tennis/],
   ['foot', /soccer|foot/], ['basket', /basket/], ['hand', /handball/], ['rugby', /rugby/], ['hockey', /hockey/], ['beach', /beach/], ['volley', /volley/],
 ];
 // Sports voisins : reconnus seulement si l'on suit ce sport, sinon l'activité va dans le sport de base comme avant
-const FINS = [['trail', /trail/], ['vtt', /mountain ?bik|vtt/], ['ht', /virtual ?ride|indoor ?(ride|cycl)|home.?trainer|v[eé]lo d.int[eé]rieur|v[eé]lo virtuel/], ['elliptique', /ellip/], ['crossfit', /crossfit/], ['hiit', /hiit|high.intensity/], ['squash', /squash/], ['pickle', /pickle/], ['golf', /golf/]];
+const FINS = [['trail', /trail/], ['vtt', /mountain ?bik|vtt/], ['ht', /virtual ?ride|indoor ?(ride|cycl)|home.?trainer|v[eé]lo d.int[eé]rieur|v[eé]lo virtuel/]];
 let liked = []; export const like = l => { liked = l || []; };
 export const baseOf = id => ({ trail: 'running', vtt: 'velo', ht: 'velo' })[id] || id;
-export const sportOf = t => { const x = String(t).toLowerCase().trim(); return FINS.find(([id, re]) => liked.includes(id) && re.test(x))?.[0] || TYPES.find(([, re]) => re.test(x))?.[0] || null; };
-// Numéros de sport du format FIT
-export const FIT = { 1: 'running', 2: 'velo', 5: 'natation', 6: 'basket', 7: 'foot', 8: 'tennis', 11: 'marche', 12: 'ski', 13: 'ski', 14: 'ski', 15: 'rameur', 17: 'rando', 21: 'velo', 31: 'escalade' };
+const low = t => String(t ?? '').toLowerCase().trim();
+export const sportOf = t => { const x = low(t); return FINS.find(([id, re]) => liked.includes(id) && re.test(x))?.[0] || TYPES.find(([, re]) => re.test(x))?.[0] || null; };
+// Sport d'une activité. Type trop vague ou absent de l'appli : ask porte son nom, gs le sport deviné d'après le titre, et c'est à l'utilisateur de choisir. La muscu n'a ni l'un ni l'autre.
+const ask = (label, name) => ({ sp: null, ask: String(label || '').trim().slice(0, 40) || 'Autre activité', gs: sportOf(name) });
+export const kindOf = (t, name = '') => { const sp = sportOf(t); return sp ? { sp } : GYM.test(low(t)) ? { sp: null } : ask(t, name); };
+// Numéros de sport et de sous-sport du format FIT, relevés dans le profil officiel (@garmin/fitsdk)
+const FIT = { 1: 'running', 2: 'velo', 5: 'natation', 6: 'basket', 7: 'foot', 8: 'tennis', 11: 'marche', 12: 'ski', 13: 'ski', 14: 'ski', 15: 'rameur', 17: 'rando', 21: 'velo', 25: 'golf', 27: 'equitation', 31: 'escalade', 47: 'boxe', 62: 'hiit', 72: 'rugby', 73: 'hockey', 75: 'volley', 79: 'arc', 80: 'mma', 83: 'danse', 84: 'corde' };
+const SUBS = { 14: 'rameur', 15: 'elliptique', 25: 'ski', 43: 'yoga', 44: 'yoga', 68: 'escalade', 69: 'escalade', 70: 'hiit', 73: 'hiit', 74: 'hiit', 75: 'hiit', 78: 'triathlon', 84: 'pickle', 85: 'padel', 94: 'squash', 95: 'badminton', 97: 'ping', 126: 'triathlon' };
+const GEAR = { 1: 'running', 5: 'velo', 6: 'velo', 27: 'marche', 45: 'running' }; // sur machine (4), c'est le sous-sport qui compte
+const VAGUE = { 10: 'Cardio', 16: 'Alpinisme', 18: 'Multisport', 30: 'Roller', 33: 'Patinage', 35: 'Raquettes à neige', 37: 'Paddle', 38: 'Surf', 41: 'Kayak', 48: 'Montée d’étages', 64: 'Sport de raquette', 67: 'Méditation', 70: 'Sport collectif' };
+// name : nom du profil sur la montre, utile quand on a renommé « Autre » en « Boxe ». null pour une transition de triathlon.
+export function fitSport(n, sub, name = '') {
+  if (n === 3) return null;
+  if (sub === 20 && !sportOf(name)) return { sp: null };
+  const sp = sub === 20 ? null : SUBS[sub] || (n === 4 ? GEAR[sub] : FIT[n]); if (!sp) return ask(name || VAGUE[n], name);
+  const fin = sp === 'running' && sub === 3 ? 'trail' : sp === 'velo' && [8, 9, 47, 123].includes(sub) ? 'vtt' : sp === 'velo' && [5, 6, 58].includes(sub) ? 'ht' : ''; return { sp: liked.includes(fin) ? fin : sp };
+}

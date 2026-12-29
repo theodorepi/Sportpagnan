@@ -57,7 +57,7 @@ test('Fusion : pas de doublon, une sortie prévue est complétée, le volley n�
   assert.deepEqual(R.merge(ev, [{ ...o, t: t + 60000 }], uid), { add: 0, upd: 0, tra: 0 }); assert.deepEqual(R.merge(ev, [{ ...o, t: t + 6 * 36e5, km: 3 }], uid), { add: 1, upd: 0, tra: 0 });
 });
 test('Types, allures, durées et scores', () => {
-  for (const [a, b] of [['Trail Run', 'running'], ['Course à pied', 'running'], ['Virtual Ride', 'velo'], ['Sortie à vélo', 'velo'], ['Randonnée', 'rando'], ['Ski de randonnée', 'ski'], ['Tennis de table', 'ping'], ['Weight Training', null], ['Vélo elliptique', null], ['Swim', 'natation']]) assert.equal(sportOf(a), b, a);
+  for (const [a, b] of [['Trail Run', 'running'], ['Course à pied', 'running'], ['Virtual Ride', 'velo'], ['Sortie à vélo', 'velo'], ['Randonnée', 'rando'], ['Ski de randonnée', 'ski'], ['Tennis de table', 'ping'], ['Weight Training', null], ['Vélo elliptique', 'elliptique'], ['Swim', 'natation']]) assert.equal(sportOf(a), b, a);
   assert.equal(L.pace(run, 10, 50), '5:00 /km'); assert.equal(L.pace(velo, 30, 60), '30 km/h'); assert.equal(L.pace(nat, 1.5, 30), '2:00 /100 m'); assert.equal(L.pace(run, 0, 50), '');
   assert.equal(L.readDur('47'), 47); assert.equal(L.readDur('47:30'), 47.5); assert.equal(L.readDur('1:02:30'), 62.5); assert.equal(L.readDur('1h05'), 65);
   assert.equal(L.won('78-65'), 1); assert.equal(L.won('2-2'), 0); assert.equal(L.won('9-10'), -1); assert.equal(L.won(''), null);
@@ -93,4 +93,33 @@ test('Cardio lu dans un GPX et un TCX', () => {
   const g = GPX.replace(/<\/time><\/trkpt>/g, '</time><extensions><gpxtpx:TrackPointExtension><gpxtpx:hr>150</gpxtpx:hr></gpxtpx:TrackPointExtension></extensions></trkpt>'), [o] = R.gpx(g); assert.equal(o.hr.a, 150);
   const t = Array.from({ length: 60 }, (_, i) => `<Trackpoint><Time>${new Date(Date.UTC(2026, 4, 18, 5, 35, i * 2)).toISOString()}</Time><HeartRateBpm><Value>${140 + i % 2}</Value></HeartRateBpm></Trackpoint>`).join(''), [x] = R.tcx(TCX.replace('<Track></Track>', `<Track>${t}</Track>`)); assert.ok(x.hr.a >= 140 && x.hr.a <= 141);
   const ev = []; R.merge(ev, [R.gpx(GPX)[0]], uid); assert.ok(!ev[0].hr); const r = R.merge(ev, [o], uid); assert.deepEqual([r.add, r.tra, ev.length, ev[0].hr.a], [0, 1, 1, 150]);
+});
+// Fichier FIT d'une séance en salle : nom du profil, cardio seconde par seconde, sans GPS. packed : heure en décalage dans l'en-tête
+function salle({ sport, sub = 0, name = '', t = Date.UTC(2026, 4, 18, 16), min = 10, packed }) {
+  const def = (id, g, fs) => { const b = Buffer.alloc(6 + fs.length * 3); b[0] = 0x40 | id; b.writeUInt16LE(g, 3); b[5] = fs.length; fs.forEach((f, i) => b.set(f, 6 + i * 3)); return b; }, t0 = t / 1000 - 631065600, out = [];
+  if (name) { const r = Buffer.alloc(1 + 20); r[0] = 2; r.write(name, 1); out.push(def(2, 12, [[3, 20, 7]]), r); }
+  out.push(def(1, 20, [[253, 4, 0x86], [3, 1, 2]]), def(3, 20, [[3, 1, 2]]));
+  for (let i = 0; i < min * 60; i += 5) { const hr = i < min * 30 ? 120 : 160; if (packed && i) out.push(Buffer.from([0x80 | 3 << 5 | (t0 + i) & 31, hr])); else { const r = Buffer.alloc(6); r[0] = 1; r.writeUInt32LE(t0 + i, 1); r[5] = hr; out.push(r); } }
+  const s = Buffer.alloc(1 + 14); s.writeUInt32LE(t0, 1); s.writeUInt32LE(min * 6e4, 5); s.writeUInt32LE(0xffffffff, 9); s[13] = sport; s[14] = sub; out.push(def(0, 18, [[2, 4, 0x86], [8, 4, 0x86], [9, 4, 0x86], [5, 1, 0], [6, 1, 0]]), s);
+  const body = Buffer.concat(out), h = Buffer.alloc(14); h[0] = 14; h.writeUInt32LE(body.length, 4); h.write('.FIT', 8); return Buffer.concat([h, body, Buffer.alloc(2)]);
+}
+const lire = async (...l) => R.readFiles(l.map((b, i) => F(i + '.fit', b)));
+test('Montre : la boxe et les autres sports, avec le cardio', async () => {
+  const { list: [o] } = await lire(zip([['123_ACTIVITY.fit', salle({ sport: 47 })]])); assert.deepEqual([o.sp, o.min, o.km, o.hr.x], ['boxe', 10, 0, 160]); assert.ok(o.hr.a >= 139 && o.hr.a <= 141); assert.equal(o.hr.b.slice(1).reduce((a, b) => a + b), 595);
+  assert.deepEqual((await lire(salle({ sport: 47, packed: 1 }))).list[0].hr, o.hr);
+  for (const [sport, sub, sp] of [[80, 0, 'mma'], [64, 85, 'padel'], [64, 97, 'ping'], [10, 43, 'yoga'], [4, 44, 'yoga'], [4, 15, 'elliptique'], [62, 70, 'hiit'], [72, 0, 'rugby'], [1, 3, 'running']]) assert.equal((await lire(salle({ sport, sub }))).list[0].sp, sp);
+  const c = await lire(salle({ sport: 10, sub: 26 }), salle({ sport: 0, name: 'Boxe', t: Date.UTC(2026, 4, 19) })); assert.equal(c.list.length, 0); assert.deepEqual(c.ask.map(x => [x.ask, x.gs]), [['Cardio', null], ['Boxe', 'boxe']]);
+  const m = await lire(salle({ sport: 10, sub: 20 })); assert.deepEqual([m.list.length, m.ask.length, m.skip], [0, 0, 1]); assert.equal((await lire(salle({ sport: 3 }))).all.length, 0);
+  assert.equal(R.tcx(TCX.replace('Biking', 'Other'))[0].ask, 'Autre activité');
+  for (const [a, b] of [['Boxing', 'boxe'], ['Kickboxing', 'boxe'], ['Mixed Martial Arts', 'mma'], ['Jiu-jitsu', 'jjb'], ['Horseback Ride', 'equitation'], ['Floor Climbing', null], ['Football américain', null], ['Pickleball', 'pickle'], ['Table Tennis', 'ping']]) assert.equal(sportOf(a), b, a);
+});
+test('Montre : la séance notée garde ses rounds, son ressenti et sa durée', async () => {
+  const t = +new Date(2026, 4, 18, 18), { list: [o] } = await lire(salle({ sport: 47, t })), date = L.dkey(t), noted = { id: 'b', sp: 'boxe', date, kind: 'entr', min: 90, h: '18:10', feel: 4, ok: true, gr: 'x', nb: 3, laps: [{ t: 'Round 1', s: 180 }] };
+  let ev = [structuredClone(noted)]; assert.deepEqual(R.merge(ev, [o], uid), { add: 0, upd: 1, tra: 0 }); const { src, hr, own, ...left } = ev[0]; assert.deepEqual(left, noted); assert.equal(hr.x, 160); assert.deepEqual(R.merge(ev, [o], uid), { add: 0, upd: 0, tra: 0 });
+  ev = [{ ...noted, h: '09:00' }]; assert.equal(R.fits(ev, o).auto, null); assert.equal(R.fits(ev, o).opts.length, 1); // boxe du matin, montre du soir : on demande
+  ev = [{ ...noted, h: '17:00', id: 'a' }, { ...noted }]; assert.equal(R.fits(ev, o).auto.id, 'b'); R.merge(ev, [{ ...o, neu: true }], uid); assert.equal(ev.length, 3);
+  // Muay-thaï noté, « Cardio » sur la montre : rattaché à la main, puis reconnu si on reprend le fichier
+  const { ask: [c] } = await lire(salle({ sport: 10, sub: 26, t })); ev = [{ ...noted, sp: 'muay' }, { id: 'r', sp: 'running', date, kind: 'entr', min: 30, feel: 2 }]; assert.equal(R.fits(ev, c).opts.length, 2); assert.equal(R.fits(ev, o).opts.length, 1);
+  R.merge(ev, [{ ...c, to: 'b' }], uid); assert.equal(ev.length, 2); assert.ok(ev[0].hr && !ev[1].hr); assert.ok(R.known(ev, c) && R.known(ev, o));
+  const run = { id: 'k', sp: 'running', date, kind: 'entr', min: 50, km: 9.5, feel: 3 }; R.attach(run, { ...o, min: 52, km: 10 }, true); assert.deepEqual([run.min, run.km, run.hr.x], [50, 9.5, 160]);
 });
