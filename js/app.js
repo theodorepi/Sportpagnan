@@ -9,7 +9,7 @@ import * as PH from './photos.js';
 import * as PT from './partage.js';
 import * as TR from './traces.js';
 import * as H8 from './cardio.js';
-import * as VX from './voix.js';
+import * as VX from './voix.js'; import * as AN from './annonces.js';
 import * as PRG from './programmes.js';
 import * as PL from './plans.js';
 import { SPRITE, hasSol, teintes, barre } from './sols.js';
@@ -483,8 +483,11 @@ const gradeBox = s => { if (s.id !== 'escalade') return `<label class="fld">${s.
 const setWo = id => { const q = seq(id); Q.wo = q ? id : ''; if (q) { const t = seqTot(q), s = spOf(q.sp); Q.min = t.min; Q.km = t.km ? kmTxt(s, t.km) : ''; } };
 // ---------- Séance guidée, étape par étape
 let runK = -1, runB = 0, saidAt = '';
-const voiceB = () => VX.can() ? ico('voice', S.set.voice ? 'vol' : 'mute', S.set.voice ? 'Couper la voix' : 'Activer la voix') : '';
-const say = t => { if (S.set.voice) VX.say(t); };
+const voiceB = () => ico('voice', S.set.voice ? 'vol' : 'mute', S.set.voice ? 'Couper la voix' : 'Activer la voix');
+// Écran allumé : la voix du téléphone. Écran verrouillé, ou téléphone sans voix : les annonces enregistrées, jouées comme les bips
+const hush = () => { VX.hush(); AN.hush(); };
+const speak = (t, end) => { if (!document.hidden && VX.can()) { AN.hush(); return VX.say(t); } VX.hush(); AN.say(t, ac, beepEnd, end).then(ok => ok || VX.say(t)); };
+const say = t => { if (S.set.voice) speak(t); };
 // « Encore 30 secondes », une seule fois par étape
 const left30 = (key, left, dur) => { if (left === 30 && dur >= 60 && saidAt !== key) { saidAt = key; say('Encore 30 secondes.'); } };
 const runSay = v => { const l = SQ.flat(v), x = l[v.n], n = l[v.n + 1]; if (v.done || !x) return say('Séance terminée. Bravo.'); say(`${x.of > 1 && x.k > 1 && x.z && !(v.n && l[v.n - 1].k === x.k && l[v.n - 1].of === x.of) ? `Tour ${x.k} sur ${x.of}. ` : ''}${VX.step(x)}.${!x.z && n ? ` Ensuite, ${VX.step(n)}.` : ''}`); };
@@ -1329,7 +1332,7 @@ const A = {
   stMv: d => { const l = seq(E.id).b[E.b].st; L.moveItem(l, E.k, E.k + +d.d); E.k += +d.d; save(); drawSheet(); }, stDel: () => { const { id, b, k } = E; close(); undoable('Étape supprimée.', () => { seq(id).b[b].st.splice(k, 1); }); },
   bwo: d => { const q = seq(d.v); B.wo = q ? q.id : ''; B.name = q ? q.name : ''; B.ty = q?.ty || ''; if (q) { const t = seqTot(q); B.min = t.min; if (t.km) B.km = t.km; B.src = 'wo'; if (B.v && B.km) B.v = B.min / B.km; } drawSheet(); }, bty: d => { B.ty = SQ.toggleTy(spOf(B.sp), B.ty, d.v); drawSheet(); }, tyAll: () => { tyAll = true; if (sheet.open) drawSheet(); else render(); }, bgrs: d => { B.gr = B.gr === d.v ? '' : d.v; drawSheet(); },
   runGo: d => startRun(seq(d.id)), runEv: d => { const e = S.events.find(x => x.id === d.id); startRun(seqOf(e), e.id); },
-  runPause: () => { audio(); VX.hush(); SQ.pause(S.run, Date.now()); save(); render(); wake(); }, runPrev: () => { SQ.prev(S.run, Date.now()); runB = 0; save(); render(); }, runNext: () => { audio(); const v = S.run; SQ.next(v, Date.now()); runB = 0; if (v.done) ring(); save(); render(); scrollTo(0, 0); runSay(v); },
+  runPause: () => { audio(); hush(); SQ.pause(S.run, Date.now()); save(); render(); wake(); }, runPrev: () => { SQ.prev(S.run, Date.now()); runB = 0; save(); render(); }, runNext: () => { audio(); const v = S.run; SQ.next(v, Date.now()); runB = 0; if (v.done) ring(); save(); render(); scrollTo(0, 0); runSay(v); },
   runOk: d => { const v = S.run, x = SQ.flat(v)[v.n]; v[d.v]++; buzz(12); if (v.ok + v.ko >= x.v) return A.runNext(); save(); render(); }, runStop: () => open(stopSheet), runEnd: () => { const v = S.run, now = Date.now(); if (v.pausedAt) SQ.pause(v, now); const x = SQ.flat(v)[v.n]; if (x) SQ.stop(v, now); save(); render(); A.runLog(); },
   runDrop: () => { close(); location.replace('#aujourdhui'); undoable('Séance abandonnée.', () => { S.run = null; }); },
   runLog: () => { const v = S.run, s = spOf(v.sp), r = SQ.result(v, s, usualPace(v.sp), Date.now()), ev = S.events.some(e => e.id === v.ev && !L.evDone(e)) ? v.ev : ''; openLog(v.sp, { id: ev, kind: 'entr', wo: v.wo, ty: v.ty, name: v.name, min: r.min, ...(r.km && { km: r.km }), date: dkey(v.start), h: new Date(v.start).toTimeString().slice(0, 5), gr: r.gr, nb: r.nb, laps: r.laps, est: false, guess: r.est, run: true }); },
@@ -1347,7 +1350,7 @@ const A = {
   finBack: () => { const v = S.live; v.items = v.main; delete v.main; delete v.circ; v.done = 0; v.cur = Math.max(0, v.items.findIndex(i => curSet(i) >= 0)); save(); render(); },
   finSkip: () => { A.finBack(); finish(); },
   circGo: () => { const v = S.live; audio(); v.go = true; v.c0 = Date.now(); if (!v.main) v.start = v.c0; v.pausedAt = 0; circK = 0; save(); render(); scrollTo(0, 0);  say(`Place-toi. Premier exercice, ${exo(S.live.items[0].ex).name}.`); },
-  circPause: () => { const v = S.live; audio(); VX.hush(); if (v.pausedAt) { v.c0 += Date.now() - v.pausedAt; v.pausedAt = 0; } else v.pausedAt = Date.now(); save(); render(); },
+  circPause: () => { const v = S.live; audio(); hush(); if (v.pausedAt) { v.c0 += Date.now() - v.pausedAt; v.pausedAt = 0; } else v.pausedAt = Date.now(); save(); render(); },
   circSkip: d => {
     const v = S.live, steps = L.circSteps(v.circ, v.items.length), el = circEl(v), p = L.circAt(steps, el); if (p.end) return;
     audio(); const s = steps[p.n], n = +d.d > 0 ? p.n + 1 : el - s.from > 3 || !p.n ? p.n : p.n - 1;
@@ -1430,7 +1433,7 @@ const A = {
   sesDay: d => { const s = sesNow(), l = pkList(), day = +d.d, on = l.filter(x => x.d === day && sameSes(x, s)); if (on.length) { const left = l.filter(x => !on.includes(x)), nx = left.find(x => sameSes(x, s)); if (!nx) return toastIn('Garde au moins un jour, ou touche Retirer.'); l.splice(0, l.length, ...left); if (on.some(x => x.id === PK.s)) PK.s = nx.id; } else l.push({ ...s, id: uid(), d: day }); save(); render(); drawSheet(); },
   sesDel: () => { const l = pkList(); close(); undoable('Séance retirée.', () => { l.splice(0, l.length, ...l.filter(s => s.id !== PK.s)); }); },
   bodyNew: () => open(bodySheet), bodyOk: () => { const day = $('#bdy').value, l = bodyT().map(q => [q.k, L.num($('#bd-' + q.k).value)]).filter(x => x[1] > 0); if (!day || day > today()) return toastIn('Choisis une date passée ou aujourd’hui.'); if (!l.length) return toastIn('Remplis au moins une mesure.'); const w = l.find(([k, v]) => L.oddMeas(TQ(k), v, measPts(TQ(k)).at(-1)?.v)); if (odd(w && `${TQ(w[0]).name} : ${nf(w[1], 1)} ${TQ(w[0]).unit}, c’est bien ça ?`, 'm' + w)) return; bdV = {}; close(); undoable(l.length > 1 ? 'Mesures notées.' : 'Mesure notée.', () => { S.meas = S.meas.filter(m => !(m.d === day && l.some(x => x[0] === m.k))); l.forEach(([k, v]) => S.meas.push({ id: uid(), k, d: day, v })); }); go('corps'); },
-  voice: () => { S.set.voice = !S.set.voice; save(); render(); if (S.set.voice && !VX.can()) { S.set.voice = false; save(); render(); return toast('Ce navigateur ne sait pas lire à voix haute.'); } S.set.voice ? VX.say('Voix activée.') : VX.hush(); toast(S.set.voice ? 'Voix activée. Monte le son du téléphone.' : 'Voix coupée.'); },
+  voice: () => { S.set.voice = !S.set.voice; save(); render(); if (S.set.voice) { audio(); speak('Voix activée.'); } else hush(); toast(S.set.voice ? 'Voix activée. Monte le son du téléphone.' : 'Voix coupée.'); },
   ssNew: d => { const l = d.live ? S.live.items : eT().items; U = { live: !!d.live, sel: d.live ? [S.live.cur] : [], rest: 90 }; if (d.live && curSet(l[S.live.cur]) < 0) U.sel = []; open(ssSheet); }, ssPick: d => { const n = +d.n; U.sel = U.sel.includes(n) ? U.sel.filter(x => x !== n) : [...U.sel, n]; drawSheet(); },
   ssOk: () => { const l = ssItems(), v = U.live && S.live, it = v && v.items[U.sel[0]]; close(); openItem = -1; undoable('Superset créé.', () => { L.superset(l, U.sel, U.rest); if (v) { v.cur = v.items.indexOf(it); v.restEnd = 0; } }); },
   ssOff: d => undoable('Superset séparé.', () => L.unlink(S.live && route()[0] === 'live' ? S.live.items : eT().items, +d.n)),
@@ -1543,8 +1546,8 @@ const A = {
   demo: () => { store.addDemo(); save(); render(); }, demoOff: () => undoable('Exemple effacé.', store.clearDemo),
   export: exportData, svGo: async () => { try { await navigator.share({ files: [SV.file] }); svOk(); } catch (e) { if (e.name !== 'AbortError') toastIn('Le partage n’a pas marché. Utilise les téléchargements.'); } }, svDl: async () => { try { await saveBlob(SV.blob, `sportpagnan-${today()}.json`); svOk(); } catch { toastIn('L’enregistrement n’a pas marché ici.'); } }, backOk: () => backDo(), install: async () => { installEv.prompt(); await installEv.userChoice; installEv = null; render(); },
   bgM: d => { S.set.bg = d.v; btRes = ''; save(); FD.stop(); if (sheet.open) drawSheet(); else render(); }, bgT: () => { btRes = ''; if (S.set.bg === 'off') S.set.bg = 'mix'; open(testSheet); }, bgStop: () => { BT = null; bg(); drawSheet(); },
-  bgGo: () => { if (S.live || S.run) return toastIn('Termine d’abord ta séance en cours.'); audio(); btRes = ''; BT = { t0: Date.now(), hits: [], mode: S.set.bg === 'off' ? 'mix' : S.set.bg }; VX.say('Test lancé.'); bg(); drawSheet(); },
-  autoGo: () => { const v = S.live; audio(); v.auto = 1; v.side = 0; autoNext(v, 5); setSay(v, 'Place-toi.'); save(); render(); }, autoStop: () => { const v = S.live; v.auto = 0; v.hold = 0; v.pace = null; v.restEnd = 0; VX.hush(); save(); render(); },
+  bgGo: async () => { if (S.live || S.run) return toastIn('Termine d’abord ta séance en cours.'); if (BT || btLoad) return; audio(); btRes = ''; if (!AN.ready()) { btLoad = true; drawSheet(); await AN.load(); btLoad = false; if (!sheet.open || sheetFn !== testSheet) return; } BT = { t0: Date.now(), hits: [], hid: 0, heard: 0, mode: S.set.bg === 'off' ? 'mix' : S.set.bg }; speak('Test lancé.'); bg(); drawSheet(); },
+  autoGo: () => { const v = S.live; audio(); v.auto = 1; v.side = 0; autoNext(v, 5); setSay(v, 'Place-toi.'); save(); render(); }, autoStop: () => { const v = S.live; v.auto = 0; v.hold = 0; v.pace = null; v.restEnd = 0; hush(); save(); render(); },
   majGo: () => majApply(), majFind: () => majFind(), copies: async () => { cpL = await CP.list().catch(() => []); open(cpSheet); }, cpBack: d => { const c = cpL.find(x => x.t === +d.t); let o; try { o = JSON.parse(c.txt); } catch {} if (!store.isBackup(o)) return toastIn('Cette copie est illisible.'); open(() => sureBack(o, `la copie du ${cpDay(c.t)}`)); },
   reload: () => location.reload(),
 };
@@ -1667,10 +1670,11 @@ addEventListener('scrollend', () => { if (lastR === location.hash && !['live', '
 addEventListener('hashchange', () => { depth++; openItem = -1; cfg = ''; dropBlank(); if (route()[0] !== 'bilan') edit = false; if (!toastEl.querySelector('button') && Date.now() - toastAt > 500) toastEl.hidden = true; close(); render(); });
 
 // ---------- Chronos, son, écran allumé
-let ac, lock;
-function audio() { try { ac ||= new (window.AudioContext || window.webkitAudioContext)(); ac.resume(); } catch {} }
+let ac, lock, beepEnd = 0;
+function audio() { try { ac ||= new (window.AudioContext || window.webkitAudioContext)(); ac.resume(); } catch {} if (S.set.voice) AN.load(); }
 const buzz = p => { if (S.set.vib) try { navigator.vibrate?.(p); } catch {} };
 function beep(notes, len = .15) {
+  if (S.set.sound && ac) beepEnd = ac.currentTime + notes.length * .18 + .12;
   if (S.set.sound && ac) notes.forEach((f, i) => { const t = ac.currentTime + i * .18, o = ac.createOscillator(), g = ac.createGain(); o.frequency.value = f; g.gain.setValueAtTime(.25, t); g.gain.exponentialRampToValueAtTime(.001, t + len); o.connect(g).connect(ac.destination); o.start(t); o.stop(t + len + .01); });
 }
 let paceK = -2; // dernière phase annoncée
@@ -1709,15 +1713,18 @@ function bg() {
   const acts = BT ? { title: 'Test écran verrouillé' } : r ? { title: x?.n || S.run.name, sub: S.run.name, ...pp } : { title: S.live.circ ? S.live.name : exo(S.live.items[S.live.cur]?.ex || '').name, sub: S.live.name }; FD.keep(BT?.mode || S.set.bg, ac, acts); if (k !== bgK) FD.media(acts); bgK = k;
 }
 // Test de l'écran verrouillé : six annonces, une toutes les dix secondes, et l'appli note leur retard
-let BT = null, btRes = '';
-const testOut = t => { const ok = t.hits.filter(x => x < 1500).length; return ok >= 6 ? 'Les 6 annonces sont parties à l’heure.' : `${ok} ${ok > 1 ? 'annonces sont parties' : 'annonce est partie'} à l’heure sur 6, retard maximal ${nf(Math.max(...t.hits) / 1000, 0)} s.`; };
+let BT = null, btRes = '', btLoad = false;
+const testOut = t => { if (!t.hid) return 'L’écran est resté allumé pendant le test.'; const ok = t.hits.filter(x => x < 1500).length; return ok >= 6 ? t.heard >= t.hid ? 'Les 6 annonces sont parties à l’heure.' : `${t.hid - t.heard} ${t.hid - t.heard > 1 ? 'annonces n’ont' : 'annonce n’a'} pas pu être ${t.hid - t.heard > 1 ? 'lues' : 'lue'} écran verrouillé.` : `${ok} ${ok > 1 ? 'annonces sont parties' : 'annonce est partie'} à l’heure sur 6, retard maximal ${nf(Math.max(...t.hits) / 1000, 0)} s.`; };
 function testTick() {
-  if (!BT) return; const n = BT.hits.length + 1, d = Date.now() - BT.t0 - n * 1e4; if (d < 0) return; BT.hits.push(d); if (d < 5000) { beep([1175]); VX.say(`Annonce ${n} sur 6.`); }
-  if (n >= 6) { btRes = testOut(BT); BT = null; bg(); if (sheet.open && sheetFn === testSheet) drawSheet(); }
+  if (!BT || BT.hits.length > 5) return; const n = BT.hits.length + 1, d = Date.now() - BT.t0 - n * 1e4; if (d < 0) return; BT.hits.push(d); if (d < 5000) { const t = BT; beep([1175]); if (document.hidden) t.hid++; speak(`Annonce ${n} sur 6.`, () => t.heard++); }
+  if (n >= 6) return setTimeout(testEnd, 4000, BT);
+}
+function testEnd(t) {
+  if (BT === t) { btRes = testOut(BT); BT = null; bg(); if (sheet.open && sheetFn === testSheet) drawSheet(); }
 }
 const BGT = { mix: 'La voix et les bips doivent passer par-dessus ta musique. Certains téléphones endorment quand même l’appli.', solo: 'Plus solide : la séance s’affiche sur l’écran verrouillé, comme un lecteur audio. Ta musique peut se couper.', off: 'Garde l’écran allumé : les chronos et la voix peuvent s’arrêter quand il s’éteint.' };
 const testSheet = () => head('Tester l’écran verrouillé') + (BT ? `<p><b>C’est parti.</b> Verrouille ton téléphone maintenant. Tu dois entendre six annonces, une toutes les dix secondes. Reviens ici après la sixième.</p><div class="bar">${btn('bgStop', 'Arrêter', 'soft')}</div>`
-  : `${btRes ? `<h3>${btRes}</h3><p class="sub">${btRes.startsWith('Les 6') ? 'Si tu les as aussi entendues, ce réglage convient à ton téléphone.' : 'Essaie l’autre réglage. Vérifie aussi que l’économie de batterie n’est pas activée pour Chrome.'}</p>` : '<p>Le test dure une minute. Lance ta musique avant si tu en écoutes pendant tes séances, et mets tes écouteurs.</p>'}<div class="fld">Réglage à essayer${seg('bgM', S.set.bg === 'off' ? 'mix' : S.set.bg, FD.MODES.slice(0, 2))}</div><p class="sub">${BGT[S.set.bg === 'off' ? 'mix' : S.set.bg]}</p><div class="bar">${btn('bgGo', btRes ? 'Refaire le test' : 'Lancer le test', 'main')}</div>`);
+  : `${btRes ? `<h3>${btRes}</h3><p class="sub">${btRes.startsWith('Les 6') ? 'Si tu as bien entendu la voix, et pas seulement un bip, ce réglage convient à ton téléphone.' : btRes.startsWith('L’écran') ? 'Refais le test en verrouillant ton téléphone dès qu’il démarre.' : 'Essaie l’autre réglage. Vérifie aussi que l’économie de batterie n’est pas activée pour Chrome.'}</p>` : '<p>Le test dure une minute. Lance ta musique avant si tu en écoutes pendant tes séances, et mets tes écouteurs.</p>'}<div class="fld">Réglage à essayer${seg('bgM', S.set.bg === 'off' ? 'mix' : S.set.bg, FD.MODES.slice(0, 2))}</div><p class="sub">${BGT[S.set.bg === 'off' ? 'mix' : S.set.bg]}</p><div class="bar">${btn('bgGo', btLoad ? 'Chargement de la voix…' : btRes ? 'Refaire le test' : 'Lancer le test', 'main')}</div>`);
 async function wake() {
   const r0 = route()[0], want = ((r0 === 'live' && S.live) || (r0 === 'guide' && S.run && !S.run.done)) && !document.hidden;
   try { if (want && !lock) { lock = 1; lock = await navigator.wakeLock.request('screen'); lock.addEventListener('release', () => { lock = null; }); } else if (!want && lock?.release) { lock.release(); lock = null; } } catch { lock = null; }

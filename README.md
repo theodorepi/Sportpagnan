@@ -26,6 +26,7 @@ Lancer : `npx http-server`. Tester : `npm test`. Après chaque modification : `n
 - `js/sports.js` liste les sports. `k` vaut `club` (matchs, saison), `dist` (distance) ou `temps`. Un événement sans `sp` est du volley : c'est le format d'avant le choix des sports, ne pas le changer.
 - `js/sorties.js` lit GPX, TCX, FIT, le CSV de Garmin et l'archive ZIP de Strava, entièrement sur l'appareil.
 - `js/cardio.js` résume la fréquence cardiaque (moyenne, maximum, courbe, zones) et `js/voix.js` lit les étapes avec la synthèse vocale du téléphone.
+- `js/annonces.js` lit les mêmes phrases avec des morceaux enregistrés (`voix/`), écran verrouillé ou sans synthèse vocale. Après un ajout d’exercice ou de texte : `node tools/voix/mots.mjs mots.txt`, puis `tools/voix/enregistrer.py` (mode d’emploi en tête). Voix : Piper `fr_FR-siwis-medium`, données SIWIS (Université d’Édimbourg), CC-BY 4.0.
 - `js/plans.js` contient la logique des programmes créés par la personne : semaine type, progression, semaines modifiées, passage au planning.
 - `js/programmes.js` contient trois programmes de test (5 km débutant, force, muscle) avec leurs sources. Phase de test : résultats non garantis, non relus par un coach.
 - `js/traces.js` réduit le parcours et les altitudes à moins d'un kilo-octet par sortie (`tr`, `el`), les dessine, et cache les abords du départ et de l'arrivée sur les images partagées.
