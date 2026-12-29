@@ -473,3 +473,11 @@ main:is(.v-planning,.v-seances,.v-programmes,.v-exos)>.seg:first-of-type button{
 .rows .xr>.d3{flex:none;width:44px;height:36px;min-height:0;padding:0;grid-template-columns:1fr;border-radius:10px;background:var(--sf);color:var(--blue);font-weight:600;font-size:14px;text-align:center;display:grid;place-items:center;position:relative}.xr>.d3::after{content:"";position:absolute;inset:-6px 0}
 .rows .xr .un{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}.rows .xr>button:first-child{min-width:0}.gst{display:flex;align-items:center;gap:8px;color:var(--mut)}.cons{font-size:18px;line-height:1.5;margin:12px 0 18px}
 .rows .xr>.wi{grid-template-columns:auto 1fr;column-gap:12px}.rows .wi>.sol{grid-area:1/1/3/2;align-self:center}.rows .wi>b,.rows .wi>span{grid-column:2}
+
+
+/* Mode démo : un rappel fin en haut de tous les écrans, avec la sortie */
+#demo{position:sticky;top:0;z-index:9;display:flex;align-items:center;justify-content:center;gap:4px;min-height:calc(34px + env(safe-area-inset-top));padding-top:env(safe-area-inset-top);background:var(--sf2);color:var(--mut);font-size:14px}
+#demo button{color:var(--ink);font-weight:600;min-height:44px;margin:-5px 0;padding:0 12px;text-decoration:underline;text-underline-offset:3px}
+.demo .rts,.demo .geant,.demo .zon{top:calc(34px + env(safe-area-inset-top))}
+/* Vu avec des données : charge à cinq caractères (142,5), légende du mois, liste sous le titre d'un bilan */
+.big.lg input:not([type=checkbox]){font-size:clamp(22px,7.4vw,30px)}.key>span{display:inline-flex;align-items:center;gap:6px;margin-right:10px;white-space:nowrap}section>h2+.ags.pan{margin-top:-6px!important}

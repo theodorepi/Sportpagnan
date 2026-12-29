@@ -3,13 +3,15 @@
 // drive.appdata, un dossier caché réservé à l'appli (les autres fichiers du Drive restent hors de portée) ;
 // calendar.app.created, les agendas créés par l'appli et rien d'autre (voir agenda-sync.js).
 // Chaque appareil écrit ses propres fichiers (dev) : deux téléphones ne peuvent pas s'écraser l'un l'autre.
-export const CLIENT = ''; // identifiant client OAuth « Web application », public
+import { DEMO, box } from './mode.js';
+const ID_CLIENT = ''; // identifiant client OAuth « Web application », public
+export const CLIENT = DEMO ? '' : ID_CLIENT; // en démo, rien ne part et rien ne se connecte
 const KEY = 'sportpagnan.drive', SCOPE = { on: 'https://www.googleapis.com/auth/drive.appdata', cal: 'https://www.googleapis.com/auth/calendar.app.created' }, API = 'https://www.googleapis.com/drive/v3/', UP = 'https://www.googleapis.com/upload/drive/v3/files';
 export const DAYS = 5, WEEK = 7 * 864e5;
 const rnd = (n = 12) => [...crypto.getRandomValues(new Uint8Array(n))].map(x => (x % 36).toString(36)).join('');
 let D = {};
-const read = () => { try { D = JSON.parse(localStorage.getItem(KEY)) || {}; } catch { D = {}; } return D; };
-const put = o => { read(); Object.assign(D, o); try { localStorage.setItem(KEY, JSON.stringify(D)); } catch {} };
+const read = () => { try { D = JSON.parse(box.get(KEY)) || {}; } catch { D = {}; } return D; };
+const put = o => { read(); Object.assign(D, o); try { box.set(KEY, JSON.stringify(D)); } catch {} };
 read();
 export const state = () => read();
 export const on = () => !!CLIENT && !!read().on;
@@ -97,7 +99,7 @@ export const dirty = txt => read().sig !== sign(txt);
 export async function off(f = 'on') {
   const t = read().tok, dev = D.dev;
   if (D[f === 'on' ? 'cal' : 'on']) return put(f === 'on' ? { on: false, sig: '', last: 0 } : { cal: false }); // l'autre fonction garde la connexion
-  try { localStorage.setItem(KEY, JSON.stringify({ dev })); } catch {}
+  try { box.set(KEY, JSON.stringify({ dev })); } catch {}
   if (t) await fetch('https://oauth2.googleapis.com/revoke', { method: 'POST', mode: 'no-cors', body: new URLSearchParams({ token: t }) }).catch(() => {});
 }
 export async function wipe() { for (const f of await files()) await del(f.id); put({ sig: '', last: 0 }); }

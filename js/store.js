@@ -1,5 +1,7 @@
 // État de l'appli, gardé dans le navigateur.
-import { okTr, shape } from './traces.js';
+import { DEMO, box } from './mode.js';
+import { demo } from './demo.js';
+import { okTr } from './traces.js';
 import { EXOS, TEMPLATES, TESTS } from './exos.js';
 import { okSeq } from './seances.js';
 import { PROGS, okProg } from './programmes.js';
@@ -9,7 +11,7 @@ import { okObj } from './bilans.js';
 import { okDefi } from './defis.js';
 import { okMat } from './forme.js';
 import { okGene } from './gene.js';
-import { CIRC, METRICS, addDays, dkey, kdate, monday, okEf } from './logic.js';
+import { CIRC, METRICS, dkey, okEf } from './logic.js';
 
 const KEY = 'elan.v1';
 export const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
@@ -38,11 +40,13 @@ function load(o) {
 export let S = fresh();
 export let durable = true;
 let raw = null;
-try { raw = localStorage.getItem(KEY); } catch { durable = false; }
+try { raw = box.get(KEY); } catch { durable = false; }
 export let broken = false;
-if (raw) try { S = load(JSON.parse(raw)); } catch {
+// En démo, l'état est refabriqué s'il manque, s'il est abîmé, ou s'il date d'hier. Une séance de démo en cours est gardée.
+if (DEMO) { let o = null; try { o = JSON.parse(raw); } catch {} S = load(o && (o.demoJour === dkey(Date.now()) || o.live || o.run) ? o : { ...demo(), demoJour: dkey(Date.now()) }); }
+else if (raw) try { S = load(JSON.parse(raw)); } catch {
   broken = true; // on garde une copie avant de repartir de zéro
-  try { localStorage.setItem(KEY + '.abime', raw); } catch {}
+  try { box.set(KEY + '.abime', raw); } catch {}
 }
 
 let onFail = () => {};
@@ -50,15 +54,17 @@ export const onSaveFail = f => { onFail = f; };
 let after = () => {};
 export const onSave = f => { after = f; };
 export function save() {
-  try { localStorage.setItem(KEY, JSON.stringify(S)); durable = true; } catch { if (durable) onFail(); durable = false; }
+  try { box.set(KEY, JSON.stringify(S)); durable = true; } catch { if (durable) onFail(); durable = false; }
   after();
 }
 export function replaceState(o) { S = load(o); save(); }
 // Identifiants de toutes les photos utilisées
 export const photoIds = () => [...S.logs, ...S.events].flatMap(x => x.ph || []);
+// Les vraies données telles qu'elles sont gardées, même pendant une démo : pour la copie faite avant une mise à jour. Lecture seule.
+export const real = () => { try { return DEMO ? localStorage.getItem(KEY) : JSON.stringify(S); } catch { return null; } };
 export const snapshot = () => JSON.stringify(S);
 // Ce qui part en sauvegarde Google Drive : ni exemples, ni séance en cours, ni date de la dernière sauvegarde par fichier
-export const pack = () => JSON.stringify({ ...S, live: null, run: null, saved: 0, ...Object.fromEntries(DEMO.map(k => [k, S[k].filter(x => !x.demo)])) });
+export const pack = () => JSON.stringify({ ...S, live: null, run: null, saved: 0, ...Object.fromEntries(OLD.map(k => [k, S[k].filter(x => !x.demo)])) });
 
 const base = new Map(EXOS.map(e => [e.id, e]));
 export const exo = id => base.get(id) || S.custom.find(e => e.id === id) || { id, name: 'Exercice supprimé', cat: 'muscu', group: 'Autre', equip: [], type: 'kg', cue: '', gone: true };
@@ -87,37 +93,7 @@ export const isBackup = o => {
     (o.meas ?? []).every(m => id(m.id) && id(m.k) && day(m.d) && typeof m.v === 'number');
 };
 
-// Parcours inventé, posé au milieu de l'océan : il ne passe nulle part
-const demoTrace = (km, rnd) => { const a = rnd() * 6, b = rnd() * 6, c = .25 + rnd() * .3, r = km * 1000 / 7.4 / 111195; return shape(Array.from({ length: 240 }, (_, i) => { const t = i / 239 * 2 * Math.PI, d = r * (1 + c * Math.sin(2 * t + a) + .22 * Math.sin(3 * t + b) + .06 * Math.sin(11 * t) + .04 * Math.sin(17 * t + a)); return [d * Math.sin(t) * .8 + .01, d * Math.cos(t) * 1.15 - 30, 60 + 22 * Math.sin(t + b) + 14 * Math.sin(3 * t + a) + 5 * Math.sin(9 * t)]; })); };
-// Douze semaines fictives, marquées « demo » pour pouvoir les retirer sans toucher au reste
-export function addDemo() {
-  S.sports ||= ['volley']; const has = x => S.sports.includes(x);
-  let r = 7; const rnd = () => (r = (r * 16807) % 2147483647) / 2147483647;
-  const start = { 'developpe-couche-barre': 60, 'developpe-incline-halteres': 20, 'developpe-epaules-halteres': 16, 'elevations-laterales-halteres': 8, 'extension-triceps-a-la-poulie': 20, 'rowing-barre': 50, 'tirage-vertical-prise-neutre': 50, 'face-pull': 17.5, 'curl-halteres': 10, 'back-squat': 75, 'souleve-de-terre-roumain': 65, 'squat-bulgare-halteres': 14, 'leg-curl-allonge': 35, 'mollets-debout': 60, 'countermovement-jump': 52, 'box-jump': 70 };
-  const today = dkey(new Date()), week = ['push', 'detente', 'pull', 'legs'], off = [0, 2, 3, 5];
-  for (let w = 11; w >= 0; w--) week.forEach((id, d) => {
-    const day = addDays(monday(today), off[d] - w * 7), t0 = TEMPLATES.find(t => t.id === id);
-    if (day >= today) return;
-    if (rnd() < .14) return;
-    const g = 11 - w, dt = kdate(day); dt.setHours(18, 10 + Math.floor(rnd() * 40));
-    S.logs.push({ id: uid(), demo: true, tpl: id, name: t0.name, t: +dt, min: Math.round(48 + rnd() * 24), feel: 2 + Math.floor(rnd() * 3), note: '',
-      items: t0.items.map(i => {
-        const e = exo(i.ex), s = start[i.ex] || 0, inc = e.type === 'cm' ? .6 : s > 40 ? 2.5 / 2 : .5;
-        const a = !s ? 0 : e.type === 'cm' ? Math.round(s + g * inc + rnd() * 2) : Math.round((s + g * inc) / 2.5) * 2.5 || s;
-        return { ex: i.ex, sets: Array.from({ length: i.sets }, (_, k) => ({ a, b: Math.max(1, i.lo + Math.round((i.hi - i.lo) * (.35 + g / 20) + rnd() * 1.2 - k * .5)) })) };
-      }) });
-  });
-  for (let w = 0; w < 4; w++) week.forEach((id, d) => { const date = addDays(monday(today), off[d] + w * 7); if (date >= today) S.plan.push({ id: uid(), demo: true, date, tpl: id }); });
-  if (has('volley')) for (let w = -11; w < 4; w++) for (const [o, kind, min] of [[1, 'entr', 120], [3, 'entr', 120], ...(w % 2 ? [] : [[6, 'match', 90]])]) {
-    const date = addDays(monday(today), o + w * 7); S.events.push({ id: uid(), demo: true, date, kind, min, feel: date < today ? 3 + (rnd() > .6) : 0 });
-  }
-  if (has('running')) for (let w = -11; w < 3; w++) for (const [o, base] of [[2, 6], [6, 10]]) {
-    const date = addDays(monday(today), o + w * 7), past = date < today, km = Math.round((base + (w + 11) * (o === 6 ? .5 : .15) + rnd()) * 100) / 100; if (past && rnd() < .12) continue;
-    S.events.push({ id: uid(), demo: true, sp: 'running', date, kind: 'entr', h: o === 6 ? '09:30' : '18:45', min: past ? Math.round(km * (5.75 - (w + 11) * .035 + rnd() * .25) * 100) / 100 : Math.round(km * 5.6), km, feel: past ? 2 + Math.floor(rnd() * 3) : 0, ...(past && { ok: true, dp: Math.round(km * (6 + rnd() * 6)), ...demoTrace(km, rnd) }) });
-  }
-  [['poids', 74, .15, 7], ['ttaille', 82, -.4, 14], ['bras', 34, .25, 14], ['detente', 52, 2.2, 28], ['attaque', 301, 2.5, 28], ['sprint10', 1.94, -.03, 28]].forEach(([k, v, inc, gap]) => { for (let n = 0, d = 80; d > 0; d -= gap, n++) S.meas.push({ id: uid(), demo: true, k, d: addDays(today, -d), v: Math.round((v + inc * n) * 100) / 100 }); });
-  if (!S.plan.some(p => p.date === today)) S.plan.push({ id: uid(), demo: true, date: today, tpl: 'push' });
-}
-const DEMO = ['logs', 'plan', 'events', 'meas'];
-export const hasDemo = () => DEMO.some(k => S[k].some(x => x.demo));
-export function clearDemo() { DEMO.forEach(k => { S[k] = S[k].filter(x => !x.demo); }); }
+// Exemples ajoutés aux vraies données par une version d'avant : on sait encore les reconnaître et les retirer. Depuis, la démo est à part (mode.js, demo.js)
+const OLD = ['logs', 'plan', 'events', 'meas'];
+export const hasDemo = () => OLD.some(k => S[k].some(x => x.demo));
+export function clearDemo() { OLD.forEach(k => { S[k] = S[k].filter(x => !x.demo); }); }

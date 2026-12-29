@@ -1,12 +1,16 @@
 // Photos des séances : gardées dans IndexedDB, sur l'appareil. L'état ne retient que leurs identifiants (champ ph).
+import { DEMO } from './mode.js';
+import { isDemoPhoto, paint } from './demo.js';
+// En démo, la base n'est jamais ouverte : les photos ajoutées restent en mémoire, celles de l'exemple sont dessinées
+const mem = new Map();
 const ask = r => new Promise((ok, ko) => { r.onsuccess = () => ok(r.result); r.onerror = () => ko(r.error); });
 let db;
 const store = async mode => {
   db ||= new Promise((ok, ko) => { const r = indexedDB.open('sportpagnan', 1); r.onupgradeneeded = () => r.result.createObjectStore('photos'); r.onsuccess = () => ok(r.result); r.onerror = r.onblocked = () => ko(r.error); });
   try { return (await db).transaction('photos', mode).objectStore('photos'); } catch (e) { db = null; throw e; }
 };
-export const put = async (id, blob) => ask((await store('readwrite')).put(blob, id));
-export const get = async id => ask((await store('readonly')).get(id));
+export const put = async (id, blob) => DEMO ? mem.set(id, blob) : ask((await store('readwrite')).put(blob, id));
+export const get = async id => DEMO ? mem.get(id) || (isDemoPhoto(id) ? jpeg(paint(id), .8) : undefined) : ask((await store('readonly')).get(id));
 const urls = new Map();
 export const url = async id => { if (!urls.has(id)) { const b = await get(id).catch(() => null); if (!b) return ''; if (!urls.has(id)) urls.set(id, URL.createObjectURL(b)); } return urls.get(id); };
 export const ready = id => urls.get(id) || '';
@@ -27,6 +31,7 @@ export async function shrink(file, max = 1600) {
 }
 // Retire les photos qui ne servent plus. Une heure de marge : une autre fenêtre peut être en train d'en ajouter.
 export async function sweep(used, now = Date.now()) {
+  if (DEMO) return 0;
   const keys = await ask((await store('readonly')).getAllKeys()), old = keys.filter(k => !used.has(k) && now - parseInt(String(k).slice(0, 8), 36) > 36e5);
   if (old.length) { const s = await store('readwrite'); old.forEach(k => s.delete(k)); } return old.length;
 }

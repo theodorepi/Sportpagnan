@@ -2,6 +2,7 @@
 // Dort comme la sauvegarde Drive tant que CLIENT est vide dans drive.js. L'appli ne voit que l'agenda qu'elle a créé.
 // L'identifiant de l'agenda est dans S.set.gcal (il suit les sauvegardes), ce qui a été envoyé est propre à l'appareil.
 import * as DR from './drive.js';
+import { box as mem } from './mode.js';
 import { addDays } from './logic.js';
 import { ALARMS, len, local, okH, zone } from './agenda.js';
 
@@ -27,8 +28,8 @@ export function diff(todo, ids, sent, today, alarm, tz) {
 export function agendaSync(x) {
   const { head, btn, chips, esc, pl, open, close, toast, toastIn, redraw, conf } = x;
   let err = '', going = null, timer = 0;
-  const read = () => { let o; try { o = JSON.parse(localStorage.getItem(KEY)); } catch {} return o && o.cal === conf().gcal ? o : { cal: conf().gcal || '', sent: {}, last: 0 }; };
-  const write = o => { try { localStorage.setItem(KEY, JSON.stringify(o)); } catch {} };
+  const read = () => { let o; try { o = JSON.parse(mem.get(KEY)); } catch {} return o && o.cal === conf().gcal ? o : { cal: conf().gcal || '', sent: {}, last: 0 }; };
+  const write = o => { try { mem.set(KEY, JSON.stringify(o)); } catch {} };
   const on = () => DR.has('cal'), al = () => conf().agAl ?? 60;
   const todo = () => { const m = read(); return { m, ...diff(x.todo(), x.ids(), m.sent, x.day(), al()) }; };
   const left = () => { const t = todo(); return t.put.length + t.del.length; };
