@@ -12,9 +12,10 @@ export const url = async id => { if (!urls.has(id)) { const b = await get(id).ca
 export const ready = id => urls.get(id) || '';
 
 export const image = src => new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ko(new Error('image')); i.src = src; });
-const bin = v => { const s = atob(v.slice(23)), a = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) a[i] = s.charCodeAt(i); return new Blob([a], { type: 'image/jpeg' }); };
+const bin = (v, t = 'image/jpeg') => { const s = atob(v.slice(v.indexOf(',') + 1)), a = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) a[i] = s.charCodeAt(i); return new Blob([a], { type: t }); };
 // Pas de toBlob : Chrome y attend un moment d'inactivité, et ne répond parfois jamais
 export const jpeg = (cv, q) => { const v = cv.toDataURL('image/jpeg', q); if (!v.startsWith('data:image/jpeg;base64,')) throw new Error('image'); return bin(v); };
+export const png = cv => { const v = cv.toDataURL('image/png'); if (!v.startsWith('data:image/png;base64,')) throw new Error('image'); return bin(v, 'image/png'); };
 // Réduit la photo ; la redessiner retire aussi le lieu et l'appareil notés dans le fichier d'origine
 export async function shrink(file, max = 1600) {
   const u = URL.createObjectURL(file);

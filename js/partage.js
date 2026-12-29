@@ -1,7 +1,7 @@
 // Ce qui sort de l'appli à la demande : une séance dans un lien, une image à envoyer
 import { CIRC, okEf } from './logic.js';
-import { jpeg } from './photos.js';
-import { place } from './traces.js';
+import { image, jpeg, png } from './photos.js';
+import { FONTS, draw } from './images.js';
 import { okSeq } from './seances.js';
 import { okPlan } from './plans.js';
 import { forLink, fromLink } from './defis.js';
@@ -67,49 +67,13 @@ function parse(o, root) {
 }
 export const codeIn = txt => (String(txt).match(/#defi-([\w-]+)/) || String(txt).match(/#ajout-([\w-]+)/))?.[1] || (/^[\w-]{40,}$/.test(String(txt).trim()) ? String(txt).trim() : '');
 
-// ---------- Image : photo de la séance ou fond de l'appli, avec les chiffres par-dessus
-const F = '"Instrument Sans", system-ui, sans-serif', D = 'Newsreader, Georgia, serif', ENC = '#a5b1ff', INK = '#eeeef2', LIG = '#3a3d4a';
-export const SIZES = { post: [1080, 1350], story: [1080, 1920] };
-export function draw(cv, o) {
-  const [W, H] = SIZES[o.fmt], g = cv.getContext('2d'), P = 84; cv.width = W; cv.height = H; g.textBaseline = 'alphabetic';
-  const font = (s, w) => { g.font = `${w} ${s}px ${w < 500 ? D : F}`; try { g.letterSpacing = `${w < 500 ? -s * .025 : 0}px`; } catch {} };
-  const fit = (t, s, w, max, min = 30) => { do { font(s, w); } while (g.measureText(t).width > max && (s -= 2) > min); while (t.length > 2 && g.measureText(t).width > max) t = t.slice(0, -2).trimEnd() + '…'; return [t, s]; };
-  const wrap = (t, s, w, max, lines) => { font(s, w); const out = ['']; for (const x of t.split(/\s+/)) { const n = out.at(-1) ? out.at(-1) + ' ' + x : x; if (g.measureText(n).width <= max || !out.at(-1)) out[out.length - 1] = n; else out.push(x); } if (out.length > lines) { out.length = lines; out[lines - 1] += '…'; } return out.map(x => fit(x, s, w, max)[0]); };
-  if (o.photo) {
-    const i = o.photo, k = Math.max(W / i.naturalWidth, H / i.naturalHeight), w = i.naturalWidth * k, h = i.naturalHeight * k; g.drawImage(i, (W - w) / 2, (H - h) / 2, w, h);
-    const sh = (a, b, c) => { const l = g.createLinearGradient(0, a, 0, b); c.forEach(([p, x]) => l.addColorStop(p, `rgba(12,13,18,${x})`)); g.fillStyle = l; g.fillRect(0, Math.min(a, b), W, Math.abs(b - a)); };
-    sh(0, 260, [[0, .5], [1, 0]]); sh(H, H - (o.rows?.length ? 1100 : 800) - (o.fmt === 'story' ? 300 : 0), [[0, .9], [.75, .66], [1, 0]]);
-  } else { g.fillStyle = '#14151c'; g.fillRect(0, 0, W, H); }
-  const mut = o.photo ? 'rgba(255,255,255,.8)' : '#a2a4b2', top = o.fmt === 'story' ? 250 : P + 30, bot = o.fmt === 'story' ? H - 260 : H - P;
-  // En haut : le sport ou la période, et l'appli
-  const sols = (o.sol || []).slice(0, 4), vs = 84; let kx = P; sols.forEach(im => { g.save(); g.beginPath(); g.roundRect(kx, top - 56, vs, vs, 22); g.clip(); g.drawImage(im, kx, top - 56, vs, vs); g.restore(); kx += vs + 10; }); if (sols.length) kx += 14;
-  g.fillStyle = INK; const [k] = fit(o.kick, 40, 600, W - P - kx - 270); g.fillText(k, kx, top); g.textAlign = 'right'; g.fillStyle = mut; font(34, 500); g.fillText('Sportpagnan', W - P, top); g.textAlign = 'left'; 
-  // En bas, de bas en haut : chiffres, lignes par sport, titre
-  const tr = o.parts?.length > 0, lone = !o.photo && !o.rows?.length && !tr, hero = lone && o.stats[0]; let y = bot; const st = o.stats.slice(hero ? 1 : 0, 3);
-  if (st.length) {
-    let s = 108, ws; do { s -= 2; font(s, 400); ws = st.map(([v]) => g.measureText(v).width); font(32, 500); ws = ws.map((w, i) => Math.max(w, g.measureText(st[i][1]).width)); } while (s > 40 && ws.reduce((a, b) => a + b, 0) + 56 * (st.length - 1) > W - 2 * P);
-    const gap = Math.min(110, st.length > 1 ? (W - 2 * P - ws.reduce((a, b) => a + b, 0)) / (st.length - 1) : 0); let x = P;
-    st.forEach(([v, n], i) => { g.fillStyle = mut; font(32, 500); g.fillText(n, x, y); g.fillStyle = ENC; font(s, 400); g.fillText(v, x, y - 52); x += ws[i] + gap; });
-    y -= 52 + s + 34; y -= 40;
-  }
-  // Déroulé de la séance, une barre par étape
-  if (o.bars?.length) { const t = o.bars.reduce((n, b) => n + b[0], 0), gp = o.bars.length > 60 ? 2 : 5, w = W - 2 * P - gp * (o.bars.length - 1); let x = P; for (const [n, z] of o.bars) { const bw = Math.max(1, w * n / t), h = [22, 48, 78, 108, 132][z]; g.fillStyle = z > 2 ? ENC : ['#4e515e', '#777a89', '#a2a4b2'][z]; g.beginPath(); g.rect(x, y - h, bw, h); g.fill(); x += bw + gp; } y -= 132 + 60; }
-  // Sans photo, le chiffre principal occupe la place
-  if (hero) { const [t, s] = fit(hero[0], 360, 400, W - 2 * P, 120), c = top + (y - 300 - top) / 2 + s * .4; g.fillStyle = ENC; g.fillText(t, P - s * .04, c); g.fillStyle = mut; font(44, 500); g.fillText(hero[1], P, c + 74); }
-  const ts = o.photo || o.rows?.length > 5 ? 112 : 150, L = wrap(o.title, ts, 400, W - 2 * P, 3), rows = (o.rows || []).slice(0, o.photo ? 5 : Math.max(5, Math.floor((y - top - 30 - L.length * ts * .98 - (o.sub ? 62 : 0)) / 104))); for (const [n, v, p] of [...rows].reverse()) { for (const [c, w] of p === undefined ? [] : [[o.photo ? 'rgba(255,255,255,.25)' : '#282a36', W - 2 * P], [ENC, Math.max(12, (W - 2 * P) * p)]]) { g.fillStyle = c; g.beginPath(); g.roundRect(P, y - 12, w, 12, 6); g.fill(); } if (p === undefined) { g.fillStyle = o.photo ? 'rgba(255,255,255,.25)' : '#282a36'; g.fillRect(P, y - 6, W - 2 * P, 2); } g.textAlign = 'right'; g.fillStyle = mut; font(34, 500); g.fillText(v, W - P, y - 36); const vw = g.measureText(v).width; g.textAlign = 'left'; g.fillStyle = INK; g.fillText(fit(n, 36, 600, W - 2 * P - vw - 30)[0], P, y - 36); y -= 104; }
-  if (rows.length) y -= 20;
-  if (o.sub) { g.fillStyle = mut; g.fillText(fit(o.sub, 38, 500, W - 2 * P)[0], P, y); y -= 62; }
-  g.fillStyle = INK; [...L].reverse().forEach(t => { font(ts, 400); g.fillText(fit(t, ts, 400, W - 2 * P)[0], P - ts * .03, y); y -= ts * .98; });
-  // Parcours, dans la place qui reste
-  if (tr) {
-    const a = top + 90; let b = y - 10;
-    if (o.el?.length && !o.photo && b - a > 420) { const h = 96, lo = Math.min(...o.el), k = h / (Math.max(...o.el) - lo || 1), X = i => P + i * (W - 2 * P) / (o.el.length - 1); g.beginPath(); g.moveTo(P, b); o.el.forEach((v, i) => g.lineTo(X(i), b - 8 - (v - lo) * k)); g.lineTo(W - P, b); g.closePath(); g.fillStyle = LIG; g.fill(); b -= h + 60; }
-    const h = Math.min(b - a, o.photo ? 620 : 900), y0 = a + (b - a - h) / 2; if (h > 160) { const l = place(o.parts, W - 2 * P, h, 16); g.lineJoin = g.lineCap = 'round'; const line = () => l.forEach(p => { g.beginPath(); p.forEach(([x, z], i) => i ? g.lineTo(P + x, y0 + z) : g.moveTo(P + x, y0 + z)); g.stroke(); }); if (o.photo) { g.strokeStyle = 'rgba(12,13,18,.45)'; g.lineWidth = 22; line(); } g.strokeStyle = ENC; g.lineWidth = 9; line(); }
-  }
-  return cv;
+// ---------- Image : le contenu et le style choisi. L'autocollant garde son fond transparent, donc en PNG
+export { SIZES, STYLES, COULS, isPh, pal } from './images.js';
+const solIm = {}, sol = id => solIm[id] ||= image('data:image/svg+xml,' + encodeURIComponent(solSvg(id, 1600))).catch(() => { delete solIm[id]; return null; });
+export async function paint(o, p) {
+  try { await Promise.all(FONTS.map(f => document.fonts.load(f))); } catch {}
+  const l = await Promise.all((o.sols || []).map(sol)); return draw(document.createElement('canvas'), { ...o, sols: (o.sols || []).filter((_, i) => l[i]), sol: l.filter(Boolean) }, p);
 }
-export async function render(o) {
-  try { await Promise.all([document.fonts.load(`600 40px ${F}`), document.fonts.load(`500 40px ${F}`), document.fonts.load(`400 40px ${D}`)]); } catch {}
-  o = { ...o, sol: (await Promise.all((o.sols || []).map(id => new Promise(ok => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = 'data:image/svg+xml,' + encodeURIComponent(solSvg(id)); })))).filter(Boolean) };
-  return jpeg(draw(document.createElement('canvas'), o), .9);
-}
+export const render = async (o, p) => { const c = await paint(o, p); return p.s === 'colle' ? png(c) : jpeg(c, .92); };
+// Petite image pour choisir un style d'un coup d'œil
+export async function vignette(o, p) { const c = await paint(o, p), v = document.createElement('canvas'), w = 200; v.width = w; v.height = Math.round(c.height * w / c.width); const g = v.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(c, 0, 0, v.width, v.height); return v.toDataURL(p.s === 'colle' ? 'image/png' : 'image/jpeg', .85); }
