@@ -491,4 +491,4 @@ main:is(.v-planning,.v-seances,.v-programmes,.v-exos)>.seg:first-of-type button{
 /* Veille de match */
 .vl{display:flex;align-items:center;gap:12px;background:var(--sf);border-radius:14px;padding:12px 12px 12px 14px}.vl p{flex:1;min-width:0;margin:0;display:grid;gap:1px;overflow-wrap:anywhere}.vl b{font-weight:600;line-height:1.3;text-wrap:balance}.vl span{color:var(--mut);font-size:14px;line-height:1.35}.vl .btn{flex:none;background:var(--sf2)}.now1>.vl{order:5;background:none;padding:0;margin-top:16px}dialog .vl .btn{background:none;color:var(--blue);padding:0 4px}.vl+.vg{margin-top:-6px;padding:0 14px;justify-self:start;color:var(--mut);font-weight:500}
 .bar>.vl{flex:1 0 100%}.bar:has(>.vl){flex-wrap:wrap}:is(.bar,.now1)>.vl b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-button.warn{width:100%;min-height:36px;text-align:left}.warn .ic{flex:none}.ag.vh1>.btn{flex:none;background:var(--sf2)}
+button.warn.vu{color:var(--mut)}button.warn{width:100%;min-height:36px;text-align:left}.warn .ic{flex:none}.ag.vh1>.btn{flex:none;background:var(--sf2)}

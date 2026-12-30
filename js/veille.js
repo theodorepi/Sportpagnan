@@ -45,7 +45,8 @@ export function veilleUI(u) {
   const fait = x => x.tpl ? !!x.log : evDone(x);
   const ici = d => [...u.S().plan, ...u.S().events].filter(x => x.date === d && !fait(x));
   const ctx = not => ({ evs: u.S().events, today: u.today(), pris: d => u.nb(d, not), dur: d => ici(d).some(x => x.id !== not && dur(x)) });
-  const gene = x => { if (fait(x) || x.date < u.today()) return null; const r = rencontre(u.S().events, x); return r && x.vm !== r.m.date && dur(x) ? r : null; };
+  // tout : même celles que la personne a choisi de laisser
+  const gene = (x, tout) => { if (fait(x) || x.date < u.today()) return null; const r = rencontre(u.S().events, x); return r && (tout || x.vm !== r.m.date) && dur(x) ? r : null; };
   // « Veille du match contre Lyon », « Jour d’une course : Semi du Vieux Pont »
   const de = m => { const g = low(u.gOf(sp(m), m)), f = !/^(match|tournoi|combat|concours)$/.test(g), n = String(m.opp || '').trim(); return n && u.duel(sp(m), m) && !low(n).startsWith(g) && !n.includes(' - ') ? `${f ? 'de la' : 'du'} ${g} contre ${n}` : `${f ? 'd’une' : 'd’un'} ${g}${n ? ` : ${n}` : ''}`; };
   const mot = r => `${r.j ? 'Veille' : 'Jour'} ${de(r.m)}`;
@@ -69,14 +70,16 @@ export function veilleUI(u) {
     // Double appui : « Remettre » prend la place de « Décaler », le second appui annulerait le premier
     vite: () => { const t = performance.now(), b = t - t0 < 400; t0 = t; return b; },
     avant, conflits: l => conflits(l, ctx()), dur,
+    // Planifiée malgré la ligne « Veille du match » : c'est un choix, l'accueil n'en reparle pas. on : les autres sont décalées
+    gardees: (l, on) => Object.fromEntries(conflits(l, ctx()).filter(c => !(on && c.to)).map(c => [c.i, { vm: c.r.m.date }])),
     // Contenu d'un programme pas encore ajouté : { plan, events, tpls, seqs }
     liste: o => [...o.plan.map(x => ({ x, date: x.date, dur: dur(x, o.tpls.find(t => t.id === x.tpl)) })), ...o.events.map(x => ({ x, date: x.date, h: x.h, dur: typeDur(x.sp || 'volley', x.ty || o.seqs.find(q => q.id === x.wo)?.ty) }))].sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : 0),
-    // Dans la fiche d'une séance prévue
-    fiche: x => { const r = gene(x); return r ? ligne(u.esc(mot(r)), POURQUOI, mv(x, mieux(x, ctx(x.id)))) + `<button class="lk vg" data-a="veOk" data-id="${x.id}">Laisser ${jour(x.date)}</button>` : ''; },
+    // Dans la fiche d'une séance prévue, ou de la rencontre elle-même quand elle est arrivée après les jambes
+    fiche: x => { if (x.kind === 'match') return [x.date, addDays(x.date, -1)].flatMap(d => ici(d)).filter(y => gene(y)?.m === x).map(y => ligne(`${u.esc(u.nom(y))} ${y.date === x.date ? 'le même jour' : 'la veille'}`, POURQUOI, mv(y, mieux(y, ctx(y.id))))).join(''); const r = gene(x, 1); return r ? ligne(u.esc(mot(r)), POURQUOI, mv(x, mieux(x, ctx(x.id)))) + (gene(x) ? `<button class="lk vg" data-a="veOk" data-id="${x.id}">Laisser ${jour(x.date)}</button>` : '') : ''; },
     // Sous la séance du jour
     jour: x => { const r = gene(x); return r ? ligne(u.esc(mot(r)), '', mv(x, mieux(x, ctx(x.id)))) : ''; },
-    // Au calendrier : l'avertissement ouvre la séance
-    cal: d => ici(d).flatMap(x => { const r = gene(x); return r ? [`<button class="warn" data-a="${x.tpl ? 'plan' : 'ev'}" data-id="${x.id}">${u.ic('info')}${u.esc(mot(r))}</button>`] : []; }).join(''),
+    // Au calendrier : l'avertissement ouvre la séance, et reste en gris une fois le choix fait
+    cal: d => ici(d).flatMap(x => { const r = gene(x, 1); return r ? [`<button class="warn${gene(x) ? '' : ' vu'}" data-a="${x.tpl ? 'plan' : 'ev'}" data-id="${x.id}">${u.ic('info')}${u.esc(mot(r))}</button>`] : []; }).join(''),
     // À l'accueil : la première séance gênante des sept jours à venir, sauf celle déjà montrée en grand
     accueil: (k, sauf, max) => { for (let n = 0; n <= max; n++) for (const x of ici(addDays(k, n))) { const r = x !== sauf && gene(x); if (r) return `<section class="pan"><h2 class="vh">À savoir</h2><ul><li class="ag vh1"><button data-a="${x.tpl ? 'plan' : 'ev'}" data-id="${x.id}">${u.chip(x.tpl ? 'muscu' : x.sp || 'volley')}<span><b>${u.esc(u.nom(x))} ${jour(x.date)}</b><span>${u.esc(mot(r))}</span></span></button>${mv(x, mieux(x, ctx(x.id)))}</li></ul></section>`; } return ''; },
     // Après un déplacement à la main : « , veille du match contre Lyon »
