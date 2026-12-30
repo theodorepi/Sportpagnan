@@ -99,8 +99,12 @@ Lancer : `npx http-server`. Tester : `npm test`. Après chaque modification : `n
 
 Pour brancher une démonstration 3D, ajoute la clé et l'identifiant de l'animation dans `js/gestes-demo.js`. Le bouton 3D apparaît partout où le geste est listé. `tests/gestes.test.js` vérifie les noms, les consignes et les démonstrations.
 
+## Réglages
+
+`js/reglages.js` contient la page Profil et réglages : une première page courte (`#reglages` ou `#profil`), et une page par intention (`#reglages-toi`, `-seance`, `-materiel`, `-donnees`, `-aide`). Un nouveau réglage va dans la page de son intention, jamais sur la première. S’il sert à un moment précis, le proposer aussi à ce moment : barre et disques s’ouvrent en touchant la barre dessinée pendant une séance. `etatSave` dit où en est la sauvegarde.
+
 ## Mode démo
 
-Réglages, « Mode démo » : l’appli se remplit d’un an de sport inventé, calé sur la date du jour, pour voir chaque écran avec assez de données. `js/demo.js` fabrique tout (rien n’est embarqué, les photos sont dessinées).
+Réglages, « Aide et version », « Mode démo » : l’appli se remplit d’un an de sport inventé, calé sur la date du jour, pour voir chaque écran avec assez de données. `js/demo.js` fabrique tout (rien n’est embarqué, les photos sont dessinées).
 
 Les vraies données ne sont jamais touchées. `js/mode.js` est le seul fichier qui a le droit d’appeler `localStorage` : il lit le mode une fois au chargement, et en démo il range tout dans `sessionStorage` sous `sportpagnan.demo.*`. Entrer ou sortir recharge la page. Fermer l’appli suffit à revenir aux vraies données. En démo, les photos restent en mémoire, Drive, l’agenda et la copie du jour sont coupés, et la copie faite avant une mise à jour porte sur les vraies données. Un fichier partagé ou un lien reçu fait sortir de la démo. `tests/demo.test.js` vérifie ces règles d’accès et la validité des données tout au long de l’année.

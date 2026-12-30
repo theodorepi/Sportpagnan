@@ -488,3 +488,10 @@ main:is(.v-planning,.v-seances,.v-programmes,.v-exos)>.seg:first-of-type button{
 .dfe{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:8px;font-weight:400;color:var(--mut)}.dfe input{width:auto}.dfi button{color:var(--mut)}.wl li:has(>.mini){display:flex;align-items:center;gap:10px}.wl li:has(>.mini)>button:first-child{flex:1;min-width:0}.wl li>.btn.mini{width:auto;flex:none;padding:0 13px}
 .dfd button{display:grid;place-items:center;padding:0;width:100%}.wrap.fit{gap:6px}.wrap.fit button{flex:1 1 auto;padding:0 4px;white-space:nowrap;font-size:13.5px}
 .wl .wr>span:first-child>span{white-space:nowrap;flex:none}
+
+/* Profil et réglages : une page courte, puis une page par intention */
+.rgi{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:16px;padding:6px;width:100%}.rgi .ava{width:64px;height:64px}.rgi b{display:block;font:400 30px/1.1 var(--d);letter-spacing:-.02em;overflow-wrap:anywhere}.rgi>span>span{display:block;color:var(--mut);font-size:15px;margin-top:3px}.rgi>.ic{color:var(--mut)}
+.rgs .ph2 h2{font-size:24px}.rgs>button{display:grid;grid-template-columns:repeat(auto-fit,minmax(94px,1fr));gap:14px 10px;width:100%}.rgs span{display:grid;gap:6px;align-content:start;font-size:14px;line-height:1.2}.rgs span:only-child{max-width:calc(50% - 5px)}.rgs>button:has(>:nth-child(4):last-child){grid-template-columns:1fr 1fr}.rgs .plus i{height:58px;border-radius:12px;background:var(--sf);display:grid;place-items:center;font:400 24px var(--d)}.rgs .sol{width:100%;height:58px;border-radius:12px}.rgs .sol svg{height:auto;aspect-ratio:1;margin-top:-18px}
+.v-reglages>.rgc{background:var(--sf);border-radius:20px;padding:20px;gap:8px}.rgc .btn{margin-top:8px}.rgc .soft{background:var(--sf2)}.rgc h2{line-height:1.1}
+.rgd .ic{color:var(--blue);margin-bottom:8px}.rgd b{font-size:22px}.rgd .door{min-height:124px}
+button.brr{display:block;width:100%;text-align:left}button.brr::after{content:"Changer";position:absolute;left:16px;bottom:10px;font-size:14px;color:var(--mut)}
