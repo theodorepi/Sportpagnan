@@ -24,15 +24,17 @@ export function recordsUI(d) {
   const quand = r => { const l = r.steps.at(-1), j = jours(l.d, today()); return l.wk ? `semaine du ${dshort(l.d)}` : j > 14 || j < 0 ? dshort(l.d) : j < 1 ? 'aujourd’hui' : j < 2 ? 'hier' : `il y a ${j} jours`; };
   const ligne = r => cap([prec(r, r.steps.at(-1)), quand(r)].filter(Boolean).join(', ')), neuf = r => RC.battu(r, today()) ? 'neuf' : '';
 
-  // ---------- Tous les records, par discipline, dans un ordre qui ne bouge pas : les grands mouvements, puis les plus pratiqués
+  // ---------- Tous les records, par discipline : les grands mouvements, puis les plus pratiqués
   const BIG = ['back-squat', 'developpe-couche-barre', 'souleve-de-terre', 'developpe-militaire-barre', 'tractions-pronation', 'dips'], rang = r => BIG.indexOf(r.ex) + 1 || 99;
   const test = q => RC.ofTest(q, d.measPts(q), today());
   // Ce qui se compte mais ne se bat pas en une fois
   const plus = (es, s) => { const x = BI.extras(es, s), w = BI.weekRuns(es.map(e => e.date), today()); return [x.win && { n: 'Victoires', v: `${x.win.n}<small> sur ${x.win.of}</small>`, s: x.win.run > 1 ? `jusqu’à ${x.win.run} d’affilée` : '' }, w.best > 1 && { n: 'Semaines d’affilée', v: nf(w.best, 0), s: w.cur ? `${w.cur} en cours` : 'ton record' }, ...x.last.map(e => ({ n: esc(s.mark), v: esc(e.gr), s: dshort(e.date), ev: e.id }))].filter(Boolean); };
   function tous() {
     const s = S(), t = today(), ex = [...new Set(s.logs.flatMap(l => l.items.map(i => i.ex)))].map(d.exo).filter(e => e.cat !== 'mob' && e.cat !== 'prev').map(e => RC.ofExo(s.logs, e, t)).filter(x => x.length).sort((a, b) => rang(a[0]) - rang(b[0]) || b[0].n - a[0].n).flat();
+    // Même ordre des sports que partout (ordre.js), les tests à la fin, et pas de muscu vide pour qui n'en fait pas
+    const rg = d.rang(), rk = x => x.id === 'tests' ? 99 : rg.indexOf(x.gym ? 'muscu' : x.id);
     return [...Object.entries(d.CATS).filter(([c]) => c !== 'mob' && c !== 'prev').map(([id, n]) => ({ id, n, gym: true, l: ex.filter(r => r.disc === id) })).filter(x => x.l.length || x.id === 'muscu'),
-      ...d.allSp().map(x => { const es = d.spEvs(x.id); return { id: x.id, n: x.name, l: RC.ofSport(es, x, t), plus: plus(es, x), sauts: ['volley', 'beach', 'basket', 'hand'].includes(x.id) ? d.myTests().filter(q => ['detente', 'attaque', 'contre'].includes(q.k)).map(test).filter(Boolean).map(r => ({ ...r, sol: x.id })) : [] }; }), { id: 'tests', n: 'Tests physiques', l: d.myTests().map(test).filter(Boolean) }];
+      ...d.allSp().map(x => { const es = d.spEvs(x.id); return { id: x.id, n: x.name, l: RC.ofSport(es, x, t), plus: plus(es, x), sauts: ['volley', 'beach', 'basket', 'hand'].includes(x.id) ? d.myTests().filter(q => ['detente', 'attaque', 'contre'].includes(q.k)).map(test).filter(Boolean).map(r => ({ ...r, sol: x.id })) : [] }; }), { id: 'tests', n: 'Tests physiques', l: d.myTests().map(test).filter(Boolean) }].filter(x => !x.gym || !d.sansGym()).sort((a, b) => rk(a) - rk(b));
   }
 
   // ---------- L'escalier : chaque marche est un record battu, taillée dans le sol du sport
