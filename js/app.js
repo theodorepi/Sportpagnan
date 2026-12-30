@@ -21,7 +21,7 @@ import * as C3 from './corps3d.js';
 import * as FD from './fond.js';
 import * as CP from './copies.js';
 import { driveUI } from './drive-ui.js';
-import { geneUI } from './gene-ui.js';
+import { geneUI } from './gene-ui.js'; import { hits } from './gene.js';
 import { retroUI } from './retro-ui.js';
 import { proposeUI } from './propose-ui.js';
 import * as MT from './montre.js';
@@ -35,6 +35,7 @@ import * as MO from './mode.js';
 import * as store from './store.js';
 import * as PA from './passage.js';
 import { S, save, uid, exo, tpl } from './store.js';
+import * as RP from './reprise.js';
 
 const { nf, clock, dkey, kdate, addDays, monday, fmtSet, fmtTarget, isSec, hasA } = L;
 const $ = s => document.querySelector(s), main = $('main'), nav = $('nav'), sheet = $('#sheet'), toastEl = $('#toast');
@@ -900,6 +901,14 @@ const curSet = it => it.sets.findIndex(s => !s.ok);
 const faites = it => it.sets.filter(s => s.ok || s.re).map(({ re, ...s }) => ({ ...s, ok: true }));
 let dockT = 0, repos0 = null; // dockT : le bas de l'écran vient de changer, appuis ignorés jusque-là. repos0 : repos mis de côté pendant une correction
 const WHY = { top: 'Objectif atteint la dernière fois : passe à', easy: 'C’était facile la dernière fois : passe à', room: 'Tu avais de la marge la dernière fois : passe à', heavy: 'Trop lourd la dernière fois : descends à', more: 'Il t’en restait 3 ou plus : passe à', less: 'Sous l’objectif et sans marge : descends à' };
+// Reprise après une coupure (js/reprise.js) : v.rp et it.rp valent 1 si la baisse est acceptée, 0 si la personne garde sa charge
+const rpO = it => ({ exo, step: S.set.step, bar: barOf(it.ex), corps: L.bodyAt(Date.now()), gene: hits(exo(it.ex), S.gene).length > 0 }), rpOf = it => RP.reprise(S.logs, exo(it.ex), it, Date.now(), rpO(it));
+const rpRow = (it, e, r, s) => {
+  const m = RP.mots(r, e, nf), fait = s[r.f] === r.v, dit = x => `<span>${m.sans} : <i>${r.f === 'a' ? `${x} ${m.a}` : 'vise '}${m.v}</i></span>`;
+  if (r.k === 'retour') return fait ? '' : `<button class="adv" data-a="rpOk"><span>Reprise passée : ${r.v === r.but ? 'reviens' : 'passe'} à ${m.v}</span>${ic('right')}</button>`;
+  if (it.rp === 1) return fait ? `<div class="rpr"><p>${dit('reprise')}</p><button class="lk" data-a="rpNo">Remettre ${m.was}</button></div>` : '';
+  return it.rp === 0 || S.live.rp === 0 ? '' : `<div class="rpr"><button class="adv" data-a="rpOk">${dit('reprends')}</button><button class="lk" data-a="rpNo">Garder ${m.was}</button></div>`;
+};
 const rirBar = s => `<div class="rir" role="group" aria-label="Répétitions encore possibles sur la série faite"><span>Il t'en restait ?</span>${[0, 1, 2, 3].map(n => `<button data-a="rir" data-v="${n}" aria-pressed="${s.r === n}">${n === 3 ? '3+' : n}</button>`).join('')}</div>`;
 let cueOn = false, circK = -1, circB = 0;
 // ---------- Circuit chronométré
@@ -941,7 +950,7 @@ function vLive() {
   const e = exo(it.ex), t = e.type, last = L.historyOf(S.logs, it.ex, Infinity, L.varOf(it)).filter(h => !h.circ).at(-1), c = curSet(it), pc = v.pace && v.pace.n === v.cur;
   const w = n => it.sets.slice(0, n + 1).filter(s => !s.k).length, prev = it.sets.filter(s => s.ok && !s.k).at(-1), tg = { n: it.sets.filter(s => !s.k).length, lo: it.lo, hi: it.hi };
   // charge conseillée : d'après la série précédente, ou d'après la dernière séance avant la première série
-  const sg = c < 0 || it.sets[c].k ? null : prev ? it.sets[c].a === prev.a ? L.suggestNow(t, tg, prev, S.set.step) : null : L.suggest(t, tg, last, S.set.step), adv = sg && (['heavy', 'less'].includes(sg.why) ? it.sets[c].a > sg.a : it.sets[c].a < sg.a);
+  const rp = c < 0 || it.sets[c].k || prev ? null : rpOf(it), sg = c < 0 || it.sets[c].k || rp ? null : prev ? it.sets[c].a === prev.a ? L.suggestNow(t, tg, prev, S.set.step) : null : L.suggest(t, tg, last, S.set.step), adv = sg && (['heavy', 'less'].includes(sg.why) ? it.sets[c].a > sg.a : it.sets[c].a < sg.a);
   const asked = v.items.flatMap(i => i.sets).find(s => s.ask);
   const inp = (f, label, val) => `<div class="big${String(val).length > 4 ? ' lg' : ''}"><span>${label}</span><div>${ico('ls', 'minus', `${label} : moins`, `data-f="${f}" data-d="-1"`)}<input id="l${f}" data-i="ls" data-f="${f}" inputmode="decimal" value="${String(val).replace('.', ',')}" aria-label="${label}" autocomplete="off">${ico('ls', 'plus', `${label} : plus`, `data-f="${f}" data-d="1"`)}</div></div>`;
   const nx = v.items[v.cur + 1], all = v.items.every(i => curSet(i) < 0);
@@ -951,7 +960,7 @@ function vLive() {
     <div class="goal"><p>Objectif ${fmtTarget(t, it)}${e.uni ? ' par côté' : ''}${it.ss && nx ? `, puis ${esc(exo(nx.ex).name)}` : ''}</p><button class="lk" data-a="cue" aria-expanded="${cueOn}">Consigne ${ic(cueOn ? 'up' : 'down')}</button></div>
     ${it.ef ? `<button class="efl" data-a="effLive">${ic('body')}<span>${cap(L.effTxt(it.ef))}</span>${ic('right')}</button>` : ''}${cueOn ? `<p class="cue">${enName(e) ? `<span lang="en">${enName(e)}</span>` : ''}${esc(e.cue) || 'Pas de consigne pour cet exercice.'}</p>${G3.GESTES.has(it.ex) ? `<button class="adv" data-a="geste" data-id="${it.ex}"><span>Voir le geste en 3D</span>${ic('right')}</button>` : ''}` : ''}
     ${xs(it.ex).note ? `<button class="mynote" data-a="exNote">${ic('edit')}<span>${esc(xs(it.ex).note)}</span></button>` : ''}
-    ${adv ? `<button class="adv" data-a="adv" data-v="${sg.a}" data-w="${sg.why}"><span>${WHY[sg.why]} ${nf(sg.a, 2)} kg</span>${ic('right')}</button>` : ''}
+    ${rp ? rpRow(it, e, rp, it.sets[c]) : ''}${adv ? `<button class="adv" data-a="adv" data-v="${sg.a}" data-w="${sg.why}"><span>${WHY[sg.why]} ${nf(sg.a, 2)} kg</span>${ic('right')}</button>` : ''}
     ${warmFor(it).length ? `<button class="adv" data-a="addWarm"><span>Ajouter l'échauffement : ${warmFor(it).map(s => `${nf(s.a, 2)} × ${s.b}`).join(', ')}</span>${ic('plus')}</button>` : ''}
     <div class="sth" aria-hidden="true"><span>Série</span><span>${last ? 'Dernière fois' : ''}</span><span>Aujourd’hui</span></div><ol class="sets">${it.sets.map((s, n) => `<li class="${s.ok ? 'ok' : ''} ${n === c ? 'cur' : ''}"><div class="ln1"><button class="no" data-a="warm" data-n="${n}" aria-label="${s.k ? 'Échauffement' : `Série ${w(n)}`}, changer le type">${s.k ? 'É' : w(n)}</button>
       <span class="was">${s.k ? 'Échauffement' : last?.work[w(n) - 1] ? `<span class="vh">Dernière fois : </span>${fmtSet(t, last.work[w(n) - 1])}` : ''}</span>${s.ok ? `<button class="val" data-a="redo" data-n="${n}" aria-label="${fmtSet(t, s)}, corriger">${s.r === undefined ? '' : `<span>marge ${s.r === 3 ? '3+' : s.r}</span>`}<b>${fmtSet(t, s)}</b></button>` : n === c ? `<b class="val"><span id="curv">${fmtSet(t, s)}</span></b>` : `<span class="val">${last?.work[w(n) - 1] && !s.k ? '·' : fmtSet(t, s)}</span>`}</div></li>`).join('')}</ol>
@@ -1667,6 +1676,9 @@ const A = {
   jump: d => { S.live.cur = +d.n; S.live.hold = 0; S.live.auto = S.live.side = 0; save(); render(); scrollTo(0, 0); },
   next: () => { const v = S.live, k = L.nextStep(v.items, v.cur).i; A.jump({ n: k }); },
   ls: d => { const it = S.live.items[S.live.cur], s = it.sets[curSet(it)], t = exo(it.ex).type; const st = d.f === 'a' ? (t === 'cm' ? 1 : t === 'cht' ? .05 : S.set.step) : isSec(t) ? 5 : 1; s[d.f] = Math.max(0, Math.round((s[d.f] + d.d * st) * 100) / 100); save(); render(); },
+  // Un seul choix par séance : accepter vaut pour les autres exercices laissés de côté, garder aussi. Chacun peut revenir en arrière
+  rpOk: () => { const v = S.live, cur = v.items[v.cur], r = rpOf(cur); if (!r) return render(); RP.appliquer(exo(cur.ex), cur, r, rpO(cur)); if (r.k === 'bas') { v.rp = cur.rp = 1; let n = 0; v.items.forEach(i => { const x = i !== cur && i.rp === undefined && !i.sets.some(s => s.ok) && rpOf(i); if (x && x.k === 'bas') { RP.appliquer(exo(i.ex), i, x, rpO(i)); i.rp = 1; n++; } }); if (n) toast(n > 1 ? `Fait aussi pour ${n} autres exercices.` : 'Fait aussi pour un autre exercice.'); } save(); render(); },
+  rpNo: () => { const v = S.live, it = v.items[v.cur]; if (it.rp === 1) { const w = it.sets.filter(s => !s.k), old = mkItem({ ...it, sets: w.length }).sets; w.forEach((s, k) => { if (!s.ok) Object.assign(s, { a: old[k].a, a0: old[k].a0, b: old[k].b }); }); } else v.rp = 0; it.rp = 0; save(); render(); },
   adv: d => { const it = S.live.items[S.live.cur]; it.sets.forEach(s => { if (!s.ok && !s.k) { s.a = s.a0 = +d.v; if (d.w !== 'more') s.b = it.lo; } }); save(); render(); },
   warm: d => { const it = S.live.items[S.live.cur], s = it.sets[d.n]; s.k = s.k ? undefined : 'w'; it.nowarm = true; save(); render(); toast(s.k ? 'Série d’échauffement, hors statistiques.' : 'Série de travail.'); },
   rir: d => { const s = S.live.items.flatMap(i => i.sets).find(s => s.ask); if (!s) return; if (s.r === +d.v) delete s.r; else s.r = +d.v; save(); render(); },

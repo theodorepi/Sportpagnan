@@ -28,6 +28,12 @@ Lancer : `npx http-server`. Tester : `npm test`. Après chaque modification : `n
 - Une séance classique peut avoir un `fin` (`circ` et `items`) : un circuit lancé après les séries. Dans un bilan, ses exercices portent `c: 1`.
 - `r` sur une série est la marge notée (0 à 3, 3 voulant dire 3 ou plus). `suggest` et `suggestNow` en tirent la charge conseillée, `goalState` suit les objectifs.
 
+## Reprise après une coupure
+
+- `js/reprise.js` : après 14 jours sans un exercice, la séance propose de repartir plus bas (10 % de moins, puis 15 % dès 4 semaines, 20 % dès 8, 30 % dès 16, 40 % après un an), au lieu de monter. Un appui accepte ou garde l'ancienne charge, et ce choix vaut pour les autres exercices laissés de côté. La séance suivante propose de revenir à la charge d'avant, par étapes après une longue coupure.
+- Sources : la force tient environ 3 semaines puis baisse plus vite, 14,5 % de moins en moyenne après 7 semaines chez des joueurs de haut niveau (McMaster et coll., 2013, doi 10.1007/s40279-013-0031-3) ; la baisse grandit avec la durée et touche davantage les séries longues et les plus de 65 ans (Bosquet et coll., 2013, doi 10.1111/sms.12047).
+- Choix de l'appli, non prouvés : commencer à 14 jours, par prudence et non parce que la force a déjà baissé, les paliers, la baisse doublée sur les répétitions et les secondes. Si les mêmes muscles ont travaillé avec d'autres exercices, rien avant 4 semaines, puis 10 % au plus. Avec une gêne signalée sur la zone : un palier de plus, et pas de remontée proposée. Pas de message pour la mobilité, les sauts, les chronos et les circuits.
+
 ## Sports et sorties
 
 - `js/sports.js` liste les sports. `k` vaut `club` (matchs, saison), `dist` (distance) ou `temps`. Un événement sans `sp` est du volley : c'est le format d'avant le choix des sports, ne pas le changer.

@@ -488,3 +488,6 @@ main:is(.v-planning,.v-seances,.v-programmes,.v-exos)>.seg:first-of-type button{
 .dfe{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:8px;font-weight:400;color:var(--mut)}.dfe input{width:auto}.dfi button{color:var(--mut)}.wl li:has(>.mini){display:flex;align-items:center;gap:10px}.wl li:has(>.mini)>button:first-child{flex:1;min-width:0}.wl li>.btn.mini{width:auto;flex:none;padding:0 13px}
 .dfd button{display:grid;place-items:center;padding:0;width:100%}.wrap.fit{gap:6px}.wrap.fit button{flex:1 1 auto;padding:0 4px;white-space:nowrap;font-size:13.5px}
 .wl .wr>span:first-child>span{white-space:nowrap;flex:none}
+
+/* Reprise après une coupure : le conseil, et garder l’ancienne charge à côté */
+.rpr{display:flex;align-items:center;justify-content:space-between;gap:0 16px;min-height:48px}.rpr p{margin:0;color:var(--mut)}.rpr i{font-style:normal;white-space:nowrap}.rpr .adv{text-align:left;flex:1;min-width:0}.rpr .lk{flex:none;color:var(--mut);white-space:nowrap;padding-inline:0;min-height:48px}
