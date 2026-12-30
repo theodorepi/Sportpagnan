@@ -904,6 +904,7 @@ const WHY = { top: 'Objectif atteint la dernière fois : passe à', easy: 'C’�
 // Reprise après une coupure (js/reprise.js) : v.rp et it.rp valent 1 si la baisse est acceptée, 0 si la personne garde sa charge
 const rpO = it => ({ exo, step: S.set.step, bar: barOf(it.ex), corps: L.bodyAt(Date.now()), gene: hits(exo(it.ex), S.gene).length > 0 }), rpOf = it => RP.reprise(S.logs, exo(it.ex), it, Date.now(), rpO(it));
 const rpRow = (it, e, r, s) => {
+  if (r.k === 'pause') return '';
   const m = RP.mots(r, e, nf), fait = s[r.f] === r.v, dit = x => `<span>${m.sans} : <i>${r.f === 'a' ? `${x} ${m.a}` : 'vise '}${m.v}</i></span>`;
   if (r.k === 'retour') return fait ? '' : `<button class="adv" data-a="rpOk"><span>Reprise passée : ${r.v === r.but ? 'reviens' : 'passe'} à ${m.v}</span>${ic('right')}</button>`;
   if (it.rp === 1) return fait ? `<div class="rpr"><p>${dit('reprise')}</p><button class="lk" data-a="rpNo">Remettre ${m.was}</button></div>` : '';
@@ -1677,7 +1678,7 @@ const A = {
   next: () => { const v = S.live, k = L.nextStep(v.items, v.cur).i; A.jump({ n: k }); },
   ls: d => { const it = S.live.items[S.live.cur], s = it.sets[curSet(it)], t = exo(it.ex).type; const st = d.f === 'a' ? (t === 'cm' ? 1 : t === 'cht' ? .05 : S.set.step) : isSec(t) ? 5 : 1; s[d.f] = Math.max(0, Math.round((s[d.f] + d.d * st) * 100) / 100); save(); render(); },
   // Un seul choix par séance : accepter vaut pour les autres exercices laissés de côté, garder aussi. Chacun peut revenir en arrière
-  rpOk: () => { const v = S.live, cur = v.items[v.cur], r = rpOf(cur); if (!r) return render(); RP.appliquer(exo(cur.ex), cur, r, rpO(cur)); if (r.k === 'bas') { v.rp = cur.rp = 1; let n = 0; v.items.forEach(i => { const x = i !== cur && i.rp === undefined && !i.sets.some(s => s.ok) && rpOf(i); if (x && x.k === 'bas') { RP.appliquer(exo(i.ex), i, x, rpO(i)); i.rp = 1; n++; } }); if (n) toast(n > 1 ? `Fait aussi pour ${n} autres exercices.` : 'Fait aussi pour un autre exercice.'); } save(); render(); },
+  rpOk: () => { const v = S.live, cur = v.items[v.cur], r = rpOf(cur); if (!r || r.k === 'pause') return render(); RP.appliquer(exo(cur.ex), cur, r, rpO(cur)); if (r.k === 'bas') { v.rp = cur.rp = 1; let n = 0; v.items.forEach(i => { const x = i !== cur && i.rp === undefined && !i.sets.some(s => s.ok) && rpOf(i); if (x && x.k === 'bas') { RP.appliquer(exo(i.ex), i, x, rpO(i)); i.rp = 1; n++; } }); if (n) toast(n > 1 ? `Fait aussi pour ${n} autres exercices.` : 'Fait aussi pour un autre exercice.'); } save(); render(); },
   rpNo: () => { const v = S.live, it = v.items[v.cur]; if (it.rp === 1) { const w = it.sets.filter(s => !s.k), old = mkItem({ ...it, sets: w.length }).sets; w.forEach((s, k) => { if (!s.ok) Object.assign(s, { a: old[k].a, a0: old[k].a0, b: old[k].b }); }); } else v.rp = 0; it.rp = 0; save(); render(); },
   adv: d => { const it = S.live.items[S.live.cur]; it.sets.forEach(s => { if (!s.ok && !s.k) { s.a = s.a0 = +d.v; if (d.w !== 'more') s.b = it.lo; } }); save(); render(); },
   warm: d => { const it = S.live.items[S.live.cur], s = it.sets[d.n]; s.k = s.k ? undefined : 'w'; it.nowarm = true; save(); render(); toast(s.k ? 'Série d’échauffement, hors statistiques.' : 'Série de travail.'); },

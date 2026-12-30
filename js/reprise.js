@@ -1,18 +1,22 @@
 // Reprise après une vraie coupure sur un exercice : repartir un peu plus bas, puis revenir vite. Aucun accès à l'écran.
 //
 // Ce que disent les études :
-// - la force tient environ 3 semaines, puis baisse plus vite ; 14,5 % de moins en moyenne après 7 semaines d'arrêt, chez des joueurs
-//   de haut niveau (McMaster et coll., 2013, doi 10.1007/s40279-013-0031-3) ;
+// - après 14 jours d'arrêt, la force n'a pas baissé de façon mesurable : 1,7 % au développé couché, 0,9 % au squat, chez 12 sportifs
+//   de force (Hortobágyi et coll., 1993, PMID 8371654) ;
+// - elle tient jusqu'à 3 semaines, puis baisse plus vite ; 14,5 % de moins en moyenne pour des arrêts de 7 semaines en moyenne, chez des
+//   joueurs de rugby et de football américain de haut niveau (McMaster et coll., 2013, doi 10.1007/s40279-013-0031-3) ;
 // - plus l'arrêt dure, plus la baisse est grande, et elle touche davantage les séries longues que la force maximale, et les plus de
-//   65 ans (Bosquet et coll., 2013, 103 études, doi 10.1111/sms.12047).
-// Ce qui est un choix de l'appli, qu'aucune étude ne fixe : commencer dès 14 jours, par prudence (courbatures, geste moins sûr) et
-// non parce que la force aurait déjà baissé ; les paliers de PALIERS ; doubler la baisse sur les répétitions et les secondes ;
-// remonter d'un dixième par séance ; compter la moitié du poids du corps pour les mouvements qui n'en soulèvent qu'une partie.
+//   65 ans (Bosquet et coll., 2013, 103 études, doi 10.1111/sms.12047) ;
+// - ce qui est perdu en 10 semaines revient vite à la reprise (Halonen et coll., 2024, doi 10.1111/sms.14739).
+// Donc : deux ou trois semaines de vacances ne changent rien. De 3 à 4 semaines, l'appli ne propose juste pas de monter.
+// Ce qui est un choix de l'appli, qu'aucune étude ne fixe : baisser dès 4 semaines ; les paliers de PALIERS ; doubler la baisse sur les
+// répétitions et les secondes ; remonter d'un dixième par séance ; compter la moitié du poids du corps pour les mouvements qui n'en
+// soulèvent qu'une partie.
 import { DAY, dkey, kdate, historyOf, varOf } from './logic.js';
 import { musclesOf } from './muscles.js';
 
-export const SEUIL = 14;
-const PALIERS = [[365, .4], [112, .3], [56, .2], [28, .15], [SEUIL, .1]]; // jours sans l'exercice, part de charge en moins
+export const SEUIL = 28, PAUSE = 21, VIF = 14; // baisser, ne plus monter, un muscle encore entraîné
+const PALIERS = [[365, .3], [112, .2], [56, .15], [SEUIL, .1]]; // jours sans l'exercice, part de charge en moins
 const jours = (a, b) => Math.round((kdate(dkey(b)) - kdate(dkey(a))) / DAY); // jours du calendrier : l'heure et le changement d'heure ne comptent pas
 const max = (w, k) => Math.max(...w.map(s => s[k] || 0)), temps = t => t === 'sec' || t === 'secl';
 
@@ -22,7 +26,7 @@ export const duree = j => j < 28 ? `${j} jours` : j < 112 ? `${Math.floor(j / 7)
 // Ses muscles principaux ont-ils continué à travailler avec d'autres exercices depuis moins de deux semaines ?
 function entretenu(logs, e, now, exo) {
   const m = musclesOf(e).fort, vus = new Set(); if (!m.length) return false;
-  for (const l of logs) if (l.t <= now && jours(l.t, now) < SEUIL) for (const i of l.items) { const x = exo(i.ex); if (i.ex !== e.id && x.cat !== 'mob' && i.sets.some(s => s.b > 0)) musclesOf(x).fort.forEach(k => vus.add(k)); }
+  for (const l of logs) if (l.t <= now && jours(l.t, now) < VIF) for (const i of l.items) { const x = exo(i.ex); if (i.ex !== e.id && x.cat !== 'mob' && i.sets.some(s => s.b > 0)) musclesOf(x).fort.forEach(k => vus.add(k)); }
   return m.filter(k => vus.has(k)).length * 2 >= m.length;
 }
 
@@ -41,16 +45,16 @@ function valeur(e, it, w, part, { step, bar, corps }) {
   return was - v >= (s ? 5 : 2) ? { f: 'b', was, v } : null;
 }
 // e : exercice, it : sa place dans la séance (pour l'isométrique et l'excentrique, à part). o : { exo, step, bar, corps, gene }
-// { k: 'bas', j, f, was, v } pour reprendre plus bas, { k: 'retour', f, was, v } à la séance d'après, null sinon
+// { k: 'pause' } pour garder la même charge sans monter, { k: 'bas', j, f, was, v } pour reprendre plus bas, { k: 'retour', f, was, v } à la séance d'après, null sinon
 export function reprise(logs, e, it, now, o) {
   if (!['kg', 'pc', 'rep', 'sec', 'secl'].includes(e.type) || e.cat === 'mob') return null;
   const h = historyOf(logs, e.id, now, varOf(it)).filter(x => !x.circ), last = h.at(-1); if (!last) return null;
   // Fait autrement depuis (en circuit, en excentrique) : ce n'est pas une coupure
   const vu = Math.max(...logs.filter(l => l.t < now && l.items.some(i => i.ex === e.id && i.sets.some(s => s.b > 0))).map(l => l.t)), j = jours(vu, now);
-  if (j >= SEUIL) {
-    const n = PALIERS.findIndex(p => j >= p[0]), tient = entretenu(logs, e, now, o.exo); if (tient && j < 28) return null;
+  if (j >= PAUSE) {
+    const n = PALIERS.findIndex(p => j >= p[0]), tient = entretenu(logs, e, now, o.exo); if (tient && j < 56) return null; if (n < 0) return { k: 'pause' };
     const part = tient ? .1 : PALIERS[o.gene ? Math.max(0, n - 1) : n][1], v = valeur(e, it, last.work, part, o);
-    return v && { k: 'bas', j, ...v };
+    return v ? { k: 'bas', j, ...v } : { k: 'pause' }; // trop peu à enlever : même charge
   }
   // Retour au niveau d'avant : dès la séance suivante après une petite baisse, par étapes après une grosse. Jamais avec une gêne.
   if (o.gene) return null;
@@ -75,5 +79,5 @@ export function appliquer(e, it, r, { step, bar }) {
 // Les mots de l'écran : depuis quand, la valeur conseillée, celle d'avant
 export function mots(r, e, nf) {
   const dit = (n, long) => r.f === 'a' ? !n ? 'sans lest' : `${nf(n, 2)} kg${e.type === 'pc' ? ' de lest' : ''}` : `${n} ${temps(e.type) ? long ? 'secondes' : 's' : long ? 'répétitions' : 'reps'}`;
-  return { sans: r.j ? `${duree(r.j)} sans` : '', v: dit(r.v, 1), was: r.f === 'a' ? `${nf(r.was, 2)} kg` : dit(r.was), a: r.f === 'a' && r.v ? 'à ' : '' };
+  return { sans: r.j ? `Pas fait depuis ${duree(r.j)}` : '', v: dit(r.v, 1), was: r.f === 'a' ? `${nf(r.was, 2)} kg` : dit(r.was), a: r.f === 'a' && r.v ? 'à ' : '' };
 }
