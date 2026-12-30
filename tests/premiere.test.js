@@ -4,7 +4,7 @@ import { EXOS } from '../js/exos.js';
 import { SPORTS } from '../js/sports.js';
 import { okSeq } from '../js/seances.js';
 import { addDays, undo } from '../js/logic.js';
-import { LIEUX, autres, bilan, bouger, cours, force, mobilite, plus, poser, semaine, seuls, suite } from '../js/premiere.js';
+import { LIEUX, autres, bilan, bouger, cours, force, garder, mobilite, plus, poser, semaine, seuls, suite } from '../js/premiere.js';
 
 const ex = new Map(EXOS.map(e => [e.id, e])), sp = (...l) => SPORTS.filter(s => l.includes(s.id)), J = '2026-12-30';
 const etat = () => ({ tpls: [], seqs: [], plan: [], events: [], prog: [], set: {} }); let n = 0; const uid = () => 'id' + ++n;
@@ -49,4 +49,11 @@ test('un peu plus : toujours un plafond', () => {
   for (const s of SPORTS) for (const q of seuls(s)) { const p = plus({ k: 's', sp: s.id, x: { ...q, id: 'a' } }); assert.ok(p && okSeq(p.x), s.id); }
   let r = { k: 's', x: seuls(sp('running')[0])[0] }, i = 0; while ((r = plus(r))) assert.ok(++i < 20); assert.equal(i, 11);
   assert.equal(plus({ k: 't', x: { ...force('rien', 0), items: force('rien', 0).items.map(x => ({ ...x, sets: 3 })) } }), null); assert.equal(plus({ k: 't', x: mobilite() }), null);
+});
+test('retouches gardées quand un réglage change', () => {
+  const o = { from: J, n: 3, g: 'rien', sports: sp('running', 'volley') }, av = semaine(o), l = bouger(av.map(r => ({ ...r })), 0, 1); l[1].x = mobilite(); const nom = z => z.map(r => r.k + r.d + (r.x?.name || ''));
+  const plus1 = garder(l, av, semaine({ ...o, n: 4 }), 'rien'); assert.equal(plus1.length, 4); for (const z of nom(l)) assert.ok(nom(plus1).includes(z), z);
+  assert.equal(garder(l, av, semaine({ ...o, n: 2 }), 'rien').length, 2); assert.deepEqual(garder(l, av, semaine({ ...o, g: 'salle' }), 'salle').map(r => r.d), l.map(r => r.d));
+  for (let j = 0; j < 7; j++) for (const n of [2, 3, 4, 5]) { const k = garder(l, av, semaine({ ...o, g: 'halteres', n, club: { volley: [...new Set([j, 3])] } }), 'halteres'); assert.equal(new Set(k.map(r => r.d)).size, Math.max(n, new Set([j, 3]).size)); assert.equal(k.length, Math.max(n, new Set([j, 3]).size)); assert.ok(!k.some(r => /^debut-rien/.test(r.x?.id))); }
+  const vide = garder([], av, semaine({ ...o, n: 5 }), 'rien'); assert.equal(vide.length, 2); // tout retiré, puis deux jours de plus
 });

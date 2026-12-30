@@ -1,9 +1,10 @@
 // Les tout premiers écrans : le choix des sports, « Ta première semaine », et la proposition de continuer. Règles dans premiere.js.
 import { addDays, kdate } from './logic.js';
 import * as P from './premiere.js';
+import { hits, zones } from './gene.js';
 
 // Les sports les plus courants d'abord : trois rangées, le reste à un appui
-const COURANTS = ['running', 'marche', 'velo', 'natation', 'foot', 'tennis', 'yoga', 'rando', 'basket', 'volley', 'padel', 'boxe'];
+const COURANTS = ['running', 'marche', 'velo', 'natation', 'foot', 'tennis', 'rando', 'basket', 'volley', 'padel', 'boxe', 'yoga'];
 const JOUR = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'], LET = JOUR.map(j => j.slice(0, 3));
 
 export function premiereUI(x) {
@@ -21,7 +22,7 @@ export function premiereUI(x) {
   const sports = on => `<label class="find">${ic('search')}<input id="wsq" type="search" data-i="wsq" value="${esc(q)}" placeholder="Chercher un sport" aria-label="Chercher un sport" autocomplete="off"></label><div id="ws-l" class="wsl">${listeSp(on)}</div>`;
 
   // ---------- La semaine
-  let C = null; // { m 'neuf' ou 'suite', n, g, club, from, l, o ligne ouverte, more }
+  let C = null; // { m 'neuf' ou 'suite', n, g, club, from, l, o ligne ouverte, more, ed retouchée à la main }
   // Après 20 h, la première séance est pour demain
   const debut = () => addDays(today(), new Date().getHours() >= 20 ? 1 : 0);
   const base = () => ({ from: C.from, n: C.n, g: C.g, sports: x.sports(), club: C.club, gene: S().gene });
@@ -39,14 +40,20 @@ export function premiereUI(x) {
   };
   // Plusieurs clubs : un seul à la fois, pour garder la semaine sous les yeux
   const jours = l => { const s = l.find(z => z.id === C.sp) || l[0]; return `<div class="fld">${l.length > 1 ? `Tes jours d’entraînement${x.chips('psSp', s.id, l.map(z => [z.id, z.name]))}` : `${esc(s.name)}, tes jours d’entraînement`}<div class="wrap jj">${[1, 2, 3, 4, 5, 6, 0].map(j => `<button data-a="psClub" data-sp="${s.id}" data-d="${j}" aria-pressed="${!!C.club[s.id]?.includes(j)}" aria-label="${JOUR[j]}">${LET[j]}</button>`).join('')}</div></div>`; };
+  // La gêne n'abîme pas la séance gardée : au lancement, l'appli propose déjà de remplacer les exercices concernés
+  const gene = () => { const h = [...new Set(C.l.flatMap(r => r.k === 't' ? r.x.items.flatMap(i => hits(x.exo(i.ex), S().gene)) : []))]; return h.length ? `<p class="sub">Des exercices sollicitent ${zones(h)}. Au lancement, l’appli te proposera de les remplacer.</p>` : ''; };
   const sheet = () => {
     const s2 = C.m === 'suite', cl = s2 ? [] : P.cours(x.sports());
     return head(s2 ? 'Ta semaine suivante' : 'Ta première semaine') + (s2 ? seg('psMore', C.more ? '1' : '', [['', 'La même'], ['1', 'Un peu plus']])
       : `<div class="fld">Jours de sport par semaine${seg('psN', String(C.n), [2, 3, 4, 5].map(n => [String(n), n]))}</div><div class="fld">Pour la muscu, tu as${seg('psG', C.g, P.LIEUX)}</div>${cl.length ? jours(cl) : ''}`) +
       (C.l.length ? `<ul class="days psl">${C.l.map(ligne).join('')}</ul>` : '<p class="sub">Aucune séance.</p>') +
-      `${s2 ? '' : '<p class="sub psw">Séances simples, d’après des repères de santé publique, non relues par un coach. Douleur, maladie, grossesse ou longue pause&nbsp;: demande d’abord un avis médical.</p>'}<div class="bar">${btn('psOk', 'Mettre dans mon calendrier', 'main', C.l.length ? '' : 'disabled')}</div>`;
+      `${gene()}${s2 ? '' : '<p class="sub psw">Séances simples, d’après des repères de santé publique, non relues par un coach. Douleur, maladie, grossesse ou longue pause&nbsp;: demande d’abord un avis médical.</p>'}<div class="bar">${btn('psOk', 'Mettre dans mon calendrier', 'main', C.l.length ? '' : 'disabled')}</div>`;
   };
-  const maj = o => { Object.assign(C, o); refaire(); redraw(); };
+  // Des retouches faites à la main restent quand un réglage change
+  const maj = o => {
+    const l = C.l, av = C.ed && C.m === 'neuf' && P.semaine(base()); Object.assign(C, o); refaire();
+    if (av) C.l = P.garder(l, av, C.l, C.g); else C.ed = false; redraw();
+  };
 
   // ---------- L'accueil vide : la semaine déjà composée en vignettes, puis trois séances à lancer tout de suite
   // Le premier sport qui se fait seul, sinon une marche : un sport de club ne se lance pas depuis son salon
@@ -74,10 +81,10 @@ export function premiereUI(x) {
     wsAll: () => { tous = true; x.render(); },
     psNew: () => { const k = JSON.stringify([debut(), S().sports, S().gene]); if (C?.m !== 'neuf' || C.k !== k) { neuf(); C.k = k; } open(sheet); }, psN: d => maj({ n: +d.v }), psG: d => maj({ g: d.v }),
     psSp: d => { C.sp = d.v; redraw(); }, psClub: d => { const l = C.club[d.sp] || [], j = +d.d; maj({ club: { ...C.club, [d.sp]: l.includes(j) ? l.filter(z => z !== j) : [...l, j] } }); },
-    psOpen: d => { C.o = C.o === +d.n ? -1 : +d.n; redraw(); $('.psl .on')?.scrollIntoView({ block: 'center' }); }, psDel: () => { C.l.splice(C.o, 1); C.o = -1; redraw(); },
-    psDay: d => { const r = C.l[C.o]; C.l = P.bouger(C.l, C.o, +d.d); C.o = C.l.indexOf(r); redraw(); },
+    psOpen: d => { C.o = C.o === +d.n ? -1 : +d.n; redraw(); $('.psl .on')?.scrollIntoView({ block: 'center' }); }, psDel: () => { C.ed = true; C.l.splice(C.o, 1); C.o = -1; redraw(); },
+    psDay: d => { C.ed = true; const r = C.l[C.o]; C.l = P.bouger(C.l, C.o, +d.d); C.o = C.l.indexOf(r); redraw(); },
     // Une autre séance à la même place, en faisant le tour de ce qui convient
-    psSwap: () => { const r = C.l[C.o], l = P.autres({ ...base(), g: C.g }), i = l.findIndex(z => nom(z) === nom(r) && z.sp === r.sp); C.l[C.o] = { ...l[(i + 1) % l.length], d: r.d }; redraw(); },
+    psSwap: () => { C.ed = true; const r = C.l[C.o], l = P.autres({ ...base(), g: C.g }), i = l.findIndex(z => nom(z) === nom(r) && z.sp === r.sp); C.l[C.o] = { ...l[(i + 1) % l.length], d: r.d }; redraw(); },
     psMore: d => maj({ more: d.v === '1' }),
     psNext: () => { const s = S(), f = addDays(s.set.sem.f, 7), t = debut(); C = { m: 'suite', from: f > t ? f : t, g: P.LIEUX.some(l => l[0] === s.set.sem.g) ? s.set.sem.g : 'rien', n: 3, club: {}, more: false }; refaire(); open(sheet); },
     psNo: () => undoable('C’est noté.', () => { S().set.sem = { ...S().set.sem, no: 1 }; }),

@@ -63,6 +63,21 @@ export const autres = ({ g, sports = [], gene = [] }) => { const ok = id => !spH
 // Changer de jour : si le jour est pris, les deux séances s'échangent. Un cours ne bouge pas
 export function bouger(l, n, d) { const o = l.find(x => x.d === d && x !== l[n]); if (o?.k === 'c' || l[n].k === 'c') return l; if (o) o.d = l[n].d; l[n].d = d; return ranger(l); }
 
+// Nombre de jours, matériel ou jours de club changés après des retouches : ce que la personne a choisi reste, on ajoute ou on retire seulement la différence.
+// l retouchée, avant et neuf : les semaines composées avec les anciens et les nouveaux réglages, g le nouveau matériel
+export function garder(l, avant, neuf, g) {
+  const seul = z => z.filter(r => r.k !== 'c'), club = neuf.filter(r => r.k === 'c'), pris = new Set(club.map(c => c.d)), nom = r => r.sp + r.x.name;
+  const mien = seul(l).map(r => { const m = /^debut-(\w+)-(\d)$/.exec(r.x.id || ''); return { ...(m ? muscu(force(g, m[2] - 1)) : r), d: r.d }; });
+  const but = Math.max(0, Math.min(7 - pris.size, mien.length + seul(neuf).length - seul(avant).length));
+  // En trop : d'abord celle dont le club prend le jour, sinon la dernière
+  while (mien.length > but) { const i = mien.findIndex(r => pris.has(r.d)); mien.splice(i < 0 ? -1 : i, 1); }
+  const out = [...club, ...mien.filter(r => !pris.has(r.d))], reste = mien.filter(r => pris.has(r.d)), fois = r => out.filter(x => x.k !== 'c' && nom(x) === nom(r)).length;
+  // Le jour libre le plus loin des autres séances
+  const loin = d => Math.min(...out.map(r => Math.min(mod(d - r.d), mod(r.d - d)))), libre = () => [0, 1, 2, 3, 4, 5, 6].filter(d => !out.some(r => r.d === d)).sort((a, b) => out.length ? loin(b) - loin(a) || a - b : a - b)[0];
+  while (out.length < but + club.length) out.push({ ...(reste.shift() || seul(neuf).sort((a, b) => fois(a) - fois(b))[0]), d: libre() });
+  return ranger(out);
+}
+
 // ---------- La semaine d'après. Les séances placées portent ps : le premier jour de leur semaine
 export const okSem = s => !!s && /^\d{4}-\d\d-\d\d$/.test(s.f);
 export const lot = (S, f) => [...S.plan, ...S.events].filter(x => x.ps === f && f);
