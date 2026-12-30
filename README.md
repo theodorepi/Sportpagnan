@@ -28,6 +28,10 @@ Lancer : `npx http-server`. Tester : `npm test`. Après chaque modification : `n
 - Une séance classique peut avoir un `fin` (`circ` et `items`) : un circuit lancé après les séries. Dans un bilan, ses exercices portent `c: 1`.
 - `r` sur une série est la marge notée (0 à 3, 3 voulant dire 3 ou plus). `suggest` et `suggestNow` en tirent la charge conseillée, `goalState` suit les objectifs.
 
+## Recherche d'un exercice
+
+`js/recherche.js` sert partout où on choisit un exercice (bibliothèque, onglet Séances, ajout, remplacement, objectif, défi). `DIT` donne les autres noms entendus à la salle, `ABR` les abréviations, `SENS` les mots de même sens (saut, jump), `ABSENT` les mouvements que la bibliothèque n'a pas et ce qui s'en rapproche. À égalité : déjà fait ou favori, puis courant (`TOP`, `SUITE`), puis alphabet. `tests/recherches.txt` garde plus de 500 recherches avec le résultat attendu dans les trois premiers : y ajouter toute recherche ratée. Ce fichier a servi au réglage, il ne mesure donc rien : pour mesurer, en écrire de nouvelles sans regarder le code (8 sur 10 du premier coup en décembre 2026). Un nouvel exercice courant doit entrer dans `SUITE`.
+
 ## Sports et sorties
 
 - `js/sports.js` liste les sports. `k` vaut `club` (matchs, saison), `dist` (distance) ou `temps`. Un événement sans `sp` est du volley : c'est le format d'avant le choix des sports, ne pas le changer.

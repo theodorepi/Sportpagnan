@@ -35,6 +35,7 @@ import * as MO from './mode.js';
 import * as store from './store.js';
 import * as PA from './passage.js';
 import { S, save, uid, exo, tpl } from './store.js';
+import * as RC from './recherche.js';
 
 const { nf, clock, dkey, kdate, addDays, monday, fmtSet, fmtTarget, isSec, hasA } = L;
 const $ = s => document.querySelector(s), main = $('main'), nav = $('nav'), sheet = $('#sheet'), toastEl = $('#toast');
@@ -79,6 +80,7 @@ const drawSheet = () => { tnOk = false; const y = sheet.scrollTop; sheet.innerHT
 const open = f => { sheetFn = f; drawSheet(); if (!sheet.open) sheet.showModal(); sheet.scrollTop = 0; };
 const close = () => sheet.open && sheet.close();
 sheet.addEventListener('close', () => {
+  if ((sheetFn === pickSheet || sheetFn === gearSheet && gearBack) && P?.back) { const f = P.back; P = null; return f(); } // choix ouvert depuis une autre fenêtre
   if (sheetFn === exoSheet && X && !X.edit && !X.sv && X.name.trim()) toast('Exercice non enregistré.', '<button data-a="xBack">Reprendre</button>');
   if (sheetFn === logSheet && B && B0 && JSON.stringify(B) !== B0) { setDraft({ b: B, t: Date.now() }); toast('Brouillon gardé.', '<button data-a="drOpen">Reprendre</button>'); } B0 = '';
   if (sheetFn === bodySheet && Object.values(bdV).some(Boolean)) toast('Mesures non enregistrées.', '<button data-a="bodyNew">Reprendre</button>');
@@ -319,12 +321,12 @@ const acTabs = cur => seg('go2', cur, [['planning', 'Calendrier'], ['seances', '
 // Recherche commune : séances, séances types, figures et exercices
 let qa = '';
 const qaRows = () => {
-  const q = L.expand(slug(qa)), hit = n => slug(n).includes(q), row = (d, n, x, to, go) => `<li class="ag"><button data-a="go" data-to="${to}">${chip(d)}<span><b>${esc(n)}</b><span>${x}</span></span></button>${go ? `<button class="icb playb" ${go} aria-label="Commencer ${esc(n)}">${ic('play')}</button>` : ''}</li>`;
+  const q = RC.demande(qa), hit = n => { const s = slug(n); return s.includes(slug(qa)) || q.length && q.every(w => `-${s}`.includes('-' + w)); }, row = (d, n, x, to, go) => `<li class="ag"><button data-a="go" data-to="${to}">${chip(d)}<span><b>${esc(n)}</b><span>${x}</span></span></button>${go ? `<button class="icb playb" ${go} aria-label="Commencer ${esc(n)}">${ic('play')}</button>` : ''}</li>`;
   const se = [...S.tpls.filter(t => !t.pg && hit(t.name)).map(t => row(t.circ ? 'circ' : hasSol(t.cat) ? t.cat : 'muscu', t.name, t.items.length ? L.dur(mins(t)) : 'Séance vide', `seance-${t.id}`, t.items.length && `data-a="start" data-id="${t.id}"`)), ...S.seqs.filter(x => !x.pg && hit(x.name)).map(x => row(x.sp, x.name, `${esc(spName(x.sp))} · ${L.dur(seqTot(x).min)}`, `sport-${x.id}`, SQ.flat(x).length && `data-a="runGo" data-id="${x.id}"`))];
   const ty = mySp().flatMap(s => SQ.typesOf(s).filter(t => hit(t.name) || hit(s.name)).map(t => `<li class="ag"><button data-a="seqNew" data-sp="${s.id}" data-v="${t.id}">${chip(s.id)}<span><b>${esc(t.name)}</b><span>${esc(s.name)} · ${esc(t.sub)}</span></span></button><button class="icb playb" data-a="tyGo" data-sp="${s.id}" data-v="${t.id}" aria-label="Commencer ${esc(t.name)}">${ic('play')}</button></li>`));
-  const fi = SKILLS.filter(s => hit(s.name)), ex = filtered({ q: qa }), gs = gsHits(qa), sec = (n, h) => h ? `<section class="pan"><h2>${n}</h2><ul>${h}</ul></section>` : '';
-  return sec('Séances', se.join('')) + sec('Séances types', ty.slice(0, 8).join('')) + sec('Figures', fi.map(s => `<li class="ag"><button data-a="go" data-to="figure-${s.id}"><span><b>${esc(s.name)}</b><span>Étape par étape</span></span>${ic('right')}</button></li>`).join('')) + (ex.length ? `<section class="pan"><h2>Exercices</h2><ul class="rows">${ex.slice(0, 30).map(e => exoRow(e)).join('')}</ul>${ex.length > 30 ? '<p class="sub">Les 30 plus proches. Précise ta recherche pour les autres.</p>' : ''}</section>` : '') + (gs.length ? `<section class="pan"><h2>Gestes de sport</h2><ul class="rows">${gs.slice(0, 10).map(g => gsRow(g, true)).join('')}</ul></section>` : '') ||
-    `<p class="sub">Aucun résultat${S.set.equip ? ' avec ton matériel' : ''}.</p>${btn('newExo', 'Créer un exercice', 'soft')}`;
+  const fi = SKILLS.filter(s => hit(s.name)), fr = found(qa), gs = gsHits(qa), sec = (n, h) => h ? `<section class="pan"><h2>${n}</h2><ul>${h}</ul></section>` : '';
+  const autre = se.length || ty.length || fi.length || gs.length, ex = autre && fr.far ? [] : fr.l;
+  return sec('Séances', se.join('')) + sec('Séances types', ty.slice(0, 8).join('')) + sec('Figures', fi.map(s => `<li class="ag"><button data-a="go" data-to="figure-${s.id}"><span><b>${esc(s.name)}</b><span>Étape par étape</span></span>${ic('right')}</button></li>`).join('')) + (ex.length ? `<section class="pan"><h2>Exercices</h2>${foundTxt(fr)}<ul class="rows">${ex.slice(0, 30).map(e => exoRow(e)).join('')}</ul>${ex.length > 30 ? '<p class="sub">Les 30 plus proches. Précise ta recherche pour les autres.</p>' : ''}</section>` : '') + (gs.length ? `<section class="pan"><h2>Gestes de sport</h2><ul class="rows">${gs.slice(0, 10).map(g => gsRow(g, true)).join('')}</ul></section>` : '') + (autre ? '' : (ex.length ? '' : foundTxt(fr)) + foundNew(fr, qa));
 };
 const F = { sp: 'muscu', cat: '', group: '', q: '' };
 const allByUse = () => { const { used, rest } = byUse(); return [...used, ...rest]; };
@@ -470,11 +472,11 @@ const freeSheet = () => { const k = today(), w = D.w, sg = (l, cur) => `<div cla
   ${dfDur(k)}${D.gx || D.g ? `<label class="fld">Règle<textarea id="dfg" data-i="dfg" rows="3" maxlength="300" placeholder="Ce qui compte, ce qui ne compte pas, le gage du perdant">${esc(D.g)}</textarea></label>` : '<button class="lk in" data-a="dfGx">Ajouter une règle ou un gage</button>'}
   ${dfMe()}<p class="sub" id="zn"></p><div class="bar">${btn('dfOk', 'Créer et envoyer', 'main')}</div><button class="lk in" data-a="dfAuto">Plutôt un défi calculé avec nos séances</button>`; };
 const freeOf = () => { const w = D.w, m = w === 'num' || w === 'tps' ? 'free' : w; return { id: D.id, sp: '', m, f: D.f, to: D.to, t: w === 'num' ? L.num(D.tv) : 0, n: D.n.replace(/\s+/g, ' ').trim().slice(0, 80), ...(D.g.trim() && { g: D.g.trim().slice(0, 300) }), ...(m === 'free' && { u: w === 'tps' ? 'temps' : D.un.trim().slice(0, 16).replace(/^temps$/i, 'points') || 'points', ...(D.how === 'min' && { lo: 1 }), ...(w === 'num' && D.how === 'sum' && { c: 1 }) }), r: [] }; };
-const defiSheet = () => { dBase(); const s = D.sp && spOf(D.sp), u = D.m === 'n' ? 'séances' : D.m === 'min' ? 'heures' : D.m === 'km' ? s.m ? 'mètres' : 'km' : D.m === 'dp' ? 'm' : DF.isTime(D) ? D.m === 'ex' ? 'secondes' : 'min:s' : D.m === 'ex' ? L.METRICS[D.xm].unit : D.u, opt = l => l.map(e => `<option value="${e.id}" ${e.id === D.ex ? 'selected' : ''}>${esc(e.name)}</option>`).join(''), k = today();
+const defiSheet = () => { dBase(); const s = D.sp && spOf(D.sp), u = D.m === 'n' ? 'séances' : D.m === 'min' ? 'heures' : D.m === 'km' ? s.m ? 'mètres' : 'km' : D.m === 'dp' ? 'm' : DF.isTime(D) ? D.m === 'ex' ? 'secondes' : 'min:s' : D.m === 'ex' ? L.METRICS[D.xm].unit : D.u, k = today();
   return head('Défier un ami') + `${D.src ? `<p class="sub">Ton ami recevra aussi la séance « ${esc((D.src.k === 's' ? seq : tpl)(D.src.id)?.name || '')} ».</p>` : ''}<div class="chips scroll ico">${['', 'muscu', ...mySp().map(x => x.id)].map(id => `<button data-a="dfSp" data-v="${id}" aria-pressed="${id === D.sp}">${id ? chip(id, 'xs') + esc(spName(id)) : 'Tous sports'}</button>`).join('')}</div>
   <div class="fld">Sur quoi<div class="wrap">${DF.metrics(s).filter(m => m !== 'free' || D.src).map(m => `<button data-a="dfM" data-v="${m}" aria-pressed="${m === D.m}">${DF.M[m]}</button>`).join('')}</div></div>
   ${D.m === 't' ? `<div class="fld">Distance<div class="wrap">${DF.DISTS(s).map(x => `<button data-a="dfD" data-v="${x}" aria-pressed="${x === D.d}">${cap(dDist({ sp: D.sp, d: x }))}</button>`).join('')}</div></div>` : ''}
-  ${D.m === 'ex' ? `<label class="fld">Exercice<select id="dfx" data-c="dfx">${D.xs?.length ? `<optgroup label="Dans la séance">${opt(D.xs.map(exo))}</optgroup>` : ''}<optgroup label="Les plus courants">${opt(TOP.map(exo))}</optgroup>${Object.entries(CATS).map(([c, n]) => `<optgroup label="${n}">${opt(EXOS.filter(e => e.cat === c && !TOP.includes(e.id) && exM(e.id).length).sort((a, b) => a.name.localeCompare(b.name, 'fr')))}</optgroup>`).join('')}</select></label>${exM(D.ex).length > 1 ? seg('dfXm', D.xm, exM(D.ex).map(m => [m, L.METRICS[m].name])) : ''}` : ''}
+  ${D.m === 'ex' ? `<div class="fld">Exercice<button class="adv" data-a="dfEx"><span>${esc(exo(D.ex).name)}</span>${ic('right')}</button></div>${exM(D.ex).length > 1 ? seg('dfXm', D.xm, exM(D.ex).map(m => [m, L.METRICS[m].name])) : ''}` : ''}
   ${D.m === 'free' ? `<label class="fld">Le défi<input id="dfn" data-i="dfn" maxlength="80" value="${esc(D.n)}" placeholder="50 burpees le plus vite possible" autocomplete="off"></label><div class="fld">Résultat en<div class="wrap">${DF.UNITS.map(x => `<button data-a="dfU" data-v="${x}" aria-pressed="${x === D.u}">${x}</button>`).join('')}</div></div>${seg('dfL', D.lo ? '1' : '', [['', 'Le plus grand gagne'], ['1', 'Le plus petit gagne']])}` : ''}
   <label class="fld">Objectif (${u}), facultatif<input id="dft" data-i="dft" value="${esc(D.tv)}" ${u === 'min:s' ? 'placeholder="25:00"' : 'inputmode="decimal"'} autocomplete="off"></label><p class="sub">Sans objectif, le meilleur résultat gagne.</p>
   ${dfDur(k)}${dfMe()}<p class="sub" id="zn"></p><div class="bar">${btn('dfOk', 'Créer et envoyer', 'main')}</div>${D.src ? '' : '<button class="lk in" data-a="dfFree">Plutôt un défi libre, écrit par toi</button>'}`; };
@@ -577,9 +579,12 @@ const stopSheet = () => head('Terminer la séance ?') + `<div class="stack">${bt
 
 // Liste filtrable, partagée par la bibliothèque et le sélecteur
 const hasGear = e => !S.set.equip || e.equip.every(q => S.set.equip.includes(q));
-const keys = new Map(), mkKeys = e => ({ n: [slug(e.name), ...(e.alt || e.en || '').split(' / ').filter(Boolean).map(slug)], x: slug(e.group) });
-const keysOf = e => { if (!e.alt) return mkKeys(e); if (!keys.has(e)) keys.set(e, mkKeys(e)); return keys.get(e); }; // seuls les exercices perso peuvent changer
-const filtered = f => { const q = L.expand(slug(f.q || '')), rk = new Map(), pop = e => (TOP.indexOf(e.id) + 1 || 999); return store.allExos().filter(e => { if (!hasGear(e)) return false; if (!q) return (!f.cat || e.cat === f.cat) && (!f.group || e.group === f.group); const k = keysOf(e), r = L.searchRank(k.n, k.x, q); rk.set(e, r); return r >= 0; }).filter((e, _, l) => !q || rk.get(e) < 4 || !l.some(x => rk.get(x) < 4)).sort((a, b) => q && (Math.max(1, rk.get(a)) - Math.max(1, rk.get(b)) || pop(a) - pop(b)) || a.name.localeCompare(b.name, 'fr')); };
+const use = () => { const n = exUse(); store.allExos().forEach(e => { if (xs(e.id).fav) n[e.id] = (n[e.id] || 0) + 1; }); return n; };
+const filtered = f => store.allExos().filter(e => hasGear(e) && (!f.cat || e.cat === f.cat) && (!f.group || e.group === f.group)).sort(RC.tri(use()));
+// Même recherche partout où on choisit un exercice : { l, flou, far, hors }, voir js/recherche.js
+const found = (q, exos = store.allExos()) => RC.trouve(q, exos, { fait: use(), ok: hasGear });
+const foundTxt = r => r.hors ? '<p class="sub">Il faut du matériel que tu n’as pas coché.</p>' : r.far ? `<p class="sub">${r.l.length ? 'Rien d’exact. Voici ce qui s’en rapproche.' : 'Aucun résultat.'}</p>` : '';
+const foundNew = (r, q) => r.far && q.trim() ? btn('newExo', `Créer « ${esc(cap(q.trim()))} »`, 'soft crx', `data-n="${esc(q.trim())}"`) : '';
 // Les derniers exercices faits, du plus récent au plus ancien
 const recent = () => [...new Set([...S.logs].sort((a, b) => b.t - a.t).slice(0, 12).flatMap(l => l.items.map(i => i.ex)))];
 const filters = (f, a) => {
@@ -592,11 +597,10 @@ const enName = e => e.en && slug(e.en) !== slug(e.name) ? esc(e.en) : '';
 const exoRow = (e, sel) => `<li class="xr"><button data-a="${sel ? 'pick' : 'go'}" data-id="${e.id}" data-to="exo-${e.id}" ${sel ? `aria-pressed="${sel.includes(e.id)}"` : ''}><b>${esc(e.name)}</b><span>${[sel && P?.has?.includes(e.id) && 'Déjà dans la séance', enName(e), esc(e.group)].filter(Boolean).join(' · ')}${GU.mark(e)}</span>${sel ? `<i class="ck">${ic('check')}</i>` : ''}</button>${sel ? '' : favBtn(e.id)}</li>`;
 const favBtn = id => `<button class="icb fav" data-a="fav" data-id="${id}" aria-pressed="${!!xs(id).fav}" aria-label="Favori">${ic('star')}</button>`;
 const exoRows = (f, sel) => {
-  const es = filtered(f).filter(e => e.id !== f.not), rows = l => `<ul class="rows">${l.map(e => exoRow(e, sel)).join('')}</ul>`;
-  const fav = f.q ? [] : es.filter(e => xs(e.id).fav), rc = f.q ? [] : recent().map(id => es.find(e => e.id === id)).filter(e => e && !fav.includes(e)).slice(0, 8);
+  const ok = e => e.id !== f.not && (!f.ok || f.ok(e)), q = f.q.trim(), r = q ? found(q, store.allExos().filter(ok)) : { l: filtered(f).filter(ok) }, es = r.l, ch = q ? [] : (f.par || []).map(exo).reverse(), rows = l => `<ul class="rows">${l.map(e => exoRow(e, sel)).join('')}</ul>`;
+  const fav = q ? [] : es.filter(e => xs(e.id).fav && !ch.includes(e)), rc = q ? [] : recent().map(id => es.find(e => e.id === id)).filter(e => e && !fav.includes(e) && !ch.includes(e)).slice(0, 8);
   const gb = sel && !f.q && f.gx ? GU.best(f.gx, f.has) : [];
-  return `${gb.length ? `<h2 class="lh">Pour ménager ${GU.forTxt()}</h2>${rows(gb)}` : ''}${fav.length ? `<h2 class="lh">Favoris</h2>${rows(fav)}` : ''}${rc.length ? `<h2 class="lh">Récents</h2>${rows(rc)}` : ''}${fav.length || rc.length || gb.length ? '<h2 class="lh">Tous</h2>' : ''}${f.q && es.length && L.searchRank(keysOf(es[0]).n, keysOf(es[0]).x, L.expand(slug(f.q))) > 3 ? '<p class="sub">Rien d’exact. Voici ce qui s’en rapproche.</p>' : `<p class="sub">${pl(es.length, 'exercice')}</p>`}${rows(es)}
-  ${es.length ? '' : `<p class="sub">Aucun résultat${S.set.equip ? ' avec ton matériel' : ''}. Tu peux créer ton propre exercice.</p>`}`;
+  return `${ch.length ? `<h2 class="lh">${f.lab || 'Choisis'}</h2>${rows(ch)}` : ''}${gb.length ? `<h2 class="lh">Pour ménager ${GU.forTxt()}</h2>${rows(gb)}` : ''}${fav.length ? `<h2 class="lh">Favoris</h2>${rows(fav)}` : ''}${rc.length ? `<h2 class="lh">Récents</h2>${rows(rc)}` : ''}${ch.length || fav.length || rc.length || gb.length ? '<h2 class="lh">Tous</h2>' : ''}${q ? foundTxt(r) || `<p class="sub">${pl(es.length, 'exercice')}</p>` : es.length ? `<p class="sub">${pl(es.length, 'exercice')}</p>` : `<p class="sub">Aucun exercice${S.set.equip ? ' avec ton matériel' : ''}.</p>`}${rows(es)}${q && !f.ok ? foundNew(r, q) : ''}`;
 };
 // La bibliothèque : tous les exercices, rangés par zone. « 3D » ouvre la démonstration sans quitter la liste
 const libRow = e => `<li class="xr"><button data-a="go" data-to="exo-${e.id}"><b>${esc(e.name)}</b><span>${[enName(e), F.group ? CATS[e.cat] : ''].filter(Boolean).join(' · ')}${GU.mark(e)}</span></button>${G3.GESTES.has(e.id) ? `<button class="d3" data-a="geste" data-id="${e.id}" aria-label="Voir le geste en 3D : ${esc(e.name)}">3D</button>` : ''}${favBtn(e.id)}</li>`;
@@ -606,8 +610,8 @@ const gsHits = q => { const w = slug(q).split('-').filter(Boolean), mine = S.spo
 const libRows = () => {
   const bl = (n, k, mot, h) => `<div class="ph2"><h2>${esc(n)}</h2><span>${pl(k, mot)}</span></div><ul class="rows">${h}</ul>`;
   if (F.q) {
-    const ex = filtered(F), far = ex.length && L.searchRank(keysOf(ex[0]).n, keysOf(ex[0]).x, L.expand(slug(F.q))) > 3, gs = gsHits(F.q), E = ex.length && !(far && gs.length) ? (far ? '<p class="sub">Rien d’exact. Voici ce qui s’en rapproche.</p>' : '') + bl('Exercices', ex.length, 'trouvé', ex.map(libRow).join('')) : '', H = gs.length ? bl('Gestes de sport', gs.length, 'trouvé', gs.slice(0, 40).map(g => gsRow(g, true)).join('')) + (gs.length > 40 ? '<p class="sub">Les 40 plus proches. Précise ta recherche pour les autres.</p>' : '') : '';
-    return (F.sp === 'muscu' ? E + H : H + E) || `<p class="sub">Aucun résultat${S.set.equip ? ' avec ton matériel' : ''}. Tu peux créer ton propre exercice.</p>`;
+    const r = found(F.q), ex = r.l, gs = gsHits(F.q), E = ex.length && !((r.far || r.flou) && gs.length) ? foundTxt(r) + bl('Exercices', ex.length, r.far ? 'proche' : 'trouvé', ex.map(libRow).join('')) : '', H = gs.length ? bl('Gestes de sport', gs.length, 'trouvé', gs.slice(0, 40).map(g => gsRow(g, true)).join('')) + (gs.length > 40 ? '<p class="sub">Les 40 plus proches. Précise ta recherche pour les autres.</p>' : '') : '';
+    return ((F.sp === 'muscu' ? E + H : H + E) || foundTxt({ far: 1, l: [] })) + (gs.length ? '' : foundNew(r, F.q));
   }
   if (F.sp !== 'muscu') return GS.parAtelier(F.sp).filter(x => !F.group || x[0] === F.group).map(([n, l]) => bl(n, l.length, 'geste', l.map(g => gsRow(g)).join(''))).join('');
   const l = filtered(F), ul = l => `<ul class="rows">${l.map(libRow).join('')}</ul>`; if (!l.length) return `<p class="sub">Aucun exercice${S.set.equip ? ' avec ton matériel' : ''}. Tu peux créer le tien.</p>`;
@@ -626,7 +630,7 @@ const vExos = () => {
 };
 
 let P = null;
-const pickSheet = () => head(P.title) + filters(P, 'pk') + `<div id="list-pk">${exoRows(P, P.sel)}</div><div class="bar wrp">${P.ss && P.sel.length > 1 ? `<label class="sw"><span>En superset, sans repos entre eux</span><input type="checkbox" data-c="pss" ${P.link ? 'checked' : ''}></label>` : ''}${btn('newExo', 'Créer un exercice', 'soft')}${P.multi ? btn('pickOk', P.sel.length ? `Ajouter (${P.sel.length})` : 'Ajouter', 'main', P.sel.length ? '' : 'disabled') : ''}</div>`;
+const pickSheet = () => head(P.title) + filters(P, 'pk') + `<div id="list-pk">${exoRows(P, P.sel)}</div><div class="bar wrp">${P.ss && P.sel.length > 1 ? `<label class="sw"><span>En superset, sans repos entre eux</span><input type="checkbox" data-c="pss" ${P.link ? 'checked' : ''}></label>` : ''}${P.ok ? '' : btn('newExo', 'Créer un exercice', 'soft')}${P.multi ? btn('pickOk', P.sel.length ? `Ajouter (${P.sel.length})` : 'Ajouter', 'main', P.sel.length ? '' : 'disabled') : ''}</div>`;
 const picker = o => { P = { q: '', cat: '', group: '', sel: [], ...o }; open(pickSheet); };
 
 let metric = null;
@@ -1580,14 +1584,15 @@ const A = {
   delItem: d => { openItem = -1; undoable('Exercice retiré.', () => { L.removeItem(blk(d).items, +d.n); }); },
   swapItem: d => { const i = blk(d).items[d.n], e = exo(i.ex); picker({ title: 'Remplacer', gx: i.ex, has: blk(d).items.map(x => x.ex), cat: e.cat, group: e.group, cb: ([id]) => { if (isSec(exo(id).type) !== isSec(e.type)) Object.assign(i, { lo: defItem(id).lo, hi: defItem(id).hi }); i.ex = id; if (!L.canEf(exo(id).type)) delete i.ef; } }); },
   addItems: d => { const t = eT(), o = blk(d); picker({ title: d.b ? 'Exercices du circuit' : 'Ajouter des exercices', has: o.items.map(x => x.ex), multi: true, ss: !o.circ, cat: d.b ? '' : t.cat, cb: ids => { const n = o.items.length; o.items.push(...ids.map(defItem)); if (P.link && ids.length > 1) L.superset(o.items, ids.map((_, k) => n + k)); openItem = -1; } }); },
-  pick: d => { if (!P.multi) { P.cb([d.id]); save(); close(); return render(); } P.sel = P.sel.includes(d.id) ? P.sel.filter(x => x !== d.id) : [...P.sel, d.id]; drawSheet(); },
+  dfEx: () => { const y = sheet.scrollTop, xs = D.xs || []; picker({ title: 'Exercice du défi', ok: e => EXOS.includes(e) && exM(e.id).length > 0, par: xs, lab: 'Dans la séance', sel: [D.ex], back: () => { open(defiSheet); sheet.scrollTop = y; }, cb: ([id]) => { if (id !== D.ex) { D.ex = id; D.xm = ''; D.tv = ''; } } }); },
+  pick: d => { if (!P.multi) { P.cb([d.id]); save(); close(); return render(); } const off = P.sel.includes(d.id); P.sel = off ? P.sel.filter(x => x !== d.id) : [...P.sel, d.id]; P.par = (P.par || []).filter(x => P.sel.includes(x)); if (!off) P.par.push(d.id); drawSheet(); const i = $('#q-pk'); i.onfocus = () => setTimeout(() => i.select()); /* la recherche reste pour en prendre un autre, et la suivante la remplace */ },
   pickOk: () => { P.cb(P.sel); save(); close(); render(); },
   libCat: d => { F.cat = d.v; F.group = ''; close(); render(); }, libTy: () => open(libTy), libAll: () => open(libAll), libSp: d => { if (sheet.open) close(); F.sp = d.v; F.group = ''; render(); scrollTo(0, 0); $('.libs [aria-pressed=true]')?.scrollIntoView({ block: 'nearest', inline: 'center' }); },
   gst: d => { const g = GS.geste(d.id), k = GS.demoDe(g), on = G3.GESTES.has(k); open(() => head(esc(g.nom)) + `<div class="gst">${chip(g.sp, 'xs')}<span>${esc(spName(g.sp))}</span></div><p class="cons">${esc(g.c)}.</p>` + (on ? G3.boite(k) : '')); if (on) G3.monter(sheet.querySelector('.g3'), k); }, libGrp: d => { F.group = d.v; render(); const z = $('.zon'), y = z.nextElementSibling.offsetTop - z.offsetHeight - 8; if (scrollY > y) scrollTo(0, y); },
   pkCat: d => { P.cat = d.v; P.group = ''; drawSheet(); }, pkGrp: d => { P.group = d.v; drawSheet(); },
   gear: () => { const back = sheet.open && sheetFn === pickSheet; gearBack = back; open(gearSheet); },
   gearOk: () => { if (gearBack) open(pickSheet); else close(); render(); },
-  newExo: d => { const e = d.id && exo(d.id); onExo = sheet.open && sheetFn === pickSheet; X = e ? { ...e, edit: true } : { name: '', cat: (onExo ? P.cat : F.cat) || 'muscu', group: '', type: 'kg', cue: '', uni: false, equip: [] }; open(exoSheet); },
+  newExo: d => { const e = d.id && exo(d.id); onExo = sheet.open && sheetFn === pickSheet; X = e ? { ...e, edit: true } : { name: d.n ? cap(d.n) : '', cat: (onExo ? P.cat : F.cat) || 'muscu', group: '', type: 'kg', cue: '', uni: false, equip: [] }; open(exoSheet); },
   xBack: () => { toastEl.hidden = true; open(exoSheet); },
   xcat: d => { X.cat = d.v; X.group = ''; drawSheet(); },
   xok: () => {
@@ -1595,7 +1600,7 @@ const A = {
     X.group = $('#xg').value; const { edit: ed, ...e } = X; X.sv = 1;
     if (ed) Object.assign(S.custom.find(c => c.id === e.id), e); else { e.id = 'x' + uid(); S.custom.push(e); }
     save();
-    if (onExo) { if (P.multi) { P.sel.push(e.id); P.cat = e.cat; P.group = ''; P.q = ''; open(pickSheet); } else { P.cb([e.id]); save(); close(); } } else { close(); if (!ed) go('exo-' + e.id); }
+    if (onExo) { if (P.multi) { P.sel.push(e.id); P.par = [...(P.par || []), e.id]; P.cat = e.cat; P.group = ''; P.q = ''; open(pickSheet); } else { P.cb([e.id]); save(); close(); } } else { close(); if (!ed) go('exo-' + e.id); }
     render();
   },
   xdel: () => { const id = X.id; close(); location.replace('#exos'); undoable('Exercice supprimé.', () => { S.custom.find(e => e.id === id).off = true; S.goals = S.goals.filter(g => g.key !== id); S.tpls.forEach(t => [t.items, t.fin?.items || []].forEach(l => { for (let n = l.length; n--;) if (l[n].ex === id) L.removeItem(l, n); })); }); },
@@ -1801,7 +1806,7 @@ const I = {
 };
 const K = {
   gaH: el => GA.K.gaH(el),
-  dfx: el => { D.ex = el.value; D.xm = ''; D.tv = ''; drawSheet(); }, dfto: el => { if (el.value) { D.to = el.value; drawSheet(); } },
+  dfto: el => { if (el.value) { D.to = el.value; drawSheet(); } },
   atp: el => { Y.rest = +el.value; },
   phAdd: (el, d) => { const f = [...el.files]; el.value = ''; addPhotos(d.ref, f); },
   shV: el => { H.viz = el.checked; shRe(); }, shH: el => { H.hid = el.checked; shParts(); shRe(); },

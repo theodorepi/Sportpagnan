@@ -74,13 +74,6 @@ test('charge de la semaine', () => {
   assert.deepEqual(L.weekLoad(logs, ev, '2026-12-21'), { gym: 480, vol: 720 });
   assert.equal(L.usualLoad(logs, ev, '2026-12-28'), 0);
 });
-test('recherche en français et en anglais', () => {
-  const find = q => EXOS.filter(e => L.searchRank([slug(e.name), ...e.alt.split(' / ').map(slug)], slug(e.group), slug(q)) >= 0).map(e => e.id);
-  for (const q of ['pull up', 'pull-ups', 'pullups', 'Tractions']) assert.ok(find(q).includes('tractions-pronation'), q);
-  for (const [q, id] of [['deadlift', 'souleve-de-terre'], ['bench press', 'developpe-couche-barre'], ['push ups', 'pompes'], ['RDL', 'souleve-de-terre-roumain'], ['skull crushers', 'barre-au-front'], ['cmj', 'countermovement-jump'], ['wall sit', 'chaise-au-mur']]) assert.ok(find(q).includes(id), q);
-  assert.deepEqual(find('zzz'), []);
-  assert.equal(L.searchRank(['souleve-de-terre', 'deadlift'], '', 'deadlifts'), 0);
-});
 test('circuit : étapes, durée et tours faits', () => {
   const c = { m: 'tours', rounds: 2, on: 40, off: 20, pause: 60 }, s = L.circSteps(c, 2);
   assert.deepEqual(s.map(x => x.k + x.i + x.r), ['prep01', 'work01', 'rest11', 'work11', 'pause02', 'work02', 'rest12', 'work12']);
@@ -154,12 +147,7 @@ test('annuler ne touche pas à ce qui a été fait depuis', async () => {
   assert.deepEqual(undo({ p: [] }, { p: [e('z')] }, { p: [e('z'), e('y')] }).p, [e('y')]);
 });
 
-test('recherche : fautes, abréviations, mouvements courants', async () => {
-  const { TOP } = await import('../js/exos.js'), ids = new Set(EXOS.map(e => e.id)); assert.deepEqual(TOP.filter(x => !ids.has(x)), []);
-  const rk = (e, q) => L.searchRank([slug(e.name), ...e.alt.split(' / ').map(slug)], slug(e.group), L.expand(slug(q))), top = q => EXOS.map(e => [e, rk(e, q)]).filter(x => x[1] >= 0).sort((a, b) => Math.max(1, a[1]) - Math.max(1, b[1]) || (TOP.indexOf(a[0].id) + 1 || 999) - (TOP.indexOf(b[0].id) + 1 || 999))[0]?.[0].id;
-  for (const [q, id] of [['squatt', 'back-squat'], ['dc', 'developpe-couche-barre'], ['traction', 'tractions-pronation'], ['devlopé couché', 'developpe-couche-barre'], ['sdt', 'souleve-de-terre'], ['soulevé de tere', 'souleve-de-terre'], ['pompe', 'pompes'], ['ohp', 'developpe-militaire-barre'], ['dips', 'dips'], ['curl', 'curl-halteres']]) assert.equal(top(q), id, q);
-  assert.equal(L.typos('squatt', 'squat'), 1); assert.equal(L.typos('sqaut', 'squat'), 1);
-});
+test('fautes de frappe entre deux mots', () => { assert.equal(L.typos('squatt', 'squat'), 1); assert.equal(L.typos('sqaut', 'squat'), 1); });
 test('valeurs improbables', () => {
   const run = { id: 'running', k: 'dist', pace: 'km' }; assert.ok(L.oddLog(run, { km: 500, min: 10 })); assert.equal(L.oddLog(run, { km: 10, min: 50 }), ''); assert.equal(L.oddLog({ id: 'velo', k: 'dist', pace: 'h' }, { km: 40, min: 60 }), '');
   assert.ok(L.oddMeas({ k: 'poids', body: true }, 745)); assert.ok(!L.oddMeas({ k: 'poids', body: true }, 74.5, 75)); assert.ok(L.oddMeas({ k: 'taille', body: true }, 120, 80));
