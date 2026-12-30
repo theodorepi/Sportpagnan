@@ -1,3 +1,4 @@
+import { signalerUI } from './signaler.js';
 import { CATS, EQUIP, EXOS, SKILLS, TEMPLATES, TESTS, TOP, slug } from './exos.js';
 import * as L from './logic.js';
 import * as M from './matchs.js';
@@ -1346,7 +1347,7 @@ const vHist = () => { const all = acts(), ids = [...new Set(all.map(a => a.sp))]
 // ---------- Réglages
 const RG = reglagesUI({ S: () => S, DEMO: MO.DEMO, btn, ic, esc, seg, chips, chip, top, dur: L.dur, MODES: FD.MODES, sw: (n, f, c = 'set') => `<label class="sw"><span>${n}</span><input type="checkbox" data-c="${c}" data-f="${f}" ${S.set[f] ? 'checked' : ''}></label>`,
   save: () => { const at = Math.max(S.saved || 0, DU.last()), l = acts(); return { at, total: l.length, n: at ? l.filter(a => a.date > dkey(at) || a.l?.t > at).length : l.length, autre: [S.meas, S.plan, S.seqs, S.pgs, S.custom, S.gene, S.obj, S.defis].some(x => x.length) || S.tpls.some(t => !TEMPLATES.some(x => x.id === t.id)), photos: store.photoIds().length, nuage: DU.last() > (S.saved || 0) }; }, durable: () => store.durable, stats: () => { const l = acts(); return { n: l.length, min: l.reduce((n, a) => n + a.min, 0), since: l.length ? fdate(l.at(-1).date, { month: 'long', year: 'numeric' }) : '' }; },
-  sports: () => rang().filter(x => x !== 'muscu').map(spOf), ava: () => ava(), gene: () => GU.box(), canInstall: () => !!installEv, iosTab: () => IOS && !matchMedia('(display-mode:standalone)').matches && !navigator.standalone, fcTop: () => H8.topOf(S.events), volume: () => volRow(), bgTxt: () => BGT[S.set.bg], get BARS() { return BARS; }, drive: () => DU.box(), agenda: () => GA.box(), oldDemo: store.hasDemo, version: () => verTxt() });
+  sports: () => rang().filter(x => x !== 'muscu').map(spOf), ava: () => ava(), gene: () => GU.box(), canInstall: () => !!installEv, iosTab: () => IOS && !matchMedia('(display-mode:standalone)').matches && !navigator.standalone, fcTop: () => H8.topOf(S.events), volume: () => volRow(), bgTxt: () => BGT[S.set.bg], get BARS() { return BARS; }, drive: () => DU.box(), agenda: () => GA.box(), oldDemo: store.hasDemo, version: () => verTxt(), cloche: () => SG.lien() });
 const vSet = id => RG.view(id);
 // Barre et disques, au moment où on charge la barre
 const barreSheet = () => { const v = S.live, it = v?.items[v.cur]; if (!it) return head('Barre et disques'); const s = it.sets[curSet(it)] || it.sets.at(-1); return head('Barre et disques') + `<div class="brr">${platesTxt(it.ex, s.a)}</div><div class="fld">Barre pour cet exercice${chips('exBar', String(barOf(it.ex)), BARS)}</div>${RG.disques()}${RG.pas()}<div class="bar">${btn('gearDone', 'Terminé', 'main')}</div>`; };
@@ -1897,6 +1898,10 @@ const RQ = recuUI({ S: () => S, save, render, toast, btn, ico, ic, esc, chip, so
   contenu: r => { if (r.k === 'p') { const p = PG(r.id); return { sp: p.wk[0]?.sp || 'muscu', n: p.name, sub: `${pl(p.n, 'semaine')}, ${pl(p.wk.length, 'séance')} par semaine`, court: pl(p.n, 'semaine'), l: [] }; } const o = sesObj(r.k, r.id), q = r.k === 's' && seq(r.id); return { sp: q ? q.sp : 'muscu', n: o.title, sub: q ? `${esc(spName(q.sp))}, ${seqSum(q)}` : summary(tpl(r.id)).replace(/ · (environ )?/, ', '), court: L.dur(o.min), l: o.rows.map(z => [z[0], z[1].replace(/(\d) à (\d)/, '$1-$2')]) }; } });
 Object.assign(A, RQ.acts);
 
+// Signaler un problème, et rattraper un écran qui plante
+const SG = signalerUI({ btn, ic, esc, head, open, close, toast, toastIn, sheet, reduit: PH.shrink, durable: () => store.durable, DEMO: MO.DEMO, redraw: f => { if (sheet.open && sheetFn === f) drawSheet(); }, version: () => { askVer(); return ver ? `${ver.v}, ${fdate(dkey(+new Date(ver.t)), { day: 'numeric', month: 'long' })}` : ''; } });
+Object.assign(A, SG.acts);
+
 // ---------- Rendu
 const V = { aujourdhui: vHome, seances: vTpls, sport: vSeq, modif: vSeq, guide: () => GE.html() || vRun(), seance: vTpl, edit: vTpl, exos: vExos, exo: vExo, figures: vSkills, figure: vSkill, planning: vPlan, live: () => GE.html() || vLive(), bilan: vLog, fin: vFin, progres: vProg, historique: vHist, mesure: vMeas, corps: vBody, profil: vSet, records: id => RCU.view(id), objectifs: vObj, muscles: vMus, programmes: vProgs, programme: vProgr, etape: vPgWk, forme: () => FU.view(), semaine: vWeek, mois: vRecap('month'), annee: vRecap('year'), retro: id => RU.view(id), ajout: vAdd, defi: vDefi, rdv: id => RV.view(id), reglages: vSet };
 const TAB = { aujourdhui: 0, fin: 0, planning: 1, seances: 1, sport: 1, modif: 1, seance: 1, edit: 1, exos: 1, exo: 1, figures: 1, figure: 1, programmes: 1, programme: 1, etape: 1, ajout: 1, rdv: 1, historique: 1, bilan: 1, progres: 2, muscles: 2, records: 2, corps: 2, mesure: 2, objectifs: 2, forme: 2, semaine: 2, mois: 2, annee: 2, retro: 2, defi: 2 };
@@ -1911,11 +1916,11 @@ function render() {
 function dessine() {
   const [r, id] = route(), f = V[r] || vHome, a = document.activeElement, key = a?.dataset?.a && main.contains(a) ? JSON.stringify({ ...a.dataset }) : a?.id && main.contains(a) ? '#' + a.id : '';
   if (!['edit', 'modif', 'seance', 'sport'].includes(r)) edRet = '';
-  tnOk = false; C.reset(); charts = []; L.setBody(S.meas.filter(m => m.k === 'poids'));
+  tnOk = false; C.reset(); charts = [];
   const chipX = [...main.querySelectorAll('.chips')].map(c => c.scrollLeft);
-  main.innerHTML = f(id); main.className = 'v-' + (r === 'profil' ? 'reglages' : V[r] ? r : 'aujourdhui'); document.body.classList.toggle('inlive', r === 'live' || r === 'guide'); document.body.classList.toggle('inwel', !S.sports && ([vHome, vAdd, vDefi].includes(f) || r === 'rdv'));
+  main.innerHTML = SG.tente(() => { L.setBody(S.meas.filter(m => m.k === 'poids')); return f(id); }); main.className = 'v-' + (r === 'profil' ? 'reglages' : V[r] ? r : 'aujourdhui'); document.body.classList.toggle('inlive', r === 'live' || r === 'guide'); document.body.classList.toggle('inwel', !S.sports && ([vHome, vAdd, vDefi].includes(f) || r === 'rdv'));
   nav.innerHTML = `<div>${NAV.map(([h, i, n], k) => `<a href="#${h}" ${TAB[r] === k || (!V[r] && !k) ? 'aria-current="page"' : ''}>${ic(i)}<span>${n}</span>${!k && (S.live || S.run) ? '<i></i>' : ''}</a>`).join('')}<button class="addb" data-a="add" aria-label="Commencer ou noter">${ic('plus')}</button></div>`;
-  charts.forEach(c => c()); pics(main);
+  charts.forEach(SG.sur); pics(main);
   if (lastR !== location.hash) { main.querySelectorAll('.chips.scroll').forEach(c => { const b = c.querySelector('[aria-pressed=true]'); if (b && b.offsetLeft - c.offsetLeft + b.offsetWidth > c.clientWidth) c.scrollLeft = b.offsetLeft - c.offsetLeft - 40; }); scrollTo(0, PA.hauteur()); lastR = location.hash; }
   else { main.querySelectorAll('.chips').forEach((c, i) => { c.scrollLeft = chipX[i] || 0; }); if (key) (key[0] === '#' ? document.getElementById(key.slice(1)) : [...main.querySelectorAll('[data-a]')].find(b => JSON.stringify({ ...b.dataset }) === key))?.focus({ preventScroll: true }); }
   tick(); wake();

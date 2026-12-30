@@ -57,7 +57,7 @@ export function reglagesUI(x) {
       return `<section><h2>${e.t}</h2><p class="sub">${e.s}${ph ? ` ${ph > 1 ? `Tes ${nf(ph, 0)} photos vont` : 'Ta photo va'} dans la sauvegarde.` : ''}</p><div class="two">${btn('export', 'Sauvegarder', x.stats().n ? 'main' : 'soft')}${rest()}</div>${fichier}${x.drive()}${x.agenda()}</section>
       <section><h2>Copies sur ce téléphone</h2><p class="sub">Faites toutes seules, chaque jour où tu t’en sers.</p>${btn('copies', 'Voir les copies', 'soft')}</section>${imp}${x.oldDemo() ? `<section>${btn('demoOff', 'Effacer les données d’exemple', 'soft')}</section>` : ''}`;
     },
-    aide: () => `<section><div class="two"><a class="btn soft" href="aide.html">Mode d’emploi</a>${btn('appSh', 'Partager l’appli', 'soft')}</div></section>
+    aide: () => `<section><div class="two"><a class="btn soft" href="aide.html">Mode d’emploi</a>${btn('appSh', 'Partager l’appli', 'soft')}</div>${x.cloche()}</section>
       ${x.DEMO ? demo() : `<section><h2>Mode démo</h2><p class="sub">Parcours l’appli remplie d’un an de sport inventé. Tes données restent à part, et tu les retrouves en quittant.</p>${btn('demo', 'Voir la démo', 'soft')}</section>`}
       <section><h2>Version</h2><p class="sub">${x.version()}</p>${btn('majFind', 'Chercher une mise à jour', 'soft')}</section><p class="sub"><a href="legal.html">Mentions légales et confidentialité</a></p>`,
   };
