@@ -13,7 +13,7 @@ let S;
 const mk = i => { const last = historyOf(D.logs(), i.ex).at(-1)?.work; return { ex: i.ex, lo: i.lo, hi: i.hi, rest: i.rest, ss: !!i.ss, sets: Array.from({ length: i.sets }, (_, k) => { const s = last?.[Math.min(k, last.length - 1)]; return { a: s?.a || 0, a0: s?.a || 0, b: s?.b || i.lo, ok: false }; }) }; };
 const it = (ex, sets, x = {}) => ({ ex, sets, lo: 8, hi: 10, rest: 90, ...x });
 function debut(items, { lea = true, logs = [{ id: 'l1', t: 1, name: 'x', min: 1, items: [{ ex: DC, sets: [{ a: 80, b: 8 }] }, { ex: SQ, sets: [{ a: 100, b: 5 }] }] }], duos = [] } = {}) {
-  S = { set: { me: 'Théo', rir: true }, logs, duos, live: null }; D.init({ S: () => S, mk, exo });
+  S = { set: { me: 'Sam', rir: true }, logs, duos, live: null }; D.init({ S: () => S, mk, exo });
   const v = S.live = { id: 'seance1', name: 'Push', start: T, last: 0, cur: 0, restEnd: 0, restDur: 0, hold: 0, items: items.map(mk) }; if (lea) D.ajoute(v, 'lea', 'Léa', T); return v;
 }
 // Comme A.valid : valide la série en cours et dit qui passe ensuite, et où
