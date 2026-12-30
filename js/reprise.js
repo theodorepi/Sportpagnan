@@ -79,5 +79,5 @@ export function appliquer(e, it, r, { step, bar }) {
 // Les mots de l'écran : depuis quand, la valeur conseillée, celle d'avant
 export function mots(r, e, nf) {
   const dit = (n, long) => r.f === 'a' ? !n ? 'sans lest' : `${nf(n, 2)} kg${e.type === 'pc' ? ' de lest' : ''}` : `${n} ${temps(e.type) ? long ? 'secondes' : 's' : long ? 'répétitions' : 'reps'}`;
-  return { sans: r.j ? `Pas fait depuis ${duree(r.j)}` : '', v: dit(r.v, 1), was: r.f === 'a' ? `${nf(r.was, 2)} kg` : dit(r.was), a: r.f === 'a' && r.v ? 'à ' : '' };
+  return { sans: r.j ? `Pas fait depuis ${duree(r.j)}` : '', v: dit(r.v, 1), was: r.f === 'a' ? `${nf(r.was, 2)} kg` : dit(r.was), a: r.f === 'a' && r.v ? 'à ' : '', ici: r.v ? `à ${dit(r.v)}` : 'sans lest' };
 }

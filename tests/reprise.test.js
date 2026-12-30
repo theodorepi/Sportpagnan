@@ -12,7 +12,7 @@ const SQ = [log('2026-11-10', 'back-squat', S(60), S(60), S(60))];
 test('reprise : des vacances ne changent rien, à 3 semaines on ne monte plus, à 4 on repart plus bas', () => {
   for (const d of ['2026-11-20', '2026-11-24', '2026-11-30']) assert.equal(rep(SQ, 'back-squat', d), null, d); // 10, 14 et 20 jours
   assert.deepEqual([rep(SQ, 'back-squat', '2026-12-01'), rep(SQ, 'back-squat', '2026-12-07')], [{ k: 'pause' }, { k: 'pause' }]);
-  const r = rep(SQ, 'back-squat', '2026-12-08'); assert.deepEqual(court(r), ['bas', 'a', 60, 55]); assert.deepEqual(mots(r, exo('back-squat'), L.nf), { sans: 'Pas fait depuis 4 semaines', v: '55 kg', was: '60 kg', a: 'à ' });
+  const r = rep(SQ, 'back-squat', '2026-12-08'); assert.deepEqual(court(r), ['bas', 'a', 60, 55]); assert.deepEqual(mots(r, exo('back-squat'), L.nf), { sans: 'Pas fait depuis 4 semaines', v: '55 kg', was: '60 kg', a: 'à ', ici: 'à 55 kg' });
   const v = d => rep([log('2025-01-01', 'back-squat', S(100))], 'back-squat', d).v;
   assert.deepEqual(['2025-01-29', '2025-02-26', '2025-04-23', '2026-01-01'].map(v), [90, 85, 80, 70]);
   assert.equal(rep([], 'back-squat', '2026-12-08'), null);
@@ -40,7 +40,7 @@ test('reprise : un muscle qui a travaillé autrement n’est pas une coupure', (
 test('reprise : lest, poids du corps, durée, isométrique, mobilité', () => {
   const D = '2026-12-10';
   assert.deepEqual(court(rep([log('2026-11-10', 'dips', S(20))], 'dips', D)), ['bas', 'a', 20, 10]);
-  const z = rep([log('2026-11-10', 'dips', S(5))], 'dips', D); assert.equal(z.v, 0); assert.equal(mots(z, exo('dips'), L.nf).v, 'sans lest');
+  const z = rep([log('2026-11-10', 'dips', S(5))], 'dips', D); assert.equal(z.v, 0); assert.equal(mots(z, exo('dips'), L.nf).v, 'sans lest'); assert.equal(mots(z, exo('dips'), L.nf).ici, 'sans lest'); assert.equal(mots({ f: 'b', was: 10, v: 8 }, exo('pompes'), L.nf).ici, 'à 8 reps');
   assert.deepEqual(court(rep([log('2026-11-10', 'tractions-pronation', S(0, 10), S(0, 8))], 'tractions-pronation', D)), ['bas', 'b', 10, 8]);
   assert.equal(rep([log('2026-11-10', 'tractions-pronation', S(0, 3))], 'tractions-pronation', D).k, 'pause');
   const g = [log('2026-11-10', 'gainage-planche', S(0, 90))]; assert.deepEqual(court(rep(g, 'gainage-planche', D, {}, { lo: 30, hi: 60 })), ['bas', 'b', 60, 50]);

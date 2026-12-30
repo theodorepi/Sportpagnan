@@ -905,10 +905,10 @@ const WHY = { top: 'Objectif atteint la dernière fois : passe à', easy: 'C’�
 const rpO = it => ({ exo, step: S.set.step, bar: barOf(it.ex), corps: L.bodyAt(Date.now()), gene: hits(exo(it.ex), S.gene).length > 0 }), rpOf = it => RP.reprise(S.logs, exo(it.ex), it, Date.now(), rpO(it));
 const rpRow = (it, e, r, s) => {
   if (r.k === 'pause') return '';
-  const m = RP.mots(r, e, nf), fait = s[r.f] === r.v, dit = x => `<span>${m.sans} : <i>${r.f === 'a' ? `${x} ${m.a}` : 'vise '}${m.v}</i></span>`;
-  if (r.k === 'retour') return fait ? '' : `<button class="adv" data-a="rpOk"><span>Reprise passée : ${r.v === r.but ? 'reviens' : 'passe'} à ${m.v}</span>${ic('right')}</button>`;
-  if (it.rp === 1) return fait ? `<div class="rpr"><p>${dit('reprise')}</p><button class="lk" data-a="rpNo">Remettre ${m.was}</button></div>` : '';
-  return it.rp === 0 || S.live.rp === 0 ? '' : `<div class="rpr"><button class="adv" data-a="rpOk">${dit('reprends')}</button><button class="lk" data-a="rpNo">Garder ${m.was}</button></div>`;
+  const m = RP.mots(r, e, nf), fait = s[r.f] === r.v, dit = `<span>${m.sans} : <i>${r.f === 'a' ? `reprends ${m.a}` : 'vise '}${m.v}</i></span>`;
+  if (r.k === 'retour') return fait ? '' : `<button class="adv" data-a="rpOk"><span>Reprise faite : ${r.v === r.but ? 'reviens' : 'passe'} à ${m.v}</span>${ic('right')}</button>`;
+  if (it.rp === 1) return fait ? `<div class="rpr"><p>Reprise <i>${m.ici}</i></p><button class="lk" data-a="rpNo">Remettre ${m.was}</button></div>` : '';
+  return it.rp === 0 || S.live.rp === 0 ? '' : `<div class="rpr"><button class="adv" data-a="rpOk">${dit}</button><button class="lk" data-a="rpNo">Garder ${m.was}</button></div>`;
 };
 const rirBar = s => `<div class="rir" role="group" aria-label="Répétitions encore possibles sur la série faite"><span>Il t'en restait ?</span>${[0, 1, 2, 3].map(n => `<button data-a="rir" data-v="${n}" aria-pressed="${s.r === n}">${n === 3 ? '3+' : n}</button>`).join('')}</div>`;
 let cueOn = false, circK = -1, circB = 0;
