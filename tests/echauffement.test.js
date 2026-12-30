@@ -49,3 +49,10 @@ test('état abîmé pendant l’échauffement : la séance mise de côté est r�
   const a = etat({ items: [{ ex: 'pompes', sets: [] }, null, { ex: 'pompes' }] }); mend(a); assert.equal(a.run.suite.items.length, 1);
   for (const x of [undefined, null, 'x', {}]) { const o = etat(x); mend(o); assert.equal(o.run, null); } const s = etat({ sp: 'boxe', b: [] }); mend(s); assert.ok(s.run);
 });
+test('ordre et noms : on commence debout et calme, les gestes vifs finissent, le but annoncé parle', () => {
+  const vifs = ['appuis-rapides-sur-place', 'pas-chasses-rapides', 'pogo-jumps'];
+  for (const [s, t] of [['volley', 'att'], ['running', 'frac'], ['foot', 'phys'], ['tennis', 'gammes']]) { let vus = []; for (let k = 0; k < 4; k++) { const l = ids(sport(s, t, { vus })), n = l.findIndex(i => vifs.includes(i)); assert.ok(n >= 4 && l.slice(n).every(i => vifs.includes(i)), `${s} ${l}`); vus = [...l, ...vus].slice(0, 14); } }
+  for (const id of ['push', 'pull', 'legs', 'full', 'calif']) assert.match(ids(muscu(id))[0], /squat-au-poids|fente/);
+  assert.equal(muscu('push').but, 'épaules et haut du dos'); assert.equal(muscu('full').but, 'tout le corps'); assert.equal(muscu('legs').but, 'hanches et genoux');
+  assert.ok(![...muscu('push').st, ...muscu('legs').st].some(x => /inchworm|stretch|bird|dead/i.test(x.n)));
+});

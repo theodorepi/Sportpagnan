@@ -34,7 +34,7 @@ export function echUI(x) {
     const s = S(), r = s.run, now = Date.now(), v = r?.suite; if (!r?.ech) return; if (r.pausedAt) SQ.pause(r, now);
     const bout = r.done || now, t = now - bout < 6e5 ? bout : now, ici = route()[0] === 'guide'; x.garde();
     if (v?.items) { v.start = t; s.live = v; s.run = null; } else s.run = v?.b ? EC.reprendre(v, r.av || 0, (bout - r.start - r.lost) / 1000, r.lost + t - bout, t) : null;
-    save(); x.ring(); if (ici) { if (s.live) location.replace(`#live${route()[1] === 'geant' ? '-geant' : ''}`); else { render(); scrollTo(0, 0); } } else render();
+    save(); x.ring(); if (ici) { if (s.live) location.replace('#live'); else { render(); scrollTo(0, 0); } } else render();
     if (s.live) x.setSay(s.live); else if (s.run) x.runSay(s.run);
   }
   const c2 = (v, y) => !!y.c && ((v.pausedAt || Date.now()) - v.from) / 1000 >= y.v / 2, coteTxt = (v, y) => y.c ? c2(v, y) ? 'Deuxième côté' : 'Premier côté' : '';
@@ -47,7 +47,7 @@ export function echUI(x) {
   function vue(v) {
     const st = v.b[0].st, y = st[v.n], e = exo(y.x), nx = st[v.n + 1], left = Math.max(0, Math.ceil(y.v - ((v.pausedAt || Date.now()) - v.from) / 1000)); x.demo(y.x);
     return `<header class="top live">${ico('go', 'down', 'Réduire', 'data-to="aujourdhui"')}<h1>Échauffement<small>${v.n + 1} sur ${st.length}</small></h1>${x.voiceB()}<button class="lk" data-a="ecFin">Passer tout</button></header>
-      ${x.boite(y.x)}<section class="ecv"><div><b class="ct" id="rt">${clock(left)}</b><p id="ecs">${coteTxt(v, y)}</p></div><i class="cb"><u id="rb" style="width:${left / y.v * 100}%"></u></i><h2>${esc(e.name)}</h2><p class="sub">${esc(e.cue)}</p></section>
+      ${x.boite(y.x)}<section class="ecv"><div><b class="ct" id="rt">${clock(left)}</b><p id="ecs">${coteTxt(v, y)}</p></div><i class="cb"><u id="rb" style="width:${left / y.v * 100}%"></u></i><h2>${esc(y.n)}</h2><p class="sub">${esc(e.cue)}</p></section>
       <div class="cc">${ico('runPrev', 'prev', 'Geste précédent')}<button class="cp" data-a="runPause" aria-label="${v.pausedAt ? 'Reprendre' : 'Mettre en pause'}">${ic(v.pausedAt ? 'play' : 'pause')}</button>${ico('runNext', 'nextp', 'Passer ce geste')}</div>
       <p class="sub cr">${v.pausedAt ? 'En pause' : nx ? `Ensuite : ${esc(nx.n)}` : 'Dernier geste, puis ta séance'}</p>`;
   }

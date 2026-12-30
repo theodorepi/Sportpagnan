@@ -10,13 +10,13 @@ const MUSCLE = { fessiers: 'h', 'fléchisseurs': 'h', adducteurs: 'h', ischios: 
 
 // Un geste : identifiant, zones préparées (0 à 3), position (d debout, q à quatre pattes, s au sol), options
 // torsion : une seule par échauffement, elles se ressemblent.
-// c : un côté puis l'autre, à mi-temps. dehors : possible sur un terrain ou une piste. saut : seulement avant de sauter ou de sprinter. sport : pas avant la muscu.
+// mains : debout, mais finit les mains au sol. c : un côté puis l'autre, à mi-temps. dehors : possible sur un terrain ou une piste. saut : seulement avant de sauter ou de sprinter. sport : pas avant la muscu.
 const lire = z => Object.fromEntries(z.match(/[a-z]\d/g).map(x => [x[0], +x[1]]));
 const G = (id, z, pos, opt = '') => ({ id, z: lire(z), pos, ...Object.fromEntries(opt.split(' ').filter(Boolean).map(o => [o, 1])) });
 export const GESTES = {
   // Mettre tout le corps en route
   route: [
-    G('squat-au-poids-du-corps', 'g3h2k1', 'd', 'dehors'), G('inchworm', 'i2e2p1b1', 'd'), G('fente-laterale-dynamique', 'h3g2k1', 'd', 'dehors'),
+    G('squat-au-poids-du-corps', 'g3h2k1', 'd', 'dehors'), G('inchworm', 'i2e2p1b1', 'd', 'mains'), G('fente-laterale-dynamique', 'h3g2k1', 'd', 'dehors'),
     G('pas-chasses-rapides', 'k2h2g1', 'd', 'dehors saut sport'), G('appuis-rapides-sur-place', 'k3g1', 'd', 'dehors saut'),
   ],
   // Gagner en amplitude, sans tenir la position
@@ -31,10 +31,12 @@ export const GESTES = {
   actif: [
     G('ecartes-a-l-elastique', 'e2t2', 'd'), G('rotation-externe-a-l-elastique', 'e3', 'd', 'c'), G('pompes-scapulaires', 'e3p1t1', 'q', 'dehors'), G('tractions-scapulaires', 't3e1p1', 'd'),
     G('pont-fessier', 'h2i2', 's'), G('marche-laterale-a-l-elastique', 'h2g2', 'd'), G('dead-bug', 'b3', 's'), G('bird-dog', 'b3h1', 'q'), G('marche-de-l-ours', 'b2e2p2', 'q', 'dehors sport'),
-    G('releves-de-pointe-au-mur', 'k2', 'd'), G('equilibre-sur-une-jambe', 'k2g1', 'd', 'c dehors'),
+    G('releves-de-pointe-au-mur', 'k2', 'd'),
   ],
   final: [G('pogo-jumps', 'k3', 'd', 'dehors saut')],
 };
+// Noms du catalogue peu parlants quand on découvre le geste, affichés et dits par la voix
+const CLAIR = { inchworm: 'Planche en marchant sur les mains', 'world-s-greatest-stretch': 'Grande fente, un bras vers le ciel', '90-90': 'Assis, genoux d’un côté à l’autre', 'dead-bug': 'Sur le dos, bras et jambe opposés', 'bird-dog': 'À quatre pattes, bras et jambe opposés', 'glisses-au-mur': 'Bras qui glissent au mur', 'pogo-jumps': 'Petits rebonds de chevilles' };
 const tous = Object.values(GESTES).flat();
 
 // Sports où ça vaut la peine : ce que la séance va demander, estimé à la main. + : on y saute ou on y sprinte. * : souvent dehors, donc rien au sol ni au mur.
@@ -43,10 +45,10 @@ beach+* e3k3h2t2g2 foot+* h3i3k2g2 rugby+* h3e2i2t1k2g2 tennis+* e2h3k2t2p1g2 pa
 boxe e3t2k2h2b1p1 muay h3e2t2k2i1b1 karate h3i2e2t1k2 martial h3e2t2k1b1 judo h3e2t2p2b2 jjb h3t2e2p1b2 lutte h3e2t2b2p1k1 mma h3e2t2b1k1
 escalade e3p3t2h2b1 crossfit h3e3t2g2k1p1 hyrox+ h3g2k2e1b1 hiit+ g2h2k2e2p1 gym e3p3h2t2b1i1`.split(/\s+/).flatMap((x, i, l) => i % 2 ? [] : [[x.replace(/[+*]/g, ''), { z: lire(l[i + 1]), saut: x.includes('+'), dehors: x.includes('*') }]]));
 
-// Ce que les exercices vont solliciter, les deux premiers comptant double : ils arrivent à froid
+// Ce que les exercices vont solliciter, les deux premiers comptant double : ils arrivent à froid. Le coude suit l'épaule, et le tronc compte à moitié : tout exercice debout le sollicite
 export function besoinMuscu(items, exo) {
   const l = items.map(i => exo(i.ex)).filter(e => !e.gone); if (!l.length || l.filter(e => ['mob', 'prev'].includes(e.cat)).length * 2 > l.length) return null; // une séance de mobilité n'a pas besoin de ça
-  const z = {}, add = (k, v) => { k = VERS[k] || k; if (NOMS[k]) z[k] = (z[k] || 0) + v; };
+  const z = {}, add = (k, v) => { if (k === 'u') return; k = VERS[k] || k; if (NOMS[k]) z[k] = (z[k] || 0) + (k === 'b' ? v / 2 : v); };
   l.forEach((e, n) => { const w = n < 2 ? 2 : 1; for (const [k, v] of Object.entries(loadOf(e))) add(k, v * w); musclesOf(e).fort.forEach(m => { add(MUSCLE[m], w); if (MUSCLE[m] === 'e') add('t', w / 2); }); }); // pousser demande aussi un haut du dos mobile
   return { z, saut: l.some(e => ['Détente', 'Pliométrie', 'Appuis et vitesse'].includes(e.group)), eux: l };
 }
@@ -65,22 +67,24 @@ export function choisir(b, o) {
   // Matériel non renseigné : un mur, ou ce que la séance utilise déjà
   const mat = e => o.gear ? o.gear(e) : e.equip.every(q => q === 'mur' || eux.has(q));
   const ok = g => { const e = o.exo(g.id); return !e.gone && !deja.has(g.id) && (g.appui || mat(e)) && !hits(e, o.gene || []).length && (!b.dehors || g.dehors) && (!g.saut || b.saut) && (!g.sport || b.sport); };
-  const but0 = { ...z }, utile = g => Object.entries(g.z).some(([k, v]) => v === Math.max(...Object.values(g.z)) && but0[k] > .3); // le premier rôle du geste doit servir à la séance
+  const but0 = { ...z }, utile = g => Object.entries(g.z).some(([k, v]) => v === Math.max(...Object.values(g.z)) && but0[k] > .35); // le premier rôle du geste doit servir à la séance
   const pris = [], prendre = (l, n) => {
     for (; n > 0; n--) {
       const note = g => Object.entries(g.z).reduce((s, [k, v]) => s + (z[k] || 0) * v, .3) * (vus.slice(0, 7).includes(g.id) ? .45 : vus.includes(g.id) ? .75 : 1);
-      const g = l.filter(x => ok(x) && !pris.includes(x) && (l === GESTES.route || utile(x)) && !(x.torsion && pris.some(p => p.torsion))).map(x => [x, note(x)]).sort((x, y) => y[1] - x[1])[0]; if (!g) return;
+      const g = l.filter(x => ok(x) && !pris.includes(x) && (GESTES.route.includes(x) || utile(x)) && !(x.torsion && pris.some(p => p.torsion))).map(x => [x, note(x)]).sort((x, y) => y[1] - x[1])[0]; if (!g) return;
       pris.push(g[0]); for (const [k, v] of Object.entries(g[0].z)) if (z[k]) z[k] *= 1 - v * .22; // une zone préparée laisse la place aux autres
     }
   };
-  prendre(GESTES.route, 2); prendre(GESTES.mobile, 3); if (b.saut) prendre(GESTES.final, 1); prendre(GESTES.actif, 7 - pris.length);
+  const [vif, calme] = [true, false].map(s => GESTES.route.filter(g => !!g.saut === s));
+  prendre(calme, 1); prendre(b.saut ? vif : calme, 1); prendre(GESTES.mobile, 3); if (b.saut) prendre(GESTES.final, 1); prendre(GESTES.actif, 7 - pris.length);
   if (pris.length < 7) prendre(GESTES.mobile, 7 - pris.length);
   if (pris.length < 4) return null;
-  // On ne descend au sol qu'une fois : debout, puis à quatre pattes, puis au sol, puis debout
-  const rang = g => GESTES.route.includes(g) ? 0 : GESTES.final.includes(g) ? 5 : { q: 1, s: 2, d: 3 }[g.pos] + (g.pos === 'd' && GESTES.actif.includes(g) ? 1 : 0);
-  const st = pris.map((g, i) => [g, i]).sort((x, y) => rang(x[0]) - rang(y[0]) || x[1] - y[1]).map(([g]) => ({ n: o.exo(g.id).name, u: 't', v: g.saut && GESTES.final.includes(g) ? 20 : g.c ? 50 : 40, z: 2, x: g.id, ...(g.c && { c: 1 }) }));
-  const but = Object.entries(b.z).filter(([k]) => pris.some(g => g.z[k])  && !(o.gene || []).some(g => (VERS[g.z] || g.z) === k)).sort((x, y) => y[1] - x[1]).slice(0, 2).map(([k]) => NOMS[k]);
-  return { st, min: Math.max(1, Math.round(st.reduce((s, x) => s + x.v, 0) / 60)), but: but.join(' et ') };
+  // On ne descend au sol qu'une fois : debout, puis à quatre pattes, puis au sol, puis debout. Le plus vif à la fin, une fois chaud
+  const rang = g => calme.includes(g) ? g.mains ? .5 : 0 : vif.includes(g) ? 4.5 : GESTES.final.includes(g) ? 5 : { q: 1, s: 2, d: 3 }[g.pos] + (g.pos === 'd' && GESTES.actif.includes(g) ? 1 : 0);
+  const st = pris.map((g, i) => [g, i]).sort((x, y) => rang(x[0]) - rang(y[0]) || x[1] - y[1]).map(([g]) => ({ n: CLAIR[g.id] || o.exo(g.id).name, u: 't', v: g.saut ? 20 : g.c ? 50 : 40, z: 2, x: g.id, ...(g.c && { c: 1 }) }));
+  const but = Object.entries(b.z).filter(([k]) => pris.some(g => g.z[k]) && !(o.gene || []).some(g => (VERS[g.z] || g.z) === k)).sort((x, y) => y[1] - x[1]);
+  const haut = Math.max(0, ...but.filter(([k]) => 'etp'.includes(k)).map(x => x[1])), bas = Math.max(0, ...but.filter(([k]) => 'higk'.includes(k)).map(x => x[1])); // full body
+  return { st, min: Math.max(1, Math.round(st.reduce((s, x) => s + x.v, 0) / 60)), but: !b.sport && Math.min(haut, bas) > .6 * Math.max(haut, bas) ? 'tout le corps' : but.slice(0, 2).map(([k]) => NOMS[k]).join(' et ') };
 }
 
 // Réglage gardé : n fois de suite où la proposition a été laissée de côté, v gestes des deux dernières fois
