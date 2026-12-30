@@ -99,6 +99,10 @@ Lancer : `npx http-server`. Tester : `npm test`. Après chaque modification : `n
 
 Pour brancher une démonstration 3D, ajoute la clé et l'identifiant de l'animation dans `js/gestes-demo.js`. Le bouton 3D apparaît partout où le geste est listé. `tests/gestes.test.js` vérifie les noms, les consignes et les démonstrations.
 
+## Signaler un problème
+
+`js/signaler.js` contient la feuille « Un truc cloche ? » et rattrape les erreurs. Il est importé en premier dans `js/app.js`. Une erreur est notée sans rien afficher (`note`), sauf si un écran entier ne peut pas être dessiné (`tente`). Le message part par le menu de partage, jamais tout seul. Il ne contient que l’écran, la version, l’appareil et la dernière erreur : n’y ajouter aucune donnée de la personne, et passer toute erreur par `propre`, car le navigateur cite parfois des données dans ses messages. Aucun destinataire dans le code.
+
 ## Mode démo
 
 Réglages, « Mode démo » : l’appli se remplit d’un an de sport inventé, calé sur la date du jour, pour voir chaque écran avec assez de données. `js/demo.js` fabrique tout (rien n’est embarqué, les photos sont dessinées).

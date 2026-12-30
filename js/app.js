@@ -1,3 +1,4 @@
+import { signalerUI } from './signaler.js';
 import { CATS, EQUIP, EXOS, SKILLS, TEMPLATES, TESTS, TOP, slug } from './exos.js';
 import * as L from './logic.js';
 import * as M from './matchs.js';
@@ -1328,7 +1329,7 @@ const vHist = () => { const all = acts(), ids = [...new Set(all.map(a => a.sp))]
 
 // ---------- Réglages
 const vSet = () => { const as = acts(); return top('Profil et réglages', '', 'hist') +
-  `<section class="pid"><i class="ava">${ava()}</i><div><h2>${S.set.me ? esc(S.set.me) : 'Ton profil'}</h2><p class="sub">${as.length ? `${pl(as.length, 'activité')}, ${L.dur(as.reduce((n, a) => n + a.min, 0))} depuis ${fdate(as.at(-1).date, { month: 'long', year: 'numeric' })}` : 'Tout reste sur ce téléphone.'}</p></div></section>${GU.box()}
+  `<section class="pid"><i class="ava">${ava()}</i><div><h2>${S.set.me ? esc(S.set.me) : 'Ton profil'}</h2><p class="sub">${as.length ? `${pl(as.length, 'activité')}, ${L.dur(as.reduce((n, a) => n + a.min, 0))} depuis ${fdate(as.at(-1).date, { month: 'long', year: 'numeric' })}` : 'Tout reste sur ce téléphone.'}</p></div></section>${GU.box()}${SG.lien()}
   <section><h2>Pendant la séance</h2><label class="sw"><span>Sons du repos et des circuits</span><input type="checkbox" data-c="set" data-f="sound" ${S.set.sound ? 'checked' : ''}></label><label class="sw"><span>Vibrations du repos et des circuits</span><input type="checkbox" data-c="set" data-f="vib" ${S.set.vib ? 'checked' : ''}></label>
   <label class="sw"><span>Voix pendant la séance</span><input type="checkbox" data-c="voiceS" ${S.set.voice ? 'checked' : ''}></label>${volRow()}
   <div class="fld">Continuer écran verrouillé${seg('bgM', S.set.bg, FD.MODES)}</div><p class="sub">${BGT[S.set.bg]}</p>${S.set.bg === 'off' ? '' : btn('bgT', 'Tester sur ce téléphone', 'soft')}
@@ -1870,6 +1871,10 @@ async function exportData() {
 const FU = formeUI({ S: () => S, save, render, top, btn, seg, acts, today, fcMax, fdate, fatTxt, demoBar, fatigue: BI.fatigue, charts: f => charts.push(f) });
 Object.assign(A, FU.acts);
 
+// Signaler un problème, et rattraper un écran qui plante
+const SG = signalerUI({ btn, ic, esc, head, open, close, toast, toastIn, sheet, reduit: PH.shrink, DEMO: MO.DEMO, redraw: f => { if (sheet.open && sheetFn === f) drawSheet(); }, version: () => { askVer(); return ver ? `${ver.v}, ${fdate(dkey(+new Date(ver.t)), { day: 'numeric', month: 'long' })}` : ''; } });
+Object.assign(A, SG.acts);
+
 // ---------- Rendu
 const V = { aujourdhui: vHome, seances: vTpls, sport: vSeq, modif: vSeq, guide: () => GE.html() || vRun(), seance: vTpl, edit: vTpl, exos: vExos, exo: vExo, figures: vSkills, figure: vSkill, planning: vPlan, live: () => GE.html() || vLive(), bilan: vLog, fin: vFin, progres: vProg, historique: vHist, mesure: vMeas, corps: vBody, profil: vSet, records: vRec, objectifs: vObj, muscles: vMus, programmes: vProgs, programme: vProgr, etape: vPgWk, forme: () => FU.view(), semaine: vWeek, mois: vRecap('month'), annee: vRecap('year'), retro: id => RU.view(id), ajout: vAdd, defi: vDefi, reglages: vSet };
 const TAB = { aujourdhui: 0, fin: 0, planning: 1, seances: 1, sport: 1, modif: 1, seance: 1, edit: 1, exos: 1, exo: 1, figures: 1, figure: 1, programmes: 1, programme: 1, etape: 1, ajout: 1, historique: 1, bilan: 1, progres: 2, muscles: 2, records: 2, corps: 2, mesure: 2, objectifs: 2, forme: 2, semaine: 2, mois: 2, annee: 2, retro: 2, defi: 2 };
@@ -1886,9 +1891,9 @@ function dessine() {
   if (!['edit', 'modif', 'seance', 'sport'].includes(r)) edRet = '';
   tnOk = false; C.reset(); charts = []; L.setBody(S.meas.filter(m => m.k === 'poids'));
   const chipX = [...main.querySelectorAll('.chips')].map(c => c.scrollLeft);
-  main.innerHTML = f(id); main.className = 'v-' + (r === 'profil' ? 'reglages' : V[r] ? r : 'aujourdhui'); document.body.classList.toggle('inlive', r === 'live' || r === 'guide'); document.body.classList.toggle('inwel', !S.sports && f === vHome);
+  main.innerHTML = SG.tente(f, id); main.className = 'v-' + (r === 'profil' ? 'reglages' : V[r] ? r : 'aujourdhui'); document.body.classList.toggle('inlive', r === 'live' || r === 'guide'); document.body.classList.toggle('inwel', !S.sports && f === vHome);
   nav.innerHTML = `<div>${NAV.map(([h, i, n], k) => `<a href="#${h}" ${TAB[r] === k || (!V[r] && !k) ? 'aria-current="page"' : ''}>${ic(i)}<span>${n}</span>${!k && (S.live || S.run) ? '<i></i>' : ''}</a>`).join('')}<button class="addb" data-a="add" aria-label="Commencer ou noter">${ic('plus')}</button></div>`;
-  charts.forEach(c => c()); pics(main);
+  charts.forEach(SG.sur); pics(main);
   if (lastR !== location.hash) { main.querySelectorAll('.chips.scroll').forEach(c => { const b = c.querySelector('[aria-pressed=true]'); if (b && b.offsetLeft - c.offsetLeft + b.offsetWidth > c.clientWidth) c.scrollLeft = b.offsetLeft - c.offsetLeft - 40; }); scrollTo(0, PA.hauteur()); lastR = location.hash; }
   else { main.querySelectorAll('.chips').forEach((c, i) => { c.scrollLeft = chipX[i] || 0; }); if (key) (key[0] === '#' ? document.getElementById(key.slice(1)) : [...main.querySelectorAll('[data-a]')].find(b => JSON.stringify({ ...b.dataset }) === key))?.focus({ preventScroll: true }); }
   tick(); wake();
