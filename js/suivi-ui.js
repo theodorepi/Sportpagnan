@@ -1,31 +1,33 @@
-// Écrans « Avant / après » (#suivi) et prise de vue (#suivi-photo). d : outils fournis par app.js. Rangement et calculs dans suivi.js
+// Écrans « Photos de suivi » (#suivi) et prise de vue (#suivi-photo). d : outils fournis par app.js. Rangement et calculs dans suivi.js
 import * as SV from './suivi.js';
 import * as PH from './photos.js';
+import { DEMO } from './mode.js';
 
 const P = { oeil: 'M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z', tourne: 'M4 10V8a2 2 0 0 1 2-2h11l-3-3M20 14v2a2 2 0 0 1-2 2H7l3 3', calque: 'M12 4 3 9l9 5 9-5zM3 14l9 5 9-5', galerie: 'M4 5h16v14H4zM4 16l5-5 4 4 2.500-2.500L20 17M15.500 9v.01', tire: 'M9 8l-4 4 4 4M15 8l4 4-4 4' };
 export function suiviUI(d) {
-  const { ic, ico, btn, seg, head, esc, pl, nf, top, open, close, toast, render, route, uid, today, date, dcourt, poids, revient, apres } = d;
+  const { ic, ico, btn, seg, head, esc, pl, nf, top, open, close, toast, render, route, uid, today, dcourt, revient, apres } = d;
   const pi = n => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="${P[n]}"/></svg>`, nom = v => SV.VUES.find(x => x[0] === v)[1], $ = s => document.querySelector(s);
   let L = null, vue = '', montre = false, A = '', B = '', cut = 50, C = null, inc = false, partis = null, charge = null, panne = false;
   const urls = new Map(), oublie = () => { urls.forEach(u => URL.revokeObjectURL(u)); urls.clear(); };
   const url = async x => { if (!urls.has(x.id)) { const b = await SV.image(x); if (!urls.has(x.id)) urls.set(x.id, URL.createObjectURL(b)); } return urls.get(x.id); };
-  const lit = () => charge ||= SV.liste().then(l => { L = l; panne = false; }, () => { L = []; panne = true; }).finally(() => { charge = null; });
+  const lit = () => charge ||= SV.liste().then(l => { L = l; panne = false; urls.forEach((u, id) => { if (!l.some(x => x.id === id)) { URL.revokeObjectURL(u); urls.delete(id); } }); }, () => { L = []; panne = true; }).finally(() => { charge = null; });
   const n = () => L?.length || 0, mo = l => { const b = l.reduce((s, x) => s + (x.blob?.size || 0), 0); return b ? `${nf(Math.max(.1, b / 1e6), 1)}\u00a0Mo` : ''; };
   // Les images ne sont mises dans la page qu'une fois demandées
   const pose = box => box.querySelectorAll('img[data-sv]:not([src])').forEach(async i => { const x = L?.find(q => q.id === i.dataset.sv); try { i.src = await url(x); } catch { i.alt = 'Photo illisible'; } });
   const img = (x, cls = '') => `<img class="${cls}" data-sv="${x.id}" ${urls.has(x.id) ? `src="${urls.get(x.id)}"` : ''} alt="${nom(x.v)}, ${dcourt(x.d)}" draggable="false">`;
 
   // ---------- Comparer
-  const kg = x => { const p = SV.poidsLe(poids(), x.d); return p ? `${nf(p.v, 1)} kg${p.d === x.d ? '' : ` le ${date(p.d, { day: 'numeric', month: 'short' })}`}` : ''; };
-  const quand = (x, l, a, nm) => `<label><span class="vh">${nm}</span>${l.length > 2 ? `<select data-c="${a}">${l.map(o => `<option value="${o.id}" ${o === x ? 'selected' : ''}>${dcourt(o.d)}</option>`).join('')}</select>` : `<b>${dcourt(x.d)}</b>`}<span>${kg(x)}</span></label>`;
+  const quand = (x, l, a, nm) => `<label><span class="vh">${nm}</span>${l.length > 2 ? `<select data-c="${a}">${l.map(o => `<option value="${o.id}" ${o === x ? 'selected' : ''}>${dcourt(o.d)}</option>`).join('')}</select>` : `<b>${dcourt(x.d)}</b>`}</label>`;
   function compare() {
-    if (!n()) return top('Avant / après', '', 'hist~corps') + (panne ? '<p>Tes photos ne peuvent pas être lues ici. Ce navigateur bloque peut-être le stockage.</p>' : `<section class="svi"><p>Une photo de temps en temps, au même endroit et à la même lumière. La précédente s’affiche en transparence pour te replacer.</p><p class="sub">Tes photos restent sur ce téléphone, à part du reste : jamais dans une image partagée, un lien ou une rétrospective.</p></section><div class="bar">${btn('svCam', `${ic('cam')}Prendre une photo`, 'main')}</div>`);
+    if (!n()) return top('Photos de suivi', '', 'hist~corps') + (panne ? '<p>Tes photos ne peuvent pas être lues ici. Ce navigateur bloque peut-être le stockage.</p>' : `<section class="svi"><p>Une photo de temps en temps, au même endroit et à la même lumière. La précédente s’affiche en transparence pour te replacer.</p><p class="sub">Tes photos restent sur ce téléphone : jamais dans une image partagée, un lien ou une rétrospective. Pour ne pas les perdre avec lui, ajoute-les à une sauvegarde.</p></section><div class="bar">${btn('svCam', `${ic('cam')}Prendre une photo`, 'main')}</div>`);
     const l = L.filter(x => x.v === vue), p = SV.paire(L, vue, A, B); apres(() => pose(document));
-    return top('Avant / après', ico('svList', 'list', 'Toutes les photos'), 'hist~corps') + seg('svVue', vue, SV.VUES) + (p.length ? `<div class="svs${montre ? ' vu' : ''}" style="--c:${cut}%">
+    return top('Photos de suivi', ico('svList', 'list', 'Toutes les photos'), 'hist~corps') + seg('svVue', vue, SV.VUES) + (p.length ? `<div class="svs${montre ? ' vu' : ''}" style="--c:${cut}%">
       ${montre ? img(p.at(-1)) + (p[1] ? img(p[0], 'avt') + `<div class="svh" role="slider" tabindex="0" aria-label="Avant ou après" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${cut}">${pi('tire')}</div>` : '') : btn('svVoir', `${pi('oeil')}Afficher`, 'soft')}
       <div class="svd">${quand(p[0], l, 'svA', p[1] ? 'Avant' : 'Date')}${p[1] ? quand(p[1], l, 'svB', 'Après') : ''}</div></div>${p[1] ? '' : '<p class="sub">La prochaine se prendra par-dessus celle-ci, pour garder le même cadrage.</p>'}` : `<p class="sub svn">Pas encore de photo de ${nom(vue).toLowerCase()}.</p>`) + `<div class="bar">${btn('svCam', `${ic('cam')}Prendre une photo`, 'main')}</div>`;
   }
   const coupe = v => { cut = Math.round(Math.min(100, Math.max(0, v))); $('.svs')?.style.setProperty('--c', cut + '%'); $('.svh')?.setAttribute('aria-valuenow', cut); };
+  // Pas de menu « Partager l'image » ou « Télécharger » en gardant le doigt sur une photo
+  document.addEventListener('contextmenu', e => { if (e.target.closest?.('.svs,.svl,.svf')) e.preventDefault(); });
   document.addEventListener('keydown', e => { const k = { ArrowLeft: -5, ArrowRight: 5 }[e.key]; if (k && e.target.matches?.('.svh')) { e.preventDefault(); coupe(cut + k); } });
 
   // ---------- Prendre une photo. C.m : cam (appareil photo), cadre (placer l'image), non (appareil photo refusé ou absent)
@@ -40,7 +42,7 @@ export function suiviUI(d) {
       <div class="svf${mir}">${C.m === 'cam' ? '' : C.m === 'cadre' ? `<img class="svm" src="${C.src}" alt="Ta photo" draggable="false">` : `<div class="svx"><p>${C.err}</p></div>`}${C.m !== 'non' && g && C.ghost ? img(g, 'gh') : ''}${C.m === 'cam' && !g ? '<div class="svg" aria-hidden="true"><span>Tête</span><span>Pieds</span></div>' : ''}<b class="svt" aria-live="assertive"></b></div>
       <footer>${C.m === 'cam' ? `${seg('svT', C.t, [[0, 'Tout de suite'], [3, '3 s'], [10, '10 s']]).replace('role="group"', 'role="group" aria-label="Minuteur"')}<div class="svb">${file('icb', '')}<button class="svo" data-a="svTire" aria-label="Prendre la photo" ${C.vid?.videoWidth && C.flux ? '' : 'disabled'}><i></i></button>${C.deux ? `<button class="icb" data-a="svTourne" aria-label="Changer de caméra">${pi('tourne')}</button>` : '<i></i>'}</div>`
         : C.m === 'non' ? `<div class="stack">${file('btn main', 'Choisir une image')}${btn('svEncore', 'Réessayer', 'soft')}</div>`
-        : `<div class="svz">${C.own ? `<label>Prise le<input type="date" id="svdt" value="${jour}" max="${today()}" data-c="svDate"></label>` : ''}<label>Zoom<input type="range" id="svk" min="50" max="400" value="${Math.round(C.k * 100)}"></label></div><p class="sub" id="svz" role="alert">${C.dit || (deja ? 'Elle remplacera la photo déjà prise ce jour-là.' : g ? 'Glisse l’image pour la poser sur celle en transparence.' : 'Glisse l’image pour la cadrer.')}</p><div class="two">${btn('svRefait', C.own ? 'Annuler' : 'Refaire', 'soft')}${btn('svGarde', deja ? 'Remplacer' : 'Garder', 'main')}</div>`}</footer></div>`;
+        : `<div class="svz">${C.own ? `<label>Prise le<input type="date" id="svdt" value="${jour}" max="${today()}" data-c="svDate"></label>` : ''}<label>Zoom<input type="range" id="svk" min="50" max="400" value="${Math.round(C.k * 100)}"></label></div><p class="sub" id="svz" role="alert">${C.dit || (deja ? 'Elle remplacera la photo déjà prise ce jour-là.' : g ? 'Glisse l’image pour la poser sur celle en transparence.' : 'Glisse l’image pour la cadrer.')}${C.own ? ' L’original reste dans ta galerie.' : ''}</p><div class="two">${btn('svRefait', C.own ? 'Annuler' : 'Refaire', 'soft')}${btn('svGarde', deja ? 'Remplacer' : 'Garder', 'main')}</div>`}</footer></div>`;
   }
   const refus = e => e?.name === 'NotAllowedError' || e?.name === 'SecurityError' ? 'L’appareil photo est bloqué pour l’appli. Autorise-le dans les réglages de ton navigateur, ou choisis une image de ta galerie.' : e?.name === 'NotReadableError' ? 'L’appareil photo est déjà pris par une autre appli. Ferme-la, ou choisis une image de ta galerie.' : 'Aucun appareil photo n’est disponible ici. Choisis une image de ta galerie.';
   async function filme() {
@@ -105,34 +107,38 @@ export function suiviUI(d) {
 
   // Quitter l'écran ou l'appli cache tout et coupe l'appareil photo
   const cache = () => { montre = false; oublie(); };
-  addEventListener('hashchange', () => { const [r, id] = route(); if (r !== 'suivi' || id !== 'photo') quitte(); if (r !== 'suivi') { cache(); A = B = ''; cut = 50; } });
+  addEventListener('hashchange', () => { const [r, id] = route(); if (r !== 'suivi' || id !== 'photo') quitte(); if (r !== 'suivi') { cache(); A = B = ''; cut = 50; L = null; } });
   document.addEventListener('visibilitychange', () => {
     if (route()[0] !== 'suivi') return; $('.svc')?.classList.toggle('abs', document.hidden);
     // Pendant une prise de vue, l'écran n'est pas redessiné : la galerie ouverte rend son image au bouton d'origine
-    if (!document.hidden) { if (C) setTimeout(() => { if (C?.m === 'cam') filme(); }, 500); return; }
+    if (!document.hidden) { if (C) setTimeout(() => { if (C?.m === 'cam') filme(); }, 500); else if (!d.feuille()) lit().then(() => { if (route()[0] === 'suivi' && !C) render(); }); return; }
     if (C) { stop(); dit(''); } else if (montre) { if (d.feuille()) close(); cache(); render(); }
   });
   addEventListener('pagehide', stop);
 
   // ---------- Toutes les photos
-  const tout = () => head('Tes photos de suivi') + `<ul class="svl">${[...L].sort((a, b) => a.d < b.d ? 1 : a.d > b.d ? -1 : 0).map(x => `<li>${montre ? img(x) : ''}<span><b>${dcourt(x.d)}</b><span>${nom(x.v)}</span></span>${ico('svDel', 'trash', `Supprimer ${nom(x.v)}, ${dcourt(x.d)}`, `data-id="${x.id}"`)}</li>`).join('')}</ul><p class="sub">${[pl(n(), 'photo'), mo(L)].filter(Boolean).join(', ')}, seulement sur ce téléphone.</p>${btn('svVide', 'Tout supprimer', 'soft')}`;
-  const sur = () => head('Supprimer tes photos de suivi ?') + `<p>${n() > 1 ? `Les ${n()} photos seront effacées` : 'La photo sera effacée'} de ce téléphone. Une sauvegarde qui les contient ne change pas.</p><div class="bar">${btn('close', 'Annuler', 'soft')}${btn('svVideOk', 'Supprimer', 'main')}</div>`;
-  const ote = async (l, msg) => { try { await SV.range([], l.map(x => x.id)); } catch { return toast('La suppression n’a pas marché. Réessaie.'); } await lit(); partis = l; if (l.length === 1 && !L.some(x => x.v === vue)) vue = L.at(-1)?.v || ''; close(); render(); toast(msg, '<button data-a="svRend">Annuler</button>'); };
+  const tout = () => head('Toutes les photos') + `<ul class="svl">${[...L].sort((a, b) => a.d < b.d ? 1 : a.d > b.d ? -1 : 0).map(x => `<li>${montre ? img(x) : ''}<span><b>${dcourt(x.d)}</b><span>${nom(x.v)}</span></span>${ico('svDel', 'trash', `Supprimer ${nom(x.v)}, ${dcourt(x.d)}`, `data-id="${x.id}"`)}</li>`).join('')}</ul><p class="sub">${[pl(n(), 'photo'), mo(L)].filter(Boolean).join(', ')}, seulement sur ce téléphone.</p><div class="${DEMO ? 'stack' : 'two'}">${btn('svVide', 'Tout supprimer', 'soft')}${DEMO ? '' : btn('svSauve', 'Sauvegarder', 'soft')}</div>`;
+  const sur = () => head('Supprimer tes photos de suivi ?') + `<p>${n() > 1 ? `Les ${n()} photos seront effacées` : 'La photo sera effacée'} de ce téléphone pour de bon. Seuls restent les fichiers de sauvegarde et les originaux de ta galerie.</p><div class="bar">${btn('close', 'Annuler', 'soft')}${btn('svVideOk', 'Supprimer', 'main')}</div>`;
+  let oubli = 0;
+  const ote = async (l, msg) => { try { await SV.range([], l.map(x => x.id)); } catch { return toast('La suppression n’a pas marché. Réessaie.'); } await lit(); partis = l; clearTimeout(oubli); oubli = setTimeout(() => { partis = null; }, 7000); // après « Annuler », plus aucune trace en mémoire
+    if (l.length === 1 && !L.some(x => x.v === vue)) vue = L.at(-1)?.v || ''; close(); render(); toast(msg, '<button data-a="svRend">Annuler</button>'); };
 
   const view = id => {
-    if (!L) { lit().then(() => { if (route()[0] === 'suivi') render(); }); return top('Avant / après', '', 'hist~corps'); }
+    if (!L) { lit().then(() => { if (route()[0] === 'suivi') render(); }); return top('Photos de suivi', '', 'hist~corps'); }
     vue ||= L.find(x => x.d === L.at(-1).d)?.v || 'f'; return id === 'photo' ? camera() : compare();
   };
   return {
     view, occupe: () => !!C,
     // La ligne de l'écran Corps : jamais d'image, seulement leur nombre
-    porte: () => { const t = () => n() ? `${pl(n(), 'photo')}, la dernière le ${dcourt(L.at(-1).d)}` : 'Seulement sur ce téléphone, jamais partagées'; if (!L) lit().then(() => { const e = $('#svn'); if (e) e.textContent = t(); }); return `<section class="pan"><ul class="rows"><li><button data-a="go" data-to="suivi"><b>Photos avant / après</b><span id="svn">${L ? t() : ' '}</span>${ic('cam')}</button></li></ul></section>`; },
+    porte: () => { const t = () => n() ? `${pl(n(), 'photo')}, la dernière le ${dcourt(L.at(-1).d)}` : 'Seulement sur ce téléphone, jamais partagées'; if (!L) lit().then(() => { const e = $('#svn'); if (e) e.textContent = t(); }); return `<section class="pan"><ul class="rows"><li><button data-a="go" data-to="suivi"><b>Photos de suivi</b><span id="svn">${L ? t() : ' '}</span>${ic('cam')}</button></li></ul></section>`; },
+    // Réglages, « Tes données » : dit qu'elles ne partent pas avec le reste
+    note: () => { const t = () => n() ? ' Tes photos de suivi n’y sont que si tu les ajoutes.' : ''; if (!L) lit().then(() => { const e = $('#svr'); if (e) e.textContent = t(); }); return `<span id="svr">${t()}</span>`; },
     // Sauvegarde par fichier : seulement si la case est cochée, à chaque fois
     pour: async oui => { inc = oui; await lit(); if (!inc || !n()) return null; const s = [], l = L; for (const x of l) s.push(`${JSON.stringify(x.id)}:${JSON.stringify(await PH.toText(await SV.image(x)))}`); return { suivi: SV.meta(l), photos: s }; },
     choix: () => n() ? `<label class="sw"><span>Ajouter ${n() > 1 ? `mes ${n()} photos` : 'ma photo'} de suivi${mo(L) ? ` (${mo(L)})` : ''}</span><input type="checkbox" data-c="svInc" ${inc ? 'checked' : ''}></label><p class="sub">${inc ? 'Toute personne qui ouvre ce fichier pourra les voir.' : 'Elles n’y sont pas : si tu perds ce téléphone, tu perds ces photos.'}</p>` : '',
     ok: SV.okSuivi, avis: o => o.suivi?.length ? `<p class="sub">${o.suivi.length > 1 ? `Les ${o.suivi.length} photos de suivi du fichier seront ajoutées` : 'La photo de suivi du fichier sera ajoutée'} à celles de ce téléphone.</p>` : '', reprend: async o => { const k = await SV.reprend(o); await lit(); return k; },
     acts: {
-      svCam: () => { d.go('suivi-photo'); }, svVoir: () => { montre = true; render(); }, svVue: b => { vue = b.v; A = B = ''; cut = 50; render(); }, svList: () => { open(tout); pose($('#sheet')); }, svDel: b => ote(L.filter(x => x.id === b.id), 'Photo supprimée.'), svVide: () => open(sur), svVideOk: () => ote(L, 'Photos supprimées.'),
+      svCam: () => { d.go('suivi-photo'); }, svVoir: () => { montre = true; render(); }, svVue: b => { vue = b.v; A = B = ''; cut = 50; render(); }, svList: () => { open(tout); pose($('#sheet')); }, svDel: b => ote(L.filter(x => x.id === b.id), 'Photo effacée de ce téléphone.'), svVide: () => open(sur), svSauve: () => d.sauver(true), svVideOk: () => ote(L, 'Photos effacées de ce téléphone.'),
       svRend: async () => { const l = partis; partis = null; if (!l) return; try { await SV.range(l); toast(l.length > 1 ? 'Photos remises.' : 'Photo remise.'); } catch { toast('La photo n’a pas pu être remise.'); } await lit(); if (route()[0] === 'suivi' || route()[0] === 'corps') render(); },
       svV: b => { C.v = b.v; vue = b.v; if (C.m === 'cam') { C.fin = 0; clearInterval(C.h); } render(); }, svT: b => { C.fin = 0; clearInterval(C.h); C.t = +b.v; render(); }, svGhost: () => { C.ghost = !C.ghost; render(); }, svTire: decompte, svTourne: () => { stop(); C.c = C.c === 'user' ? 'environment' : 'user'; render(); },
       svEncore: () => { C.m = 'cam'; render(); }, svRefait: () => { if (C.src) URL.revokeObjectURL(C.src); Object.assign(C, { m: 'cam', src: '', i: null, d: '', own: false, ghost: true, dit: '' }); render(); }, svGarde: (_, b) => garde(b),
