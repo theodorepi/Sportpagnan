@@ -15,6 +15,7 @@ import { okMat } from './forme.js';
 import { okBut } from './course.js';
 import { ZONES, okGene } from './gene.js';
 import { okRc } from './recu.js';
+import { okAmi, okLive, place, plat, seule } from './a-deux.js';
 import { CIRC, METRICS, dkey, okEf, undo } from './logic.js';
 
 const KEY = 'elan.v1';
@@ -31,6 +32,7 @@ const fresh = () => ({
   mat: [], // sommeil, courbatures et énergie du jour, voir forme.js
   gene: [], // gênes et blessures signalées, voir gene.js : ne quitte jamais le téléphone hors sauvegarde
   paus: [], // pauses déclarées et ce qu'elles ont retiré du planning, voir pause.js
+  duos: [], // partenaires de séance et leurs séries, voir a-deux.js : jamais dans les calculs
   goals: [], tv: 2, // version des séances modèles
   set: { sound: true, vib: true, step: 2.5, equip: null, bar: 20, plates: [25, 20, 15, 10, 5, 2.5, 1.25], reach: 0, team: '', rir: true, voice: false, vol: 1, fcm: 0, bg: 'mix' }, saved: 0,
 });
@@ -49,7 +51,8 @@ export function mend(s) {
   }
   for (const k in d.set) if (d.set[k] !== null && typeof s.set[k] !== typeof d.set[k] || Array.isArray(d.set[k]) && !Array.isArray(s.set[k])) s.set[k] = d.set[k];
   if (!obj(s.live) || !Array.isArray(s.live.items)) s.live = null; else s.live.items = work(s.live.items).filter(i => Array.isArray(i.sets));
-  if (!obj(s.run) || !Array.isArray(s.run.b)) s.run = null; else if (s.run.ech) { const v = s.run.suite; if (obj(v) && Array.isArray(v.items)) v.items = work(v.items).filter(i => Array.isArray(i.sets)); else if (!obj(v) || !Array.isArray(v.b)) s.run = null; } // échauffement en cours : la séance attend dedans
+  if (s.live && !okLive(s.live)) { lost++; seule(s.live); } keep('duos', okAmi);
+  if (!obj(s.run) || !Array.isArray(s.run.b)) s.run = null; else if (s.run.ech) { const v = s.run.suite; if (obj(v) && Array.isArray(v.items)) { v.items = work(v.items).filter(i => Array.isArray(i.sets)); if (!okLive(v)) { lost++; seule(v); } } else if (!obj(v) || !Array.isArray(v.b)) s.run = null; } // échauffement en cours : la séance attend dedans
   if (!obj(s.season) || !obj(s.season.days)) s.season = null;
   keep('logs', l => typeof l.t === 'number'); keep('plan', p => jour(p.date)); keep('events', e => jour(e.date)); keep('meas', m => jour(m.d) && typeof m.v === 'number');
   keep('paus', p => (p.pl ??= [], p.ev ??= [], p.mv ??= [], p.pf ??= {}, okPause(p))); s.paus.forEach(p => p.ev.forEach(e => fill(e, DEF.events)));
@@ -95,7 +98,7 @@ export const onSave = f => { after = f; };
 // Une autre fenêtre de l'appli (onglet, écran d'accueil) a pu enregistrer entre-temps : ses changements et ceux d'ici sont réunis, au lieu d'écraser les siens
 export function join() {
   if (DEMO) return false;
-  try { const now = box.get(KEY); if (!now || !raw || now === raw) return false; S = load(undo(JSON.parse(snapshot()), JSON.parse(raw), JSON.parse(now))); raw = now; return true; } catch { return false; }
+  try { const now = box.get(KEY); if (!now || !raw || now === raw) return false; const lis = t => { const o = JSON.parse(t); plat(o.live); plat(o.run?.suite); return o; }; S = load(undo(lis(snapshot()), lis(raw), lis(now))); place(S.live); place(S.run?.suite); raw = now; return true; } catch { return false; }
 }
 export function save() {
   join();
@@ -133,7 +136,7 @@ export const isBackup = o => {
     (!o.sports || (arr(o.sports) && o.sports.every(x => x === '' || id(x)))) && (o.mine ?? []).every(x => id(x.id) && str(x.name) && ['club', 'dist', 'temps'].includes(x.k)) &&
     [o.season, ...Object.values(o.seasons ?? {})].every(z => !z || (day(z.from) && day(z.to) && arr(z.off) && z.off.every(x => day(x.from) && day(x.to)) && Object.entries(z.days).every(([k, v]) => /^[0-6]$/.test(k) && typeof v.min === 'number' && str(v.h)))) && Object.keys(o.seasons ?? {}).every(x => x === '' || id(x)) &&
     Object.values(o.ex ?? {}).every(x => !!x && (x.def === undefined || (!!x.def && ['sets', 'lo', 'hi', 'rest'].every(k => num(x.def[k]))))) &&
-    (o.seqs ?? []).every(okSeq) && (o.pgs ?? []).every(okPlan) && (o.prog ?? []).every(x => okProg(x) && [...PROGS, ...(o.pgs ?? [])].some(p => p.id === x.p)) && (o.obj ?? []).every(okObj) && (o.defis ?? []).every(okDefi) && (o.gene ?? []).every(okGene) && (o.rc === undefined || (arr(o.rc) && o.rc.every(okRc))) && (o.mat === undefined || (arr(o.mat) && o.mat.every(okMat))) && [...o.logs, ...(o.events ?? [])].every(x => x.ph === undefined || (arr(x.ph) && x.ph.every(id))) &&
+    (o.seqs ?? []).every(okSeq) && (o.pgs ?? []).every(okPlan) && (o.prog ?? []).every(x => okProg(x) && [...PROGS, ...(o.pgs ?? [])].some(p => p.id === x.p)) && (o.obj ?? []).every(okObj) && (o.defis ?? []).every(okDefi) && (o.gene ?? []).every(okGene) && (o.rc === undefined || (arr(o.rc) && o.rc.every(okRc))) && (o.duos ?? []).every(okAmi) && okLive(o.live) && okLive(o.run?.suite) && (o.mat === undefined || (arr(o.mat) && o.mat.every(okMat))) && [...o.logs, ...(o.events ?? [])].every(x => x.ph === undefined || (arr(x.ph) && x.ph.every(id))) &&
     (o.goals ?? []).every(g => id(g.id) && id(g.key) && ['ex', 'meas'].includes(g.kind) && (g.kind === 'meas' ? TESTS.some(q => q.k === g.key) : Object.hasOwn(METRICS, g.m)) && num(g.v) && (g.v0 === null || num(g.v0)) && day(g.by) && day(g.d0)) &&
     (o.meas ?? []).every(m => id(m.id) && id(m.k) && day(m.d) && typeof m.v === 'number');
 };

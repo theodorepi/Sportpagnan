@@ -3,6 +3,7 @@
 // vue() dit quoi montrer, sans toucher à la page. Les actions sont celles de l'écran normal : ni les chronos ni l'audio ne changent ici.
 import * as L from './logic.js';
 import * as SQ from './seances.js';
+import * as DX from './a-deux.js';
 
 const { nf, clock, isSec } = L;
 export const TENIR = 600, GARDE = 1000; // appui à tenir pour valider ; délai où le bouton ignore les appuis quand il vient de changer de rôle
@@ -17,7 +18,7 @@ const serie = (it, c) => { const s = it.sets[c], l = it.sets.filter(x => !x.k); 
 function vueMuscu(v, now, { exo, isoFait }) {
   const it = v.items[v.cur]; if (!it) return null;
   const e = exo(it.ex), t = e.type, c = curSet(it), s = it.sets[c], base = { nom: e.name, ton: 'effort', k: `m${v.cur}.${c}` };
-  if (v.items.every(i => curSet(i) < 0)) return v.fin ? { ...base, ph: 'Séries finies', num: '✓', nom: `Ensuite : ${L.CIRC[v.fin.circ.m].name}`, act: [B('finGo', 'Continuer')] } : { ...base, ph: 'Séance finie', num: '✓', nom: 'Toutes les séries sont faites', act: [B('finish', 'Terminer')] };
+  if (DX.fini(v)) return v.fin ? { ...base, ph: 'Séries finies', num: '✓', nom: `Ensuite : ${L.CIRC[v.fin.circ.m].name}`, act: [B('finGo', 'Continuer')] } : { ...base, ph: 'Séance finie', num: '✓', nom: 'Toutes les séries sont faites', act: [B('finish', 'Terminer')] };
   if (v.restEnd) { const r = Math.max(0, (v.restEnd - now) / 1000); return { ...base, k: base.k + 'r', ton: 'repos', ph: 'Repos', num: chr(Math.ceil(r)), bar: r / v.restDur, suite: s ? `${serie(it, c)} : ${s.b} ${mot(e, s)}${charge(t, s) ? `, ${charge(t, s)}` : ''}` : '', act: [B('skip', 'Passer')] }; }
   if (c < 0) return { ...base, ph: 'Exercice fini', num: '✓', act: [B('next', 'Suivant')] };
   const o = { ...base, ph: serie(it, c), info: `Exercice ${of(v.cur + 1, v.items.length)}${v.side ? ', deuxième côté' : ''}`, det: charge(t, s) }, pause = court('autoStop', 'Pause');
@@ -31,7 +32,7 @@ function vueMuscu(v, now, { exo, isoFait }) {
     if (v.auto) return { ...o, k: o.k + 'h', num: chr(Math.max(0, Math.ceil(goal - el))), bar: 1 - el / goal, act: [pause] };
     return { ...o, k: o.k + 'h', num: chr(Math.floor(el)), bar: Math.min(1, el / goal), unit: `Objectif ${goal} s`, act: [B('valid', 'Fait')] };
   }
-  const but = { ...o, num: String(s.b), unit: mot(e, s) }, tout = v.items.every(i => isSec(exo(i.ex).type) || L.isIso(i.ef));
+  const but = { ...o, num: String(s.b), unit: mot(e, s) }, tout = !DX.on(v) && v.items.every(i => isSec(exo(i.ex).type) || L.isIso(i.ef));
   if (tout) return { ...but, k: o.k + 'a', act: [court('autoGo', 'Partir')] };
   if (isSec(t)) return { ...but, k: o.k + 's', act: [court('hold', 'Partir')] };
   if (L.isIso(it.ef) && isoFait !== o.k) return { ...but, k: o.k + 'i', act: [court('pace', 'Partir')] };
@@ -56,7 +57,7 @@ function vueGuide(v, now, { sport }) {
   return { ...o, num: q ? q[1] : String(x.v), unit: [{ m: 'mètres', km: 'kilomètres' }[q?.[2]] || q?.[2], clock(el)].filter(Boolean).join(' · '), act: [v.pausedAt ? court('runPause', 'Reprendre') : B('runNext', 'Fait')] };
 }
 // Ce que montre l'écran géant, ou null si l'écran normal doit reprendre la main (séance vide ou terminée)
-export const vue = (quoi, v, now, o) => !v ? null : quoi === 'guide' ? vueGuide(v, now, o) : v.circ ? vueCirc(v, now, o) : vueMuscu(v, now, o);
+export const vue = (quoi, v, now, o) => !v ? null : quoi === 'guide' ? vueGuide(v, now, o) : v.circ ? vueCirc(v, now, o) : DX.geant(v, vueMuscu(v, now, o), now);
 
 // Largeur approximative du chiffre, en em, pour qu'il remplisse l'écran sans jamais déborder
 export const large = n => Math.max(1.24, [...n].reduce((w, c) => w + (/\d/.test(c) ? .62 : c === '✓' ? 1 : .32), 0));

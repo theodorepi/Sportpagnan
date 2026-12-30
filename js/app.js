@@ -41,6 +41,7 @@ import { prepaUI } from './prepa-ui.js';
 import * as FI from './fin.js'; import * as OR from './ordre.js'; import { seul } from './propose.js'; import * as KE from './garder.js'; import { hits } from './gene.js';
 import { agendaUI } from './agenda.js'; import { agendaSync } from './agenda-sync.js';
 import * as GE from './geant.js';
+import * as DX from './a-deux.js'; import { deuxUI } from './a-deux-ui.js';
 import * as MO from './mode.js';
 import * as store from './store.js';
 import * as PA from './passage.js';
@@ -58,7 +59,7 @@ const cap = s => s[0].toUpperCase() + s.slice(1);
 const pl = (n, w, ws = w + 's') => `${nf(n, 0)} ${n < 2 ? w : ws}`;
 const go = h => { if (location.hash === '#' + h) render(); else location.hash = h; };
 
-const PATHS = { user: 'M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM4.500 20.500c.8-4 3.700-6 7.500-6s6.700 2 7.500 6',
+const PATHS = { duo: 'M9 5a3.500 3.500 0 1 0 0 7 3.500 3.500 0 0 0 0-7zM2.500 20c.5-3.600 3-5.500 6.500-5.500s6 1.900 6.500 5.500M15.500 5.300a3.500 3.500 0 0 1 0 6.400M18 15c2 .7 3.200 2.400 3.500 5', user: 'M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM4.500 20.500c.8-4 3.700-6 7.500-6s6.700 2 7.500 6',
   poids: 'M8 12h8M8 6v12M4.500 9v6M16 6v12M19.500 9v6', dl: 'M12 4v11M7 11l5 5 5-5M4 20h16', home: 'M4 11 12 4l8 7v9h-5v-6H9v6H4z', list: 'M5 5h6v6H5zM13 5h6v6h-6zM5 13h6v6H5zM13 13h6v6h-6z', cal: 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4',
   watch: 'M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10zM9 7.500l.500-4.500h5l.500 4.500M9 16.500l.500 4.500h5l.500-4.500M12 9.800V12l1.500 1', flag: 'M6 21V4M6 4.5h11l-2.5 4 2.5 4H6', chart: 'M4 20V10M10 20V4M16 20v-7M21 20H3', gear: 'M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4', plus: 'M12 5v14M5 12h14', minus: 'M5 12h14', left: 'm15 5-7 7 7 7', right: 'm9 5 7 7-7 7',
   grand: 'M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5', down: 'm5 9 7 7 7-7', up: 'm5 15 7-7 7 7', check: 'm5 12.5 4.5 4.5L19 7', search: 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-4-4', swap: 'M4 8h14l-4-4M20 16H6l4 4',
@@ -244,7 +245,7 @@ function vHome() {
   const its = dayItems(k), todo = its.filter(i => !i.done), one = v || r ? null : XP.big(its) || todo.find(i => i.e && CU.is(i.e)) || todo.find(i => i.p) || todo.find(i => seqOf(i.e)) || todo[0], now = todo.find(i => v ? i.p && (v.plan ? i.p.id === v.plan : i.p.tpl === v.tpl) : r?.suite?.plan ? i.p?.id === r.suite.plan : r?.ev && i.e?.id === r.ev), rest = its.filter(i => i !== one && i !== now); // la séance en cours est déjà en haut
   const box = (id, b, c, e = '') => `${id ? `<p class="kk">${chip(id, 'xs')}${esc(spName(id))}</p>` : ''}<div class="nw"><div><h2 class="${b.length > 9 ? b.length > 18 ? 'xl' : 'lg' : ''}">${b}</h2><p>${c}</p>${RV.who(one?.p || one?.e) ? `<p>${esc(RV.who(one.p || one.e))}</p>` : ''}</div></div>${e}`;
   let h, libre = '';
-  if (v) h = box('muscu', esc(v.name), `En cours, ${v.circ ? circTxt(v.circ) : pl(v.items.flatMap(i => i.sets).filter(s => s.ok).length, 'série validée', 'séries validées')}`, `<div class="ha">${btn('go', `${ic('play')}Reprendre`, 'go', 'data-to="live"')}</div>`);
+  if (v) h = box('muscu', esc(v.name), `En cours, ${v.circ ? circTxt(v.circ) : pl(DX.miens(v).filter(s => s.ok).length, 'série validée', 'séries validées')}`, `<div class="ha">${btn('go', `${ic('play')}Reprendre`, 'go', 'data-to="live"')}</div>`);
   else if (r) h = box(r.sp, esc(r.name), `${r.ech ? 'Échauffement' : 'En cours'}, ${r.done ? 'terminée, à noter' : `étape ${Math.min(r.n + 1, SQ.flat(r).length)} sur ${SQ.flat(r).length}`}`, `<div class="ha">${btn('go', `${ic('play')}Reprendre`, 'go', 'data-to="guide"')}</div>`);
   else if (one?.done) h = box(one.e.sp || 'volley', esc(one.name), `C’est noté · ${evDur(one.e)}`, XP.suite(one.e, 1));
   else if (one?.p) {
@@ -520,7 +521,7 @@ const defiSheet = () => { dBase(); const s = D.sp && spOf(D.sp), u = D.m === 'n'
 let G0 = null, G1 = '', opened = {}; // codes compressés déjà ouverts
 function vAdd(code) {
   if (code?.startsWith('z1') && opened[code] === undefined) { PT.open(code).then(c => { opened[code] = c; if (location.hash.slice(7) === code) render(); }); return top('Lecture du lien') + '<p class="sub">Un instant.</p>'; }
-  const r = G0 = PT.unpack(G1 = opened[code] ?? (code || '')); if (r?.k === 'p') return vAddPg(r); if (!r) return empty('Lien illisible', 'Ce lien est incomplet ou vient d’une version plus récente. Demande à ton ami de te le renvoyer, ou mets l’appli à jour.', btn('go', 'Aller à l’accueil', 'main', 'data-to="aujourdhui"'));
+  const r = G0 = PT.unpack(G1 = opened[code] ?? (code || '')); if (r?.k === 'p') return vAddPg(r); if (r?.k === 'l') return AD.recue(r); if (!r) return empty('Lien illisible', 'Ce lien est incomplet ou vient d’une version plus récente. Demande à ton ami de te le renvoyer, ou mets l’appli à jour.', btn('go', 'Aller à l’accueil', 'main', 'data-to="aujourdhui"'));
   if (r.k === 's') { const s = r.m ? { ...r.m, id: r.q.sp } : spOf(r.q.sp), t = SQ.total(r.q, s, usualPace(r.q.sp)), n = SQ.flat(r.q).length; return RQ.page({ r, code: G1, sol: r.m ? r.m.k : r.q.sp, titre: r.q.name, fig: [[L.dur(t.min), 'Durée prévue'], ...(t.km ? [[L.fmtKm(s, t.km), 'Distance']] : []), [nf(n, 0), n < 2 ? 'Étape' : 'Étapes']], corps: `${prof(r.q)}<section class="pan"><h2 class="vh">Déroulé</h2>${blocs(r.q)}</section>` }); }
   const all = [...r.t.items.map(i => [i, r.t]), ...(r.t.fin?.items || []).map(i => [i, r.t.fin])];
   return RQ.page({ r, code: G1, sol: r.t.circ ? 'circ' : hasSol(r.t.cat) ? r.t.cat : 'muscu', titre: r.t.name, fig: [[L.dur(mins(r.t)), 'Durée prévue'], [nf(all.length, 0), all.length < 2 ? 'Exercice' : 'Exercices'], r.t.circ ? [nf(r.t.circ.rounds, 0), r.t.circ.rounds < 2 ? 'Tour' : 'Tours'] : [nf(r.t.items.reduce((n, i) => n + i.sets, 0), 0), 'Séries']], corps: `<ol class="rows">${all.map(([i, t]) => { const e = r.x[i.ex] || exo(i.ex); return `<li><div class="rd"><b>${esc(e.name)}</b><span>${itemTxt(t, i, e)}</span></div></li>`; }).join('')}</ol>` });
@@ -922,8 +923,8 @@ const planMenu = id => () => { const p = S.plan.find(x => x.id === id), t = tpl(
   <div class="stack">${btn('start', 'Commencer maintenant', 'main', `data-id="${t.id}" data-plan="${id}"`)}${p.date <= today() && !p.log && !t.circ && t.items.length ? btn('gymPast', 'Déjà faite', 'soft', `data-id="${t.id}" data-plan="${id}"`) : ''}${p.log ? '' : rvBtn(p)}${btn('go', 'Modifier la séance', 'soft', `data-to="seance-${t.id}"`)}${btn('unplan', 'Retirer du calendrier', 'soft', `data-id="${id}"`)}${p.serie && S.plan.some(x => x.serie === p.serie && x.date > p.date && !x.log) ? btn('unplan', 'Retirer celle-ci et les suivantes', 'soft', `data-id="${id}" data-all="1"`) : ''}</div>`; };
 
 // ---------- Séance en cours
-const mkSets = (e, n, lo, ex, v = '') => { const last = L.historyOf(S.logs, ex, Infinity, v).filter(h => !h.circ).at(-1)?.work; return Array.from({ length: n }, (_, k) => { const s = last?.[Math.min(k, last.length - 1)]; const a = hasA(e.type) && e.type !== 'cht' && s ? s.a : 0; return { a, a0: a, b: s?.b || lo, ok: false }; }); };
-const mkItem = i => ({ ex: i.ex, lo: i.lo, hi: i.hi, rest: i.rest, ss: !!i.ss, ...(i.org !== undefined && { org: i.org }), ...(i.gn && { gn: 1 }), ...(i.sep && { sep: 1 }), ...(i.ef && L.canEf(exo(i.ex).type) && { ef: structuredClone(i.ef) }), sets: mkSets(exo(i.ex), i.sets, i.lo, i.ex, L.varOf(i)).map(s => isSec(exo(i.ex).type) ? { ...s, b: Math.max(i.lo, Math.min(i.hi || i.lo, s.b)) } : s) });
+const mkSets = (e, n, lo, ex, v = '', logs = S.logs) => { const last = L.historyOf(logs, ex, Infinity, v).filter(h => !h.circ).at(-1)?.work; return Array.from({ length: n }, (_, k) => { const s = last?.[Math.min(k, last.length - 1)]; const a = hasA(e.type) && e.type !== 'cht' && s ? s.a : 0; return { a, a0: a, b: s?.b || lo, ok: false }; }); };
+const mkItem = i => ({ ex: i.ex, lo: i.lo, hi: i.hi, rest: i.rest, ss: !!i.ss, ...(i.org !== undefined && { org: i.org }), ...(i.gn && { gn: 1 }), ...(i.sep && { sep: 1 }), ...(i.ef && L.canEf(exo(i.ex).type) && { ef: structuredClone(i.ef) }), sets: mkSets(exo(i.ex), i.sets, i.lo, i.ex, L.varOf(i), DX.logs()).map(s => isSec(exo(i.ex).type) ? { ...s, b: Math.max(i.lo, Math.min(i.hi || i.lo, s.b)) } : s) });
 // Réglages habituels d'un exercice : les derniers utilisés, sinon ceux d'une séance qui le contient déjà
 const pick4 = ({ sets, lo, hi, rest }) => ({ sets, lo, hi, rest }), keepDef = i => setX(i.ex, { def: pick4(i) });
 const defItem = ex => {
@@ -940,7 +941,7 @@ function begin(o, ok) {
   save(); close(); dockT = Date.now() + 700; go('live'); // un double appui sur « Commencer » ne valide pas la première série
 }
 // Séance entièrement en durée : efforts, repos et changements s'enchaînent sans toucher le téléphone
-const timed = v => !v.circ && v.items.length > 0 && v.items.every(i => isSec(exo(i.ex).type) || L.isIso(i.ef));
+const timed = v => !v.circ && !DX.on(v) && v.items.length > 0 && v.items.every(i => isSec(exo(i.ex).type) || L.isIso(i.ef));
 function autoNext(v, lead) { const it = v.items[v.cur], c = it ? curSet(it) : -1; v.hold = 0; v.pace = null; if (c < 0) { v.auto = 0; return; } const t = Date.now() + lead * 1000; if (isSec(exo(it.ex).type)) { v.hold = t; holdRang = false; holdB = 0; } else if (L.phases(it.ef).length) { v.pace = { n: v.cur, t: t - 3000, r: it.sets[c].b || it.lo }; paceK = -2; } else v.auto = 0; /* rien à chronométrer : la personne valide */ }
 // L'exercice affiché vient de changer : l'effort en cours s'arrête, et l'enchaînement repart sur le nouveau
 const relance = v => { v.hold = 0; v.pace = null; v.side = 0; if (v.auto && !v.restEnd) autoNext(v, 5); };
@@ -959,7 +960,7 @@ const rpRow = (it, e, r, s) => {
   if (it.rp === 1) return fait ? `<div class="rpr"><p>Reprise <i>${m.ici}</i></p><button class="lk" data-a="rpNo">Remettre ${m.was}</button></div>` : '';
   return it.rp === 0 || S.live.rp === 0 ? '' : `<div class="rpr"><button class="adv" data-a="rpOk">${dit}</button><button class="lk" data-a="rpNo">Garder ${m.was}</button></div>`;
 };
-const rirBar = s => `<div class="rir" role="group" aria-label="Répétitions encore possibles sur la série faite"><span>Il t'en restait ?</span>${[0, 1, 2, 3].map(n => `<button data-a="rir" data-v="${n}" aria-pressed="${s.r === n}">${n === 3 ? '3+' : n}</button>`).join('')}</div>`;
+const rirBar = (s, n, q) => `<div class="rir${q ? ` p${q}` : ''}" role="group" aria-label="Répétitions encore possibles sur la série faite"><span>${n ? `<b>${esc(n)}</b>, il` : 'Il'} t'en restait ?</span>${[0, 1, 2, 3].map(n => `<button data-a="rir" data-v="${n}" aria-pressed="${s.r === n}">${n === 3 ? '3+' : n}</button>`).join('')}</div>`;
 let cueOn = false, circK = -1, circB = 0;
 // ---------- Circuit chronométré
 const mkCirc = c => i => { const e = exo(i.ex), last = L.historyOf(S.logs, i.ex).filter(h => h.circ).at(-1)?.work[0]; return { ex: i.ex, lo: i.lo, hi: i.hi, rest: 0, ss: false, sets: [], a: hasA(e.type) && last ? last.a : 0, b: c.m === 'emom' ? i.lo : isSec(e.type) ? c.on : last?.b || i.lo }; };
@@ -994,49 +995,49 @@ function circTick(v, now) {
   const t = $('#ct'); if (!t) return; t.textContent = clock(left); $('#cb').style.width = p.left / s.dur * 100 + '%'; const cl = $('#cl'); if (cl) cl.textContent = clock(circTotal(v) - el);
 }
 function vLive() {
-  const v = S.live; if (v?.circ) return vCirc(v); if (!v) return empty('Aucune séance en cours', 'Choisis une séance pour commencer.', btn('choose', 'Choisir une séance', 'main'));
+  const v = S.live; if (v?.circ) return vCirc(v); if (!v) return empty('Aucune séance en cours', 'Choisis une séance pour commencer.', btn('choose', 'Choisir une séance', 'main')); DX.cale(v);
   const it = v.items[v.cur], headr = `<header class="top live">${ico('go', 'down', 'Réduire', 'data-to="aujourdhui"')}<h1>${esc(v.name)}<small id="el"></small></h1>${voiceB()}<button class="lk" data-a="finish">Terminer</button></header>`;
   if (!it) return headr + empty('Séance libre', 'Ajoute ton premier exercice pour démarrer.') + `<div class="dock">${btn('liveAdd', 'Ajouter un exercice', 'go')}</div>`;
-  const e = exo(it.ex), t = e.type, last = L.historyOf(S.logs, it.ex, Infinity, L.varOf(it)).filter(h => !h.circ).at(-1), c = curSet(it), pc = v.pace && v.pace.n === v.cur;
+  const e = exo(it.ex), t = e.type, last = L.historyOf(DX.logs(), it.ex, Infinity, L.varOf(it)).filter(h => !h.circ).at(-1), c = curSet(it), pc = v.pace && v.pace.n === v.cur;
   const w = n => it.sets.slice(0, n + 1).filter(s => !s.k).length, prev = it.sets.filter(s => s.ok && !s.k).at(-1), tg = { n: it.sets.filter(s => !s.k).length, lo: it.lo, hi: it.hi };
   // charge conseillée : d'après la série précédente, ou d'après la dernière séance avant la première série
-  const rp = c < 0 || it.sets[c].k || prev ? null : rpOf(it), sg = c < 0 || it.sets[c].k || rp ? null : prev ? it.sets[c].a === prev.a ? L.suggestNow(t, tg, prev, S.set.step) : null : L.suggest(t, tg, last, S.set.step), adv = sg && (['heavy', 'less'].includes(sg.why) ? it.sets[c].a > sg.a : it.sets[c].a < sg.a);
-  const asked = v.items.flatMap(i => i.sets).find(s => s.ask);
+  const rp = c < 0 || it.sets[c].k || prev || DX.lui(v) /* sa reprise à lui, on ne la connaît pas */ ? null : rpOf(it), sg = c < 0 || it.sets[c].k || rp ? null : prev ? it.sets[c].a === prev.a ? L.suggestNow(t, tg, prev, S.set.step) : null : L.suggest(t, tg, last, S.set.step), adv = sg && (['heavy', 'less'].includes(sg.why) ? it.sets[c].a > sg.a : it.sets[c].a < sg.a);
+  const asked = DX.tous(v).find(s => s.ask);
   const inp = (f, label, val) => `<div class="big${String(val).length > 4 ? ' lg' : ''}"><span>${label}</span><div>${ico('ls', 'minus', `${label} : moins`, `data-f="${f}" data-d="-1"`)}<input id="l${f}" data-i="ls" data-f="${f}" inputmode="decimal" value="${String(val).replace('.', ',')}" aria-label="${label}" autocomplete="off">${ico('ls', 'plus', `${label} : plus`, `data-f="${f}" data-d="1"`)}</div></div>`;
-  const nx = v.items[v.cur + 1], all = v.items.every(i => curSet(i) < 0);
-  return headr + `<div class="segs">${v.items.map((i, n) => `<button data-a="jump" data-n="${n}" aria-label="${esc(exo(i.ex).name)}" ${n === v.cur ? 'aria-current="true"' : ''}><i><u style="width:${i.sets.filter(s => s.ok).length / i.sets.length * 100}%"></u></i></button>`).join('')}</div>
-    ${(g => g.length > 1 ? `<p class="sst">${ic('link')}Superset, exercice ${g.indexOf(it) + 1} sur ${g.length}<button data-a="ssOff" data-n="${v.cur}" class="lk">Séparer</button></p>` : '')(L.groups(v.items).find(g => g.includes(it)))}<p class="nex">Exercice ${v.cur + 1} sur ${v.items.length}${GE.entree()}</p><div class="ttl"><h2 class="${e.name.length > 26 ? 'lg' : ''}">${esc(e.name)}</h2>${ico('liveMenu', 'dots', 'Actions sur l’exercice')}</div>
+  const nx = v.items[v.cur + 1], all = DX.fini(v);
+  return headr + DX.bande(v, esc) + `<div class="segs">${v.items.map((i, n) => `<button data-a="jump" data-n="${n}" aria-label="${esc(exo(i.ex).name)}" ${n === v.cur ? 'aria-current="true"' : ''}><i><u style="width:${i.sets.filter(s => s.ok).length / (i.sets.length || 1) * 100}%"></u></i></button>`).join('')}</div>
+    ${(g => g.length > 1 ? `<p class="sst">${ic('link')}Superset, exercice ${g.indexOf(it) + 1} sur ${g.length}<button data-a="ssOff" data-n="${v.cur}" class="lk">Séparer</button></p>` : '')(L.groups(v.items).find(g => g.includes(it)))}<p class="nex">Exercice ${v.cur + 1} sur ${v.items.length}${AD.entree(v)}${GE.entree()}</p><div class="ttl"><h2 class="${e.name.length > 26 ? 'lg' : ''}">${esc(e.name)}</h2>${ico('liveMenu', 'dots', 'Actions sur l’exercice')}</div>
     ${e.bar && c >= 0 ? `<button class="brr" id="plates" data-a="barre">${platesTxt(it.ex, it.sets[c].a)}</button>` : ''}
     <div class="goal"><p>Objectif ${fmtTarget(t, it)}${e.uni ? ' par côté' : ''}${it.ss && nx ? `, puis ${esc(exo(nx.ex).name)}` : ''}</p><button class="lk" data-a="cue" aria-expanded="${cueOn}">Consigne ${ic(cueOn ? 'up' : 'down')}</button></div>
     ${it.ef ? `<button class="efl" data-a="effLive">${ic('body')}<span>${cap(L.effTxt(it.ef))}</span>${ic('right')}</button>` : ''}${cueOn ? `<p class="cue">${enName(e) ? `<span lang="en">${enName(e)}</span>` : ''}${esc(e.cue) || 'Pas de consigne pour cet exercice.'}</p>${G3.GESTES.has(it.ex) ? `<button class="adv" data-a="geste" data-id="${it.ex}"><span>Voir le geste en 3D</span>${ic('right')}</button>` : ''}` : ''}
-    ${xs(it.ex).note ? `<button class="mynote" data-a="exNote">${ic('edit')}<span>${esc(xs(it.ex).note)}</span></button>` : ''}
+    ${xs(it.ex).note && !DX.lui(v) ? `<button class="mynote" data-a="exNote">${ic('edit')}<span>${esc(xs(it.ex).note)}</span></button>` : ''}
     ${rp ? rpRow(it, e, rp, it.sets[c]) : ''}${adv ? `<button class="adv" data-a="adv" data-v="${sg.a}" data-w="${sg.why}"><span>${WHY[sg.why]} ${nf(sg.a, 2)} kg</span>${ic('right')}</button>` : ''}
     ${rp && it.rp === undefined && rpRow(it, e, rp, it.sets[c]) ? '' /* une proposition à la fois : la reprise d'abord */ : EU.ligne(v, warmFor(it))}
     <div class="sth" aria-hidden="true"><span>Série</span><span>${last ? 'Dernière fois' : ''}</span><span>Aujourd’hui</span></div><ol class="sets">${it.sets.map((s, n) => `<li class="${s.ok ? 'ok' : ''} ${n === c ? 'cur' : ''}"><div class="ln1"><button class="no" data-a="warm" data-n="${n}" aria-label="${s.k ? 'Échauffement' : `Série ${w(n)}`}, changer le type">${s.k ? 'É' : w(n)}</button>
       <span class="was">${s.k ? 'Échauffement' : last?.work[w(n) - 1] ? `<span class="vh">Dernière fois : </span>${fmtSet(t, last.work[w(n) - 1])}` : ''}</span>${s.ok ? `<button class="val" data-a="redo" data-n="${n}" aria-label="${fmtSet(t, s)}, corriger">${s.r === undefined ? '' : `<span>marge ${s.r === 3 ? '3+' : s.r}</span>`}<b>${fmtSet(t, s)}</b></button>` : n === c ? `<b class="val"><span id="curv">${fmtSet(t, s)}</span></b>` : `<span class="val">${last?.work[w(n) - 1] && !s.k ? '·' : fmtSet(t, s)}</span>`}</div></li>`).join('')}</ol>
     <div class="two">${btn('setAdd', 'Ajouter une série', 'soft')}${it.sets.length > 1 ? btn('setDel', 'Enlever une série', 'soft') : ''}</div>
     <div class="dock ${v.restEnd ? 'rest' : ''}">${v.restEnd ? `<div class="rt"><b id="rest">${clock((v.restEnd - Date.now()) / 1000)}</b>${btn('rest', '−15', '', 'data-d="-15" aria-label="15 secondes de moins"')}${btn('rest', '+15', '', 'data-d="15" aria-label="15 secondes de plus"')}${btn('skip', 'Passer', 'go')}<i><u id="restbar"></u></i></div>` : ''}
-      ${asked && (v.restEnd || all || asked.r === undefined) ? rirBar(asked) : ''}
+      ${asked && (v.restEnd || all || asked.r === undefined) ? rirBar(asked, DX.celui(v, asked), DX.qui(v, asked)) : ''}
       ${pc ? '<div class="pace" aria-live="off"><b id="pph">Place-toi</b><strong id="pct">3</strong><span id="prp"></span></div>' : ''}${c >= 0 && !pc && !v.auto ? `<div class="bigs">${hasA(t) ? inp('a', L.labelA(t), it.sets[c].a) : ''}${inp('b', isSec(t) ? 'Secondes' : 'Répétitions', it.sets[c].b)}</div>` : ''}
       ${v.restEnd ? ''
-      : c >= 0 && v.auto ? `${v.pace ? '' : '<p class="aut" id="hold">Prépare-toi</p>'}${v.side ? '<p class="sub cr">Deuxième côté</p>' : ''}<div class="duo">${btn('autoStop', 'Pause', 'soft')}${btn('valid', 'Passer à la suite', 'go')}</div>` : c >= 0 && timed(v) && !v.hold && !v.pace ? `<div class="duo">${btn('valid', 'Valider', 'soft')}${btn('autoGo', `${ic('play')}Enchaîner tout seul`, 'go')}</div>` : c >= 0 ? `<div class="duo">${L.phases(it.ef).length ? btn('pace', pc ? 'Arrêter' : L.isIso(it.ef) ? 'Chrono' : 'Suivre le tempo', 'soft') : ''}${isSec(t) ? btn('hold', v.hold ? 'Arrêter <span id="hold">0 s</span>' : 'Chrono', 'soft') : ''}${btn('valid', 'Valider la série', 'go')}</div>` : all ? v.fin ? `<div class="duo">${btn('finish', 'Terminer', 'soft')}${btn('finGo', `Lancer : ${L.CIRC[v.fin.circ.m].name}`, 'go')}</div>` : btn('finish', 'Voir le bilan', 'go') : btn('next', 'Exercice suivant', 'go')}</div>`;
+      : c >= 0 && v.auto ? `${v.pace ? '' : '<p class="aut" id="hold">Prépare-toi</p>'}${v.side ? '<p class="sub cr">Deuxième côté</p>' : ''}<div class="duo">${btn('autoStop', 'Pause', 'soft')}${btn('valid', 'Passer à la suite', 'go')}</div>` : c >= 0 && timed(v) && !v.hold && !v.pace ? `<div class="duo">${btn('valid', 'Valider', 'soft')}${btn('autoGo', `${ic('play')}Enchaîner tout seul`, 'go')}</div>` : c >= 0 ? `<div class="duo">${AD.donne(v, it.sets[c])}${L.phases(it.ef).length ? btn('pace', pc ? 'Arrêter' : L.isIso(it.ef) ? 'Chrono' : 'Suivre le tempo', 'soft') : ''}${isSec(t) ? btn('hold', v.hold ? 'Arrêter <span id="hold">0 s</span>' : 'Chrono', 'soft') : ''}${btn('valid', DX.on(v) ? `Valider pour ${esc(AD.pour(v))}` : 'Valider la série', 'go')}</div>` : all ? v.fin ? `<div class="duo">${btn('finish', 'Terminer', 'soft')}${btn('finGo', `Lancer : ${L.CIRC[v.fin.circ.m].name}`, 'go')}</div>` : btn('finish', 'Voir le bilan', 'go') : btn('next', DX.attend(v) ? `Au tour de ${esc(DX.nom(v, 1 - v.duo.w))}` : 'Exercice suivant', 'go')}</div>`;
 }
 const barOf = id => xs(id).bar ?? S.set.bar;
 const platesTxt = (id, w) => { const b = barOf(id), p = L.plates(w || b, b, S.set.plates);
-  return barre(p.under ? [] : p.out, !b) + `<p>${!w ? `Barre de ${nf(b, 2)} kg comprise` : p.under ? `Moins que la barre (${nf(b, 2)} kg)` : `${p.out.length ? `${p.out.map(x => nf(x, 2)).join(' + ')} par côté` : 'Barre seule'}${p.left ? `, il manque ${nf(p.left, 2)} kg` : ''}`}</p>`; };
-const warmFor = it => { const e = exo(it.ex), s = it.sets[0]; return e.type !== 'kg' || it.nowarm || it.sets.some(x => x.ok || x.k) || !['muscu', 'explo'].includes(e.cat) ? [] : L.warmup(s.a, e.bar ? barOf(it.ex) : 0, S.set.step); };
+  return barre(p.under ? [] : p.out, !b) + `<p>${!w ? `Barre de ${nf(b, 2)} kg comprise` : p.under ? `Moins que la barre (${nf(b, 2)} kg)` : `${p.out.length ? `${p.out.map(x => nf(x, 2)).join(' + ')} par côté` : 'Barre seule'}${p.left ? `, il manque ${nf(p.left, 2)} kg` : ''}`}${AD.ecart(id, w, b)}</p>`; };
+const warmFor = it => { const e = exo(it.ex), s = it.sets[0]; return !s || e.type !== 'kg' || it.nowarm || it.sets.some(x => x.ok || x.k) || !['muscu', 'explo'].includes(e.cat) ? [] : L.warmup(s.a, e.bar ? barOf(it.ex) : 0, S.set.step); };
 const noteSheet = id => () => head('Note et réglages') + `<label class="fld">Ma note sur ${esc(exo(id).name)}<textarea id="xnote" data-i="xnote" data-id="${id}" rows="3" placeholder="Siège cran 4, prise large">${esc(xs(id).note)}</textarea></label>
   ${exo(id).bar ? `<div class="fld">Poids de la barre${chips('exBar', String(barOf(id)), BARS)}</div>` : ''}<div class="bar">${btn('gearDone', 'Terminé', 'main')}</div>`;
 const BARS = [['20', '20 kg'], ['15', '15 kg'], ['10', '10 kg'], ['8', '8 kg'], ['25', '25 kg'], ['0', 'Sans barre']];
-const liveMenu = () => { const v = S.live, n = v.cur; return head(esc(exo(v.items[n].ex).name)) + `<div class="stack">${btn('go', 'Fiche et progression', 'soft', `data-to="exo-${v.items[n].ex}"`)}${btn('exNote', exo(v.items[n].ex).bar ? 'Note et poids de la barre' : 'Ma note', 'soft')}${btn('liveSwap', 'Remplacer', 'soft')}${btn('gnLive', 'Ça me gêne quelque part', 'soft')}${EU.menu(v)}${btn('liveAdd', 'Ajouter un exercice à la séance', 'soft')}${v.items.filter(i => curSet(i) >= 0).length > 1 ? btn('ssNew', 'Créer un superset', 'soft', 'data-live="1"') : ''}${L.canEf(exo(v.items[n].ex).type) ? btn('effLive', 'Type d’effort et tempo', 'soft') : ''}${n < v.items.length - 1 ? btn('liveLater', 'Faire plus tard', 'soft') : ''}${btn('liveDel', 'Retirer de la séance', 'soft')}</div>`; };
-const finSheet = () => { const ss = S.live.items.flatMap(i => i.sets), left = ss.filter(s => !s.ok && !s.re).length, ok = ss.length - left; return head('Terminer la séance ?') + `<p class="sub">${ok ? `${pl(ok, 'série validée', 'séries validées')}${left ? `, ${pl(left, 'non faite', 'non faites')}` : ''}.` : 'Aucune série validée pour l’instant.'}</p><div class="stack">${S.live.fin && ok ? btn('finGo', 'Passer au circuit de fin', 'main') : ''}${ok ? btn('finishOk', 'Terminer la séance', S.live.fin ? 'soft' : 'main') : ''}${btn('close', 'Continuer', 'soft')}${btn('abandon', 'Abandonner sans enregistrer', 'soft')}</div>`; };
+const liveMenu = () => { const v = S.live, n = v.cur; return head(esc(exo(v.items[n].ex).name)) + `<div class="stack">${btn('go', 'Fiche et progression', 'soft', `data-to="exo-${v.items[n].ex}"`)}${DX.lui(v) ? '' : btn('exNote', exo(v.items[n].ex).bar ? 'Note et poids de la barre' : 'Ma note', 'soft')}${btn('liveSwap', 'Remplacer', 'soft')}${DX.lui(v) ? '' : btn('gnLive', 'Ça me gêne quelque part', 'soft')}${EU.menu(v)}${AD.menu(v)}${btn('liveAdd', 'Ajouter un exercice à la séance', 'soft')}${v.items.filter(i => curSet(i) >= 0).length > 1 ? btn('ssNew', 'Créer un superset', 'soft', 'data-live="1"') : ''}${L.canEf(exo(v.items[n].ex).type) ? btn('effLive', 'Type d’effort et tempo', 'soft') : ''}${n < v.items.length - 1 ? btn('liveLater', 'Faire plus tard', 'soft') : ''}${btn('liveDel', 'Retirer de la séance', 'soft')}</div>`; };
+const finSheet = () => { const ss = DX.miens(S.live), left = ss.filter(s => !s.ok && !s.re).length, ok = ss.length - left; return head('Terminer la séance ?') + `<p class="sub">${ok ? `${pl(ok, 'série validée', 'séries validées')}${left ? `, ${pl(left, 'non faite', 'non faites')}` : ''}.` : 'Aucune série validée pour l’instant.'}${AD.reste(S.live, ok)}</p><div class="stack">${S.live.fin && ok ? btn('finGo', 'Passer au circuit de fin', 'main') : ''}${ok ? btn('finishOk', 'Terminer la séance', S.live.fin ? 'soft' : 'main') : ''}${btn('close', 'Continuer', 'soft')}${btn('abandon', 'Abandonner sans enregistrer', 'soft')}</div>`; };
 let gardeT = 0;
 function finish() {
-  const v = S.live, now = Date.now(), end = v.last && now - v.last > 12e5 ? v.last : now;
+  const v = S.live, now = Date.now(), end = v.last && now - v.last > 12e5 ? v.last : now; DX.moi(v); // à deux : seules mes séries vont dans le journal
   const items = v.items.map(i => ({ ex: i.ex, sets: i.sets.filter(s => (s.ok || s.re) && s.b).map(s => ({ a: hasA(exo(i.ex).type) ? s.a : 0, b: s.b, ...(s.k && { k: 'w' }), ...(s.r !== undefined && { r: s.r }) })), ...(i.ef && { ef: i.ef }), ...(i.c && { c: 1 }) })).filter(i => i.sets.length);
   if (!items.length) return open(finSheet);
   const l = { id: v.id, tpl: v.tpl || '', name: v.name, ...(v.circ && (v.main ? { fin: v.circ } : { circ: v.circ })), t: v.start, min: Math.max(1, Math.round((end - v.start) / 6e4)), feel: 0, note: '', items };
-  S.logs.push(l);
+  S.logs.push(l); DX.garde(v, l);
   if (!l.circ) v.items.filter(i => !i.c && !i.part /* remplacé en route : son nombre de séries ne dit rien */ && i.sets.some(s => s.ok && !s.k)).forEach(i => keepDef({ ...i, sets: i.sets.filter(s => !s.k).length }));
   const p = S.plan.find(x => x.id === v.plan) || S.plan.find(x => x.tpl === v.tpl && x.date === dkey(v.start) && !x.log);
   if (p) p.log = l.id;
@@ -1055,10 +1056,10 @@ let finV = { ref: '', th: {}, n: 0 };
 const finRec = (ref, x) => ref[0] === 'l' ? (l => [...l.filter(r => !/^(e1|bw1)$/.test(r.m)), ...l.filter(r => /^(e1|bw1)$/.test(r.m))])(L.recordsIn(S.logs, x, exo)).map(r => ({ ex: r.ex, n: esc(exo(r.ex).name), m: L.METRICS[r.m].name, de: r.from, a: r.to, f: v => vm(r.m, v) })) : (s => BI.beaten(spEvs(s.id), x, s).map(b => ({ n: b.name, m: '', de: b.from.v, a: b.v, f: v => v === b.from.v ? recV(b.from, s) : b.u === 'gr' ? recV(b, s) : recV({ ...b, v }, s) })))(evSp(x));
 function vFin(ref = '') {
   const x = /^[le]-/.test(ref) && phOf(ref); if (!x) return S.run ? empty('Séance non enregistrée', 'Elle est toujours là, tu peux l’enregistrer.', btn('go', 'Reprendre', 'main', 'data-to="guide"')) : gone('historique');
-  const l = ref[0] === 'l', o = shObj(ref), date = l ? dkey(x.t) : x.date, rec = finRec(ref, x), rx = new Set(rec.map(r => r.ex)), bl = new Set(l ? x.items.filter(i => i.sets.some(s => !s.k)).flatMap((i, n) => rx.has(i.ex) ? [n] : []) : []), n = acts().filter(a => a.date >= monday(date) && a.date <= date).length, fg = facts(l ? { l: x, min: x.min } : { e: { ...x, feel: 0 }, min: x.min }), gd = l ? KE.bloc(S.garde, x.id, tpl(x.tpl), { nom: i => esc(exo(i).name), pl }) : '';
+  const l = ref[0] === 'l', o = shObj(ref), date = l ? dkey(x.t) : x.date, rec = finRec(ref, x), rx = new Set(rec.map(r => r.ex)), bl = new Set(l ? x.items.filter(i => i.sets.some(s => !s.k)).flatMap((i, n) => rx.has(i.ex) ? [n] : []) : []), n = acts().filter(a => a.date >= monday(date) && a.date <= date).length, fg = facts(l ? { l: x, min: x.min } : { e: { ...x, feel: 0 }, min: x.min }), gd = l ? KE.bloc(S.garde, x.id, tpl(x.tpl), { nom: i => esc(exo(i).name), pl }) : '', duo = l ? AD.carte(x) : '';
   if (finV.ref !== ref) finV = { ref, th: {}, n: 0 }; charts.push(() => { FI.joue(main, ref, rec); finTh(); });
   return top(esc(o.title), ico('go', 'x', 'Fermer', 'data-to="aujourdhui"')) + `<p class="sub">${cap(fdate(date))}, ${n < 2 ? 'première activité de la semaine' : `${n}<sup>e</sup> activité de la semaine`}</p>` + FI.cadre(ref, `${FI.dessin(o, bl, FI.faites(ref))}<section class="figs f3">${fg.map(([a, b]) => `<div><b>${a}</b><span>${b}</span></div>`).join('')}</section>${FI.records(rec, gd ? 2 : 4)}${l ? goalBox(x) : ''}${gd}`) +
-    `<section class="finf"><h2>Ressenti</h2>${feelBar('finF', x.feel, `data-ref="${ref}"`)}</section>${gd ? '' : RQ.garder(ref) /* une question à la fois */}
+    `<section class="finf"><h2>Ressenti</h2>${feelBar('finF', x.feel, `data-ref="${ref}"`)}</section>${duo}${gd || duo ? '' : RQ.garder(ref) /* une question à la fois */}
     <section class="fins"><h2>Partager en image</h2><div class="ims ${imP().fmt}" role="group" aria-label="Choisir un style">${Object.entries(PT.STYLES).map(([k, [nm]]) => `<button data-a="finS" data-v="${k}" data-ref="${ref}"><span class="${k === 'colle' ? 'dam' : ''}"><img data-fi="${k}" ${finV.th[k] ? `src="${finV.th[k]}"` : ''} alt=""></span>${nm}</button>`).join('')}</div></section>
     ${l ? btn('go', 'Voir le détail', 'soft', `data-to="bilan-${x.id}"`) : btn('ev', 'Voir le détail', 'soft', `data-id="${x.id}"`)}`;
 }
@@ -1085,7 +1086,7 @@ function vLog(id) {
       return `<li><button data-a="go" data-to="exo-${i.ex}"><b>${esc(e.name)}${i.c ? ' <em>Circuit</em>' : ''}${i.ef ? `<small class="eft">${cap(L.effTxt(i.ef))}</small>` : ''}</b>${ic('right')}</button>${edit ? i.sets.map((s, k) => `<div class="edr"><span>${s.k ? 'É' : k + 1}</span>${hasA(e.type) ? `<label><input id="e${n}-${k}a" inputmode="decimal" data-i="eds" data-n="${n}" data-k="${k}" data-f="a" value="${String(s.a).replace('.', ',')}" aria-label="${L.labelA(e.type)}">${L.unitA(e.type)}</label>` : ''}<label><input id="e${n}-${k}b" inputmode="decimal" data-i="eds" data-n="${n}" data-k="${k}" data-f="b" value="${String(s.b).replace('.', ',')}" aria-label="${isSec(e.type) ? 'Secondes' : 'Répétitions'}">${isSec(e.type) ? 's' : 'reps'}</label>${ico('eddel', 'trash', 'Supprimer la série', `data-n="${n}" data-k="${k}"`)}</div>`).join('') + btn('edadd', `${ic('plus')}Ajouter une série`, 'mini', `data-n="${n}"`) : `<p>${i.sets.map(s => `<span class="${s.k ? 'w' : ''}">${fmtSet(e.type, s)}</span>`).join('')}</p>${m ? `<small>${!prev || !pv ? 'Première fois' : Math.abs(d) < (L.METRICS[m].d === 2 ? .005 : .05) ? `${L.METRICS[m].name} identique à la fois précédente` : `${L.METRICS[m].name} : ${d > 0 ? '+' : '−'}${vm(m, Math.abs(d))} depuis la fois précédente`}</small>` : ''}${rs.length ? `<small>Marge moyenne : ${nf(rs.reduce((a, b) => a + b, 0) / rs.length)} reps</small>` : ''}`}</li>`; }).join('')}</ul>${edit ? btn('edex', 'Ajouter un exercice oublié', 'soft') : ''}</section>
     <section><h2>Ressenti</h2>${feelBar('feel', l.feel)}
     <label class="fld">Note<textarea id="note" data-i="note" rows="3" placeholder="Sommeil, douleur, sensations">${esc(l.note)}</textarea></label></section>
-    <section class="pan"><h2>Photos</h2>${phBox('l-' + id, l.ph)}</section>${tpl(l.tpl)?.items.length && !edit ? btn('start', `${ic('play')}Refaire cette séance`, 'soft', `data-id="${l.tpl}"`) : ''}${btn('shAct', `${ic('share')}Partager en image`, 'soft', `data-ref="l-${id}"`)}`;
+    <section class="pan"><h2>Photos</h2>${phBox('l-' + id, l.ph)}</section>${tpl(l.tpl)?.items.length && !edit ? btn('start', `${ic('play')}Refaire cette séance`, 'soft', `data-id="${l.tpl}"`) : ''}${btn('shAct', `${ic('share')}Partager en image`, 'soft', `data-ref="l-${id}"`)}${AD.carte(l)}`;
 }
 
 // ---------- Progrès
@@ -1360,7 +1361,8 @@ const addSes = o => { const s = { id: uid(), d: PK.d, sp: PK.sp, ...o }; pkList(
 // Contenu reçu : nouveaux identifiants, sports et exercices personnels repris s'ils existent déjà
 const takeSp = m => { let s = S.mine.find(x => x.name.toLowerCase() === m.name.toLowerCase() && x.k === m.k); if (!s) { s = { ...m, id: 'x-' + uid() }; S.mine.push(s); } return s.id; };
 const takeS = (r, o = {}) => { const q = { ...r.q, id: uid(), ...(r.m && { sp: takeSp(r.m) }), ...o }; S.seqs.push(q); return q; };
-const takeG = (r, o = {}) => { const m = {}; Object.entries(r.x).forEach(([k, e]) => { const old = S.custom.find(x => !x.off && x.name.toLowerCase() === e.name.toLowerCase() && x.type === e.type); m[k] = old ? old.id : 'x' + uid(); if (!old) S.custom.push({ ...e, id: m[k] }); }); const f = l => l.map(i => ({ ...i, ex: m[i.ex] || i.ex })); return newTpl({ ...r.t, id: uid(), items: f(r.t.items), ...(r.t.fin && { fin: { ...r.t.fin, items: f(r.t.fin.items) } }), ...o }); };
+const takeX = x => { const m = {}; Object.entries(x).forEach(([k, e]) => { const old = S.custom.find(x => !x.off && x.name.toLowerCase() === e.name.toLowerCase() && x.type === e.type); m[k] = old ? old.id : 'x' + uid(); if (!old) S.custom.push({ ...e, id: m[k] }); }); return m; };
+const takeG = (r, o = {}) => { const m = takeX(r.x), f = l => l.map(i => ({ ...i, ex: m[i.ex] || i.ex })); return newTpl({ ...r.t, id: uid(), items: f(r.t.items), ...(r.t.fin && { fin: { ...r.t.fin, items: f(r.t.fin.items) } }), ...o }); };
 // Range ce qu'un lien contient : [genre, identifiant, sports]
 const ajoute = r => {
   if (r.k === 's') { const q = takeS(r); stab = q.sp; return ['s', q.id, [q.sp]]; } if (r.k === 'g') { stab = 'muscu'; return ['g', takeG(r).id, []]; }
@@ -1454,9 +1456,10 @@ const sesArg = (k, id) => { const q = k === 's' ? seq(id) : tpl(id); return k ==
 const shRecap = (per, key) => { const b = BI.bounds(per, key), r = BI.recap(acts(), b.from, b.to), n = recapRecs(r.list), km = r.by.filter(x => x.km).sort((x, y) => y.km - x.km)[0], w = BI.weekRuns(r.list.map(a => a.date), addDays(b.to, -1), PO.spare).best; return { o: { sols: r.by.slice(0, 5).map(x => solId(x.sp)), kick: { week: 'Ma semaine', month: 'Mon mois', year: 'Mon année' }[per], title: perName(per, key), sub: [per !== 'week' && w > 1 && `${w} semaines d’affilée`, n && `${pl(n, 'record')} battu${n > 1 ? 's' : ''}`].filter(Boolean).join(', '), stats: [[L.dur(r.min), 'Temps total'], [nf(r.n, 0), r.n < 2 ? 'Activité' : 'Activités'], per === 'week' || !km ? [nf(r.days, 0), r.days < 2 ? 'Jour actif' : 'Jours actifs'] : [L.fmtKm(spOf(km.sp), spOf(km.sp).m ? km.km : Math.round(km.km)), spName(km.sp)]].map(z => z.map(plain)), min: r.min, rows: r.by.slice(0, 5).map(x => [spName(x.sp), plain(`${L.dur(x.min)}${x.km ? `, ${L.somKm(spOf(x.sp), x.km)}` : ''}`), x.min / (r.by[0].min || 1)]) }, phs: r.list.flatMap(a => (a.l || a.e).ph || []).slice(0, 12) }; };
 const saveBlob = async (blob, name) => { const dl = window.claude?.use && await window.claude.use('downloads'); if (dl) return dl.save({ filename: name, data: blob }); const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 6e4); };
 // Ouvre le menu de partage du téléphone, sinon copie le lien
-async function sendLink(title, text, url) {
+// all : ce qui est copié à la place du lien seul, et dit ce qu'on annonce alors
+async function sendLink(title, text, url, all = url, dit = 'Lien copié.') {
   try { if (navigator.share) return await navigator.share({ title, text, url }); } catch (e) { if (e.name === 'AbortError') return; }
-  try { await navigator.clipboard.writeText(url); toast('Lien copié.'); } catch { open(() => head('Lien à envoyer') + `<label class="fld">Copie ce lien<textarea rows="4" readonly>${esc(url)}</textarea></label>`); }
+  try { await navigator.clipboard.writeText(all); toast(dit); } catch { open(() => head('Lien à envoyer') + `<label class="fld">Copie ce lien<textarea rows="4" readonly>${esc(all)}</textarea></label>`); }
 }
 const HOME = () => location.origin + location.pathname.replace(/index\.html$/, '');
 // ---------- Actions
@@ -1583,7 +1586,7 @@ const A = {
     await R.traces(all, (k, n) => { if (J !== me || !sheet.open) return false; if (k % 10 === 0 && n > 10 && $('#zp')) $('#zp').textContent = `Lecture des fichiers : ${k} sur ${n}. Garde l’appli ouverte.`; return true; });
     if (J !== me || !sheet.open) return; close(); undoable('', () => { r = R.merge(S.events, all, uid); S.sports ||= []; [...new Set(l.filter(o => !o.to).map(o => o.sp))].forEach(x => { if (x && !S.sports.includes(x)) S.sports.push(x); }); }); ptab = (x => x.to ? evSp(S.events.find(e => e.id === x.to)).id : x.sp || ptab)(all.at(-1)); toast(`${[(r.add || (!r.upd && !r.tra && !sorTr().length)) && pl(r.add, 'activité ajoutée', 'activités ajoutées'), r.upd && pl(r.upd, 'complétée'), r.tra && `${pl(r.tra, 'activité')} avec tracé ou cardio en plus`].filter(Boolean).join(', ') || 'Rien de nouveau dans ces fichiers'}.`, '<button data-a="undo">Annuler</button>'); go('progres'); },
   finGo: () => { const v = S.live; if (!GU.ask(v.fin.items, null, items => { v.fin = { ...v.fin, items }; A.finOn(); })) A.finOn(); }, // une gêne signalée en route vaut aussi pour le circuit de fin
-  finOn: () => { const v = S.live; Object.assign(v, { main: v.items, items: v.fin.items.map(mkCirc(v.fin.circ)), circ: { ...v.fin.circ }, cur: 0, restEnd: 0, hold: 0, pace: null, auto: 0, side: 0, go: false, done: 0, sk: [] }); v.c0 = v.pausedAt = Date.now(); circK = -1; save(); close(); render(); scrollTo(0, 0); },
+  finOn: () => { const v = S.live; DX.moi(v); Object.assign(v, { main: v.items, items: v.fin.items.map(mkCirc(v.fin.circ)), circ: { ...v.fin.circ }, cur: 0, restEnd: 0, hold: 0, pace: null, auto: 0, side: 0, go: false, done: 0, sk: [] }); v.c0 = v.pausedAt = Date.now(); circK = -1; save(); close(); render(); scrollTo(0, 0); },
   finBack: () => { const v = S.live; v.items = v.main; delete v.main; delete v.circ; v.done = 0; v.cur = Math.max(0, v.items.findIndex(i => curSet(i) >= 0)); save(); render(); },
   finSkip: () => { A.finBack(); finish(); },
   circGo: () => { const v = S.live; audio(); v.go = true; v.c0 = Date.now(); if (!v.main) v.start = v.c0; v.pausedAt = 0; circK = 0; save(); render(); scrollTo(0, 0);  say(`Place-toi. Premier exercice, ${exo(S.live.items[0].ex).name}.`); },
@@ -1685,7 +1688,7 @@ const A = {
   setBar: d => { S.set.bar = +d.v; save(); render(); }, exBar: d => { setX(S.live.items[S.live.cur].ex, { bar: +d.v }); save(); drawSheet(); },
   barre: () => open(barreSheet), plate: d => { const v = +d.v, p = S.set.plates; S.set.plates = p.includes(v) ? p.filter(x => x !== v) : [...p, v]; save(); render(); if (sheet.open) drawSheet(); },
   exNote: () => open(noteSheet(S.live.items[S.live.cur].ex)),
-  addWarm: () => { const it = S.live.items[S.live.cur]; it.sets.unshift(...warmFor(it).map(s => ({ ...s, a0: s.a, ok: false, k: 'w' }))); save(); render(); },
+  addWarm: () => { const it = S.live.items[S.live.cur]; DX.chacun(S.live, it, () => it.sets.unshift(...warmFor(it).map(s => ({ ...s, a0: s.a, ok: false, k: 'w' })))); save(); render(); },
   season: () => { const k = today(), y = +k.slice(0, 4) + (k.slice(5) > '06-30'); Z = seaOf(sea) ? structuredClone(seaOf(sea)) : { from: k, to: `${y}-06-30`, days: {}, off: [], skip: [] }; open(seasonSheet); },
   zday: d => { const o = Object.values(Z.days).at(-1); if (Z.days[d.d]) delete Z.days[d.d]; else Z.days[d.d] = { h: o?.h || (spOf(sea).k === 'club' ? '20:00' : '18:30'), min: o?.min || spOf(sea).min || 60 }; drawSheet(); },
   zadd: () => { Z.off.push({ from: today(), to: addDays(today(), 7) }); drawSheet(); }, zdel: d => { Z.off.splice(d.n, 1); drawSheet(); },
@@ -1700,16 +1703,16 @@ const A = {
   mok: () => { const l = M.forTeam(G.list, G.team).filter(m => !G.no.includes(m.ext)); close(); let r; undoable('', () => { S.set[teamK()] = G.team; r = M.merge(S.events, l, uid, sea); }); toast(`${pl(r.add, 'match ajouté', 'matchs ajoutés')}, ${pl(r.upd, 'mis à jour', 'mis à jour')}.`, '<button data-a="undo">Annuler</button>'); },
   // séance en cours
   jump: d => { S.live.cur = +d.n; S.live.hold = 0; S.live.auto = S.live.side = 0; save(); render(); scrollTo(0, 0); },
-  next: () => { const v = S.live, k = L.nextStep(v.items, v.cur).i; A.jump({ n: k }); },
+  next: () => { const v = S.live; if (DX.attend(v)) { DX.passe(v, 1 - v.duo.w); return AD.tourne(); } const k = L.nextStep(v.items, v.cur).i; A.jump({ n: k }); },
   ls: d => { const it = S.live.items[S.live.cur], s = it.sets[curSet(it)], t = exo(it.ex).type; const st = d.f === 'a' ? (t === 'cm' ? 1 : t === 'cht' ? .05 : S.set.step) : isSec(t) ? 5 : 1; s[d.f] = Math.max(0, Math.round((s[d.f] + d.d * st) * 100) / 100); save(); render(); },
   // Un seul choix par séance : accepter vaut pour les autres exercices laissés de côté, garder aussi. Chacun peut revenir en arrière
   rpOk: () => { const v = S.live, cur = v.items[v.cur], r = rpOf(cur); if (!r || r.k === 'pause') return render(); RP.appliquer(exo(cur.ex), cur, r, rpO(cur)); if (r.k === 'bas') { v.rp = cur.rp = 1; let n = 0; v.items.forEach(i => { const x = i !== cur && i.rp === undefined && !i.sets.some(s => s.ok) && rpOf(i); if (x && x.k === 'bas') { RP.appliquer(exo(i.ex), i, x, rpO(i)); i.rp = 1; n++; } }); if (n) toast(n > 1 ? `Fait aussi pour ${n} autres exercices.` : 'Fait aussi pour un autre exercice.'); } save(); render(); },
   rpNo: () => { const v = S.live, it = v.items[v.cur]; if (it.rp === 1) { const w = it.sets.filter(s => !s.k), old = mkItem({ ...it, sets: w.length }).sets; w.forEach((s, k) => { if (!s.ok) Object.assign(s, { a: old[k].a, a0: old[k].a0, b: old[k].b }); }); } else v.rp = 0; it.rp = 0; save(); render(); },
   adv: d => { const it = S.live.items[S.live.cur]; it.sets.forEach(s => { if (!s.ok && !s.k) { s.a = s.a0 = +d.v; if (d.w !== 'more') s.b = it.lo; } }); save(); render(); },
   warm: d => { const it = S.live.items[S.live.cur], s = it.sets[d.n]; s.k = s.k ? undefined : 'w'; it.nowarm = true; save(); render(); toast(s.k ? 'Série d’échauffement, hors statistiques.' : 'Série de travail.'); },
-  rir: d => { const s = S.live.items.flatMap(i => i.sets).find(s => s.ask); if (!s) return; if (s.r === +d.v) delete s.r; else s.r = +d.v; save(); render(); },
+  rir: d => { const s = DX.tous(S.live).find(s => s.ask); if (!s) return; if (s.r === +d.v) delete s.r; else s.r = +d.v; save(); render(); },
   redo: d => { const v = S.live, s = v.items[v.cur].sets[d.n]; if (v.restEnd) repos0 = { id: v.id, end: v.restEnd, dur: v.restDur, auto: v.auto }; v.pace = null; s.ok = false; s.re = 1; delete s.ask; delete s.r; v.restEnd = v.hold = v.auto = v.side = 0; save(); render(); },
-  setAdd: () => { const it = S.live.items[S.live.cur], s = it.sets.at(-1); it.sets.push({ a: s.a, a0: s.a, b: s.b, ok: false }); save(); render(); },
+  setAdd: () => { const it = S.live.items[S.live.cur], s = it.sets.at(-1) || it.p?.at(-1) || { a: 0, b: it.lo }; it.sets.push({ a: s.a, a0: s.a, b: s.b, ok: false }); save(); render(); },
   setDel: () => { const a = S.live.items[S.live.cur].sets; a.splice(curSet({ sets: a }) >= 0 ? a.findLastIndex(s => !s.ok) : a.length - 1, 1); if (curSet({ sets: a }) < 0) relance(S.live); save(); render(); },
   eff: d => { FX = { i: blk(d).items[d.n] }; open(effSheet); }, effLive: () => { const v = S.live; FX = { i: v.items[v.cur], live: true }; if (v.pace) { v.pace = null; v.auto = v.side = 0; } open(effSheet); },
   efK: d => { const t = FX.i.ef?.t; setEf(d.v === 'iso' ? { k: 'iso', s: 20 } : { ...(d.v && { k: d.v }), ...(d.v === 'exc' ? { t: [5, 0, 1, 0] } : d.v === 'exp' ? { t: [2, 0, 0, 0] } : t && { t }) }); },
@@ -1722,13 +1725,13 @@ const A = {
     if (v.hold) { if (Date.now() >= v.hold) s.b = Math.max(1, Math.round((Date.now() - v.hold) / 1000)); v.hold = 0; } v.side = 0; // avant le départ, la durée prévue reste
     if (!s.b) { toast('Indique au moins 1.'); return $('#lb')?.focus(); }
     if (!v.auto) {
-      const e = exo(it.ex), h = [...L.historyOf(S.logs, it.ex, Infinity, L.varOf(it)).flatMap(x => x.work), ...it.sets.filter(x => x.ok)], w = L.oddSet(e.type, s, { a: Math.max(0, ...h.map(x => x.a)), b: Math.max(0, ...h.map(x => x.b)) });
+      const e = exo(it.ex), h = [...L.historyOf(DX.logs(), it.ex, Infinity, L.varOf(it)).flatMap(x => x.work), ...it.sets.filter(x => x.ok)], w = L.oddSet(e.type, s, { a: Math.max(0, ...h.map(x => x.a)), b: Math.max(0, ...h.map(x => x.b)) });
       if (odd(w ? `${w === 'a' ? `${nf(s.a, 2)} kg` : isSec(e.type) ? VX.time(s.b) : pl(s.b, 'répétition')}, c’est bien ça ?` : e.type === 'kg' && !e.bar && !s.a && !s.k && !it.sets.some(x => x.ok) ? 'Série sans charge ?' : '', `s${it.ex}${n}|${s.a}|${s.b}`, toast)) return;
     }
     it.sets.slice(n + 1).forEach(x => { if (!x.ok && !x.k && !s.k && x.a0 === s.a0 && exo(it.ex).type !== 'cht') x.a = x.a0 = s.a; });
-    v.items.forEach(i => i.sets.forEach(x => { delete x.ask; }));
+    DX.tous(v).forEach(x => { delete x.ask; });
     if (S.set.rir && !s.k && ['kg', 'pc', 'rep'].includes(exo(it.ex).type) && exo(it.ex).cat !== 'mob' && !L.isIso(it.ef)) { s.ask = 1; delete s.r; }
-    const re = s.re; delete s.re; s.a0 = s.a; s.ok = true; v.last = Date.now(); dockT = v.last + 450; const r = L.nextStep(v.items, v.cur);
+    const re = s.re; delete s.re; s.a0 = s.a; s.ok = true; v.last = Date.now(); dockT = v.last + 450; if (DX.tour(v, s, re)) { repos0 = null; return AD.tourne(); } const r = L.nextStep(v.items, v.cur);
     if (re) { // série corrigée : on reprend la place et le repos d'avant, une fois toutes les corrections faites
       const o = v.items.findIndex(i => i.sets.some(x => x.re && !x.ok)), to = o < 0 ? r.i : o, mv = to !== v.cur; v.cur = to;
       if (o < 0) { if (repos0?.id === v.id && repos0.end > Date.now() && !r.end) { v.restEnd = repos0.end; v.restDur = repos0.dur; v.auto ||= repos0.auto; } repos0 = null; }
@@ -1744,10 +1747,10 @@ const A = {
   rest: d => { const v = S.live; v.restEnd += d.d * 1000; v.restDur = Math.max(1, v.restDur + +d.d); save(); tick(); }, skip: () => { S.live.restEnd = 0; if (S.live.auto) autoNext(S.live, 5); save(); render(); },
   liveMenu: () => open(liveMenu), geant: () => { audio(); GE.entrer(); }, geantOff: () => GE.sortir(),
   liveAdd: () => picker({ title: 'Ajouter un exercice', multi: true, ss: true, cb: ids => { const v = S.live, was = v.items.length; v.items.push(...ids.map(x => mkItem(defItem(x)))); if (P.link && ids.length > 1) L.superset(v.items, ids.map((_, k) => was + k)); if (!was || curSet(v.items[v.cur]) < 0) v.cur = was; } }),
-  liveSwap: () => { const v = S.live, o = v.items[v.cur], e = exo(o.ex); picker({ title: 'Remplacer', gx: o.ex, not: o.ex, has: v.items.map(x => x.ex), cat: e.cat, group: e.group, cb: ([id]) => { const same = isSec(exo(id).type) === isSec(e.type), d = defItem(id), n = mkItem({ ...o, ex: id, sets: Math.max(1, o.sets.filter(s => !s.ok && !s.re).length || o.sets.length), lo: same ? o.lo : d.lo, hi: same ? o.hi : d.hi }); const done = faites(o), k = v.items.indexOf(o); /* pendant le choix, l'enchaînement automatique a pu passer à un autre exercice */ if (k < 0) return; if (done.length) { o.sets = done; o.part = 1; n.ss = o.ss; o.ss = false; v.items.splice(k + 1, 0, n); if (v.cur > k) v.cur++; else if (v.cur === k) { v.cur++; relance(v); } } else { v.items[k] = n; if (v.cur === k) relance(v); } } }); },
-  liveLater: () => { const v = S.live, i = L.removeItem(v.items, v.cur); i.ss = false; i.sets.forEach(s => { delete s.ask; }); v.items.push(i); relance(v); save(); close(); render(); },
+  liveSwap: () => { const v = S.live, o = v.items[v.cur], e = exo(o.ex); picker({ title: 'Remplacer', gx: o.ex, not: o.ex, has: v.items.map(x => x.ex), cat: e.cat, group: e.group, cb: ([id]) => { const same = isSec(exo(id).type) === isSec(e.type), d = defItem(id), n = mkItem({ ...o, ex: id, sets: Math.max(1, o.sets.filter(s => !s.ok && !s.re).length || o.sets.length), lo: same ? o.lo : d.lo, hi: same ? o.hi : d.hi }); const done = faites(o), k = v.items.indexOf(o); /* pendant le choix, l'enchaînement automatique a pu passer à un autre exercice */ if (k < 0) return; if (DX.coupe(v, o, n) || done.length) { o.sets = done; o.part = 1; n.ss = o.ss; o.ss = false; v.items.splice(k + 1, 0, n); if (v.cur > k) v.cur++; else if (v.cur === k) { v.cur++; relance(v); } } else { v.items[k] = n; if (v.cur === k) relance(v); } } }); },
+  liveLater: () => { const v = S.live, i = L.removeItem(v.items, v.cur); i.ss = false; [...i.sets, ...(i.p || [])].forEach(s => { delete s.ask; }); v.items.push(i); relance(v); save(); close(); render(); },
   liveDel: () => { close(); undoable('Exercice retiré.', () => { const v = S.live; L.removeItem(v.items, v.cur); v.restEnd = 0; v.cur = Math.max(0, Math.min(v.cur, v.items.length - 1)); relance(v); }); },
-  finish: () => S.live.items.length && !S.live.fin && S.live.items.every(i => curSet(i) < 0) ? finish() : open(finSheet), finishOk: finish,
+  finish: () => S.live.items.length && !S.live.fin && DX.fini(S.live) ? finish() : open(finSheet), finishOk: finish,
   abandon: () => { close(); location.replace('#aujourdhui'); undoable('Séance abandonnée.', () => { S.live = null; }); },
   // fin de séance
   finF: d => { const x = phOf(d.ref); x.feel = x.feel === +d.v ? 0 : +d.v; save(); render(); if (d.ref[0] === 'e') finTh(true); },
@@ -1818,7 +1821,7 @@ const I = {
   q: (el, d) => { const f = d.l === 'pk' ? P : F; f.q = el.value; el.closest('.find').classList.toggle('on', !!el.value); $('#list-' + d.l).innerHTML = d.l === 'pk' ? exoRows(f, P.sel) : libRows(); },
   ls: (el, d) => { const it = S.live.items[S.live.cur]; it.sets[curSet(it)][d.f] = Math.max(0, L.num(el.value)); const p = $('#plates'); if (p && d.f === 'a') p.innerHTML = platesTxt(it.ex, L.num(el.value)); $('#curv').textContent = fmtSet(exo(it.ex).type, it.sets[curSet(it)]); },
   go: (el, d) => { O[d.f] = el.value; }, atq: el => { Y.q = el.value; $('#atl').innerHTML = atList(); }, obv: el => { T.x = Math.max(0, L.num(el.value)); },
-  cr: (el, d) => { S.live.items[d.n][d.f] = Math.max(0, L.num(el.value)); },
+  adn: (el, d) => AD.saisie(el, d), cr: (el, d) => { S.live.items[d.n][d.f] = Math.max(0, L.num(el.value)); },
   bkm: el => { const s = spOf(B.sp), v = Math.max(0, L.num(el.value)); B.km = s.m ? v / 1000 : v; if (B.est && B.v) { scaleT(); const [h, m, x] = hms(B.min); $('#bh').value = h; $('#bm').value = String(m).padStart(2, '0'); $('#bs').value = String(x).padStart(2, '0'); } $('#bp').textContent = L.pace(s, B.km, B.min); sheet.querySelectorAll('.qs button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.v === B.km)); },
   bt: () => { B.est = false; B.min = L.num($('#bh').value) * 60 + L.num($('#bm').value) + ($('#bs') ? L.num($('#bs').value) / 60 : 0); const p = $('#bp'); if (p) { p.textContent = L.pace(spOf(B.sp), B.km, B.min); $('#bhint').textContent = ''; } }, bf: (el, d) => { B[d.f] = el.value; },
   wme: el => { W.me = el.value; }, sme: el => { S.set.me = el.value.trim(); }, nname: el => { N.name = el.value; }, pkm: el => { Q.km = el.value; },
@@ -1869,9 +1872,9 @@ const geneSwap = l => {
   const v = S.live; v.hold = 0; v.pace = null; v.auto = v.side = 0;
   [...l].sort((a, b) => b.n - a.n).forEach(({ n, to }) => {
     const o = v.items[n], done = faites(o); if (to === '=') return;
-    if (to === '-') { if (done.length) { o.sets = done; o.part = 1; return; } L.removeItem(v.items, n); if (n < v.cur) v.cur--; return; }
+    if (to === '-') { if (done.length || v.duo && o.p?.length) { o.sets = done; o.part = 1; return; } L.removeItem(v.items, n); if (n < v.cur) v.cur--; return; }
     const { ef, ...r } = o, same = isSec(exo(to).type) === isSec(exo(o.ex).type), d = defItem(to), it = mkItem({ ...r, ex: to, gn: 1, sets: o.sets.length - done.length, lo: same ? o.lo : d.lo, hi: same ? o.hi : d.hi });
-    if (!done.length) { v.items[n] = it; return; } o.sets = done; o.part = 1; o.ss = false; v.items.splice(n + 1, 0, it); if (n <= v.cur) v.cur++;
+    if (!DX.coupe(v, o, it) && !done.length) { v.items[n] = it; return; } o.sets = done; o.part = 1; o.ss = false; v.items.splice(n + 1, 0, it); if (n <= v.cur) v.cur++;
   });
   v.cur = Math.max(0, Math.min(v.cur, v.items.length - 1)); save(); render();
 };
@@ -1946,6 +1949,12 @@ Object.assign(A, RQ.acts);
 // Signaler un problème, et rattraper un écran qui plante
 const SG = signalerUI({ btn, ic, esc, head, open, close, toast, toastIn, sheet, reduit: PH.shrink, durable: () => store.durable, DEMO: MO.DEMO, redraw: f => { if (sheet.open && sheetFn === f) drawSheet(); }, version: () => { askVer(); return ver ? `${ver.v}, ${fdate(dkey(+new Date(ver.t)), { day: 'numeric', month: 'long' })}` : ''; } });
 Object.assign(A, SG.acts);
+
+// Séance à deux sur un seul téléphone : a-deux.js (règles) et a-deux-ui.js (écrans)
+DX.init({ S: () => S, exo, mk: i => mkItem(i) });
+const AD = deuxUI({ S: () => S, head, btn, ico, ic, esc, pl, nf, exo, open, close, redraw: () => drawSheet(), toast, toastIn, undoable, save, render, uid, go, fdate, dkey, cap, iosNote, home: HOME, sendLink, plates: () => S.set.plates, tete: (...a) => RQ.tete(...a), pret: () => RQ.sports([]),
+  tourne: v => { undoSnap = null; toastEl.hidden = true; dockT = Date.now() + 900; buzz(60); save(); render(); scrollTo(0, 0); setSay(v, VX.can() ? `À ${DX.nom(v)}.` : 'Place-toi.'); }, custom: x => takeX(x) });
+Object.assign(A, AD.acts);
 
 // ---------- Rendu
 const V = { aujourdhui: vHome, seances: vTpls, sport: vSeq, modif: vSeq, guide: () => GE.html() || vRun(), seance: vTpl, edit: vTpl, exos: vExos, exo: vExo, figures: vSkills, figure: vSkill, planning: vPlan, live: () => GE.html() || vLive(), bilan: vLog, fin: vFin, progres: vProg, historique: vHist, mesure: vMeas, corps: vBody, profil: vSet, records: id => RCU.view(id), objectifs: vObj, muscles: vMus, programmes: vProgs, programme: vProgr, etape: vPgWk, forme: () => FU.view(), semaine: vWeek, mois: vRecap('month'), annee: vRecap('year'), retro: id => RU.view(id), ajout: vAdd, defi: vDefi, rdv: id => RV.view(id), reglages: vSet };
@@ -2035,7 +2044,7 @@ function tick() {
     if (it && s >= it.lo && !holdRang) { holdRang = true; ring(); }
   }
 }
-FD.clock(() => { tick(); EU.tic(); GE.tic(); bg(); testTick(); minuit(); });
+FD.clock(() => { tick(); EU.tic(); DX.tic(S.live); GE.tic(); bg(); testTick(); minuit(); });
 // Séance en cours : l'appli reste active écran verrouillé, et répond aux boutons de l'écran verrouillé
 let bgK = '', bgAt = 0;
 function bg() {
