@@ -30,6 +30,7 @@ import * as DF from './defis.js';
 import { formeUI } from './forme-ui.js';
 import * as CR from './course.js';
 import { courseUI } from './course-ui.js';
+import { prepaUI } from './prepa-ui.js';
 import * as FI from './fin.js';
 import { agendaUI } from './agenda.js'; import { agendaSync } from './agenda-sync.js';
 import * as GE from './geant.js';
@@ -760,10 +761,10 @@ const pgProg = (p, o) => {
   const lab = !z.nx ? `Reprendre à la semaine ${k + 1}` : hard >= 0 || PRG.last(z.l, o.id, k, perOf(o, k)).some(x => pgDone(x) || x.date < today()) ? `Refaire la semaine ${k + 1}` : 'Repousser d’une semaine';
   return `<section class="pan"><h2>${z.end ? 'Programme terminé' : z.nx ? `Semaine ${z.w + 1} sur ${pgLen(p)}` : 'Programme interrompu'}</h2><div class="lead"><b>${z.n} sur ${z.l.length}</b><span>séances faites</span></div><i class="cb"><u style="width:${z.n / (z.l.length || 1) * 100}%"></u></i>
       <ul class="ags">${now.filter(x => !x.tpl || x.log || tpl(x.tpl)).map(x => { const d = pgDone(x); return agRow({ [x.tpl ? 'p' : 'e']: x, name: pgName(x), done: x.tpl ? x.log : d }, `${dayTxt(x.date)}${!d && x.date < today() ? ' · Pas faite' : ''}`); }).join('')}</ul>
-      ${hard >= 0 ? `<p class="sub">La semaine ${hard + 1} a été difficile ou incomplète. Tu peux la refaire avant de continuer.</p>` : ''}${z.end || !z.l.length ? '' : btn('pgAgain', lab, hard >= 0 || !z.nx ? 'main' : 'soft', `${d0} data-w="${k}"`)}${btn('pgStop', z.end ? 'Clore le programme' : 'Arrêter le programme', 'soft', d0)}</section>`;
+      ${hard >= 0 ? `<p class="sub">La semaine ${hard + 1} a été difficile ou incomplète.${p.co ? '' : ' Tu peux la refaire avant de continuer.'}</p>` : ''}${z.end || !z.l.length ? '' : p.co ? PU.refaire(p, hard >= 0 || !z.nx) : btn('pgAgain', lab, hard >= 0 || !z.nx ? 'main' : 'soft', `${d0} data-w="${k}"`)}${btn('pgStop', z.end ? 'Clore le programme' : 'Arrêter le programme', 'soft', d0)}</section>`;
 };
 function vProgr(id) {
-  const p = PG(id); if (!p) return gone('programmes'); if (p.wk) return vPgEd(p); const o = pgOn(id);
+  const p = PG(id); if (!p) return gone('programmes'); if (p.wk) return p.co && pgOn(id) ? PU.page(p, pgOn(id)) : vPgEd(p); const o = pgOn(id);
   return top(p.name, ico('pgLien', 'share', 'Envoyer à un ami', `data-id="${id}"`), 'programmes') + (o ? pgProg(p, o) : WARN) +
     `<section class="pan"><h2>Le programme</h2><p>${p.txt}</p><p class="sub">Il te faut : ${lowr(p.need)}</p>${pgWeeks(p)}</section>
     ${p.t ? `<section class="pan"><h2>Les séances</h2>${Object.values(p.t).filter(([n]) => !/allégée|prise en main/.test(n)).map(([n, l]) => `<h3>${n}</h3><ul class="rcp">${l.map(i => `<li><b>${esc(exo(i.ex).name)}</b><span>${fmtTarget(exo(i.ex).type, i)}</span></li>`).join('')}</ul>`).join('')}<p class="sub">Les semaines allégées gardent les mêmes exercices avec 2 séries.</p></section>` : ''}
@@ -806,7 +807,7 @@ function vPgWk(x = '') {
   const f = PL.factor(p, k), pc = Math.round(f * 100), o = p.ov[k], at = `data-id="${p.id}" data-w="${k}"`, v = wkMin(p, k);
   return top(`Semaine ${k + 1}`, ico('go', 'left', 'Semaine précédente', `data-to="etape-${p.id}-${k - 1}" ${k ? '' : 'disabled'}`) + ico('go', 'right', 'Semaine suivante', `data-to="etape-${p.id}-${k + 1}" ${k < p.n - 1 ? '' : 'disabled'}`), 'programme-' + p.id) +
     `<section class="pan"><div class="bt"><b>Volume</b>${ico('wkF', 'minus', 'Moins de volume', `${at} data-v="${Math.max(0, pc - 10)}" ${pc ? '' : 'disabled'}`)}<output class="wide">${pc} %</output>${ico('wkF', 'plus', 'Plus de volume', `${at} data-v="${Math.min(200, pc + 10)}" ${pc < 200 ? '' : 'disabled'}`)}</div>${seg('wkF', String(pc), [['0', 'Repos'], ['60', 'Allégée'], ['100', 'Normale'], ['120', 'Chargée']], at)}${o?.f !== undefined ? `<button class="lk in" data-a="wkF" ${at} data-v="">Reprendre la progression prévue</button>` : ''}</section>
-    ${f ? `<section class="pan"><h2>Séances</h2><p class="sub">${v ? `${L.dur(v)} en tout. ` : ''}${o?.l ? 'Tes changements ne touchent que cette semaine.' : 'Ce que tu changes ici ne touche que cette semaine.'}</p>${wkGrid(p, k, f)}${o?.l ? btn('wkBase', 'Revenir à la semaine type', 'soft', at) : ''}</section>` : '<p class="sub">Aucune séance cette semaine-là.</p>'}`;
+    ${f ? `<section class="pan"><h2>Séances</h2><p class="sub">${v ? `${L.dur(v)} en tout. ` : ''}${o?.l ? 'Tes changements ne touchent que cette semaine.' : 'Ce que tu changes ici ne touche que cette semaine.'}</p>${wkGrid(p, k, f)}${o?.l && !p.co ? btn('wkBase', 'Revenir à la semaine type', 'soft', at) : ''}</section>` : '<p class="sub">Aucune séance cette semaine-là.</p>'}`;
 }
 // Ajouter une séance : le sport, puis la séance
 let PK = null; // { id programme, w semaine, d jour, sp, all }
@@ -1442,7 +1443,7 @@ const A = {
   // Période voisine : elle remplace la précédente, un seul retour suffit. Écran d'où l'on vient : c'est un retour
   go: d => { close(); const [r] = route(); if (['semaine', 'mois', 'annee', 'etape'].includes(r) && d.to.startsWith(r + '-')) location.replace('#' + d.to); else if (!PA.revient(d.to, true)) go(d.to); }, go2: d => location.replace('#' + d.v),
   back: d => { const [h, to] = d.to.split('~'); if (h === 'hist' && PA.reculable()) history.back(); else PA.revient(h === 'hist' ? to || (S.live ? 'live' : 'aujourdhui') : d.to); },
-  close, undo: () => { if (undoSnap) { store.replaceState(L.undo(...undoSnap.map(x => JSON.parse(x)), JSON.parse(store.snapshot()))); undoSnap = null; toastEl.hidden = true; render(); } },
+  close, undo: () => { if (undoSnap) { store.replaceState(L.undo(...undoSnap.map(x => JSON.parse(x)), JSON.parse(store.snapshot()))); undoSnap = null; toastEl.hidden = true; if (route()[0] === 'programme' && !PG(route()[1])) location.replace('#programmes'); render(); } },
   choose: () => open(addSheet), free: () => begin({ name: 'Séance libre', items: [] }),
   start: d => { const t = tpl(d.id); if (!t.items.length) return go('seance-' + t.id); begin({ tpl: t.id, name: t.name, plan: d.plan, items: t.items, ...(t.circ && { circ: t.circ }), ...(finOf(t) && { fin: structuredClone(t.fin) }) }); },
   trainSkill: d => { const s = SKILLS.find(x => x.id === d.id), { cur } = L.skillStep(s, S.logs, S.skills); begin({ name: s.name, items: s.steps.slice(Math.max(0, cur - 1), cur + 1).reverse().map(([ex, sets, g]) => ({ ex, sets, lo: Math.max(1, Math.ceil(g * .6)), hi: g, rest: 120 })) }); },
@@ -1626,13 +1627,13 @@ const A = {
   pgNew: d => { const p = PG(d.id); PN = { p: p.id, from: p.wk ? monday(today()) === today() ? today() : nextMon() : today(), days: p.wk ? PL.daysOf(p) : [...p.days] }; open(pgSheet); }, pgDay: d => { const n = +d.d; PN.days = PN.days.includes(n) ? PN.days.filter(x => x !== n) : [...PN.days, n]; drawSheet(); }, pgFr: d => { PN.from = d.v; drawSheet(); },
   pgOk: () => { const p = PG(PN.p); if (!PN.from || PN.from < today() || pgOn(p.id)) return; close(); undoable('Programme ajouté à ton calendrier.', () => { let o; if (p.wk) { const id = uid(); PL.remap(p, PN.days); o = { ...PL.plan(p, PN.from, id, srcOf, spOf, uid, usualPace), prog: { id, p: p.id, from: PN.from, days: [], sig: pgSig(p) } }; o.prog.c = pgCount(p, o); } else o = PRG.make(p, PN.from, PN.days, uid); S.prog.push(o.prog); addPg(o); S.sports ||= []; pgSp(p).forEach(x => { if (x !== 'muscu' && !S.sports.includes(x)) S.sports.push(x); }); }); scrollTo(0, 0); },
   pgAgain: d => { const o = pgOn(d.id); undoable(`Semaine ${+d.w + 1} reprogrammée, la suite est décalée.`, () => { o.from = addDays(o.from, PRG.again([S.events, S.plan], o.id, +d.w, perOf(o, +d.w), pgDone, today(), uid)); }); },
-  pgStop: d => { const o = pgOn(d.id); undoable('Programme arrêté. Tes séances faites sont gardées.', () => stopPg(o)); },
+  pgStop: d => { const o = pgOn(d.id); if (own(d.id)?.co) location.replace('#programmes'); undoable('Programme arrêté. Tes séances faites sont gardées.', () => { stopPg(o); PU.oublie(o.p); }); },
   // Programme modifié en cours de route : ce qui reste à venir est refait, ce qui est fait ne bouge pas
   pgUpd: d => { const p = own(d.id), o = pgOn(d.id), k = today(), w = pgNow(o).w; undoable('Planning mis à jour.', () => {
     const n = PL.plan(p, o.from, o.id, srcOf, spOf, uid, usualPace), done = new Set(pgList(o).filter(pgDone).map(x => x.date)), ok = x => x.date >= k && x.pw >= w && !done.has(x.date), old = x => x.pg !== o.id || pgDone(x) || x.date < k;
     o.c = pgCount(p, n); o.sig = pgSig(p); S.events = S.events.filter(old); S.plan = S.plan.filter(old); n.events = n.events.filter(ok); n.plan = n.plan.filter(ok); addPg(n); cleanPg(o.id); }); },
   pgMake: () => { const p = PL.blank(uid()); if (S.pgs.some(x => x.name === p.name)) p.name += ` ${S.pgs.length + 1}`; S.pgs.push(p); newPg = { id: p.id, was: JSON.stringify(p) }; save(); wkAll = false; go('programme-' + p.id); },
-  pgCopy: d => { const p = PG(d.id); let o; if (p.wk) { const m = {}, id = uid(); o = { p: { ...structuredClone(p), id, name: p.name + ' (copie)' }, tpls: S.tpls.filter(t => t.pg === p.id), seqs: S.seqs.filter(q => q.pg === p.id) }; for (const k of ['tpls', 'seqs']) o[k] = o[k].map(x => ({ ...structuredClone(x), id: m[x.id] = uid(), pg: id })); [o.p.wk, ...Object.values(o.p.ov).map(v => v.l || [])].flat().forEach(s => { s.ref = m[s.ref] || s.ref; }); } else o = PL.fromReady(p, uid); S.pgs.push(o.p); S.tpls.push(...o.tpls); S.seqs.push(...o.seqs); save(); close(); go('programme-' + o.p.id); toast('Copie créée. Change ce que tu veux.'); },
+  pgCopy: d => { const p = PG(d.id); let o; if (p.wk) { const m = {}, id = uid(); o = { p: { ...structuredClone(p), id, name: p.name + ' (copie)', co: undefined }, tpls: S.tpls.filter(t => t.pg === p.id), seqs: S.seqs.filter(q => q.pg === p.id) }; for (const k of ['tpls', 'seqs']) o[k] = o[k].map(x => ({ ...structuredClone(x), id: m[x.id] = uid(), pg: id })); [o.p.wk, ...Object.values(o.p.ov).map(v => v.l || [])].flat().forEach(s => { s.ref = m[s.ref] || s.ref; }); } else o = PL.fromReady(p, uid); S.pgs.push(o.p); S.tpls.push(...o.tpls); S.seqs.push(...o.seqs); save(); close(); go('programme-' + o.p.id); toast('Copie créée. Change ce que tu veux.'); },
   pgMenu: d => open(() => head(esc(own(d.id).name)) + `<div class="stack">${btn('pgCopy', 'Dupliquer', 'soft', `data-id="${d.id}"`)}${btn('pgDel', 'Supprimer', 'soft', `data-id="${d.id}"`)}</div>`),
   pgDel: d => { close(); location.replace('#programmes'); undoable('Programme supprimé. Tes séances faites sont gardées.', () => { const o = pgOn(d.id); if (o) stopPg(o); S.pgs = S.pgs.filter(p => p.id !== d.id); S.tpls = S.tpls.filter(t => t.pg !== d.id); S.seqs = S.seqs.filter(q => q.pg !== d.id); }); },
   pgN: d => { const p = own(d.id); p.n = Math.max(1, Math.min(PL.MAX, p.n + +d.d)); save(); render(); }, pgUp: d => { own(d.id).up = +d.v; save(); render(); }, pgLt: d => { own(d.id).light = +d.v; save(); render(); }, pgCut: d => { own(d.id).cut = +d.v; save(); render(); }, wkAll: () => { wkAll = true; render(); },
@@ -1872,8 +1873,13 @@ async function exportData() {
 }
 
 // Page « Ma forme » : écran dans forme-ui.js, calculs dans forme.js
-const CU = courseUI({ S: () => S, Q: () => Q, today, spOf, epreuve: e => e.kind === 'match' && !CO.duel(evSp(e), e), titre: evTitle, cap, fdate, esc, btn, head, chip, ic, acts, allure: usualPace, agenda: agBtn, occupe: evBusy, save, redraw: drawSheet });
+const CU = courseUI({ S: () => S, Q: () => Q, today, spOf, epreuve: e => e.kind === 'match' && !CO.duel(evSp(e), e), titre: evTitle, cap, fdate, esc, btn, head, chip, ic, acts, allure: usualPace, agenda: agBtn, occupe: evBusy, save, redraw: drawSheet, prepa: e => PU.fiche(e) });
 Object.assign(A, CU.A); Object.assign(I, CU.I); Object.assign(K, CU.K);
+// « Me préparer » : calculs dans prepa.js, écrans dans prepa-ui.js
+const PU = prepaUI({ S: () => S, today, spOf, uid, titre: evTitle, cap, fdate, esc, pl, btn, ico, head, ic, top, acts, allure: usualPace, open, close, redraw: drawSheet, render, go, undoable, warn: WARN,
+  enCours: id => pgOn(id), semaine: o => pgNow(o).w, fini: o => pgNow(o).end, dur: p => pgList(pgOn(p.id)).filter(e => pgDone(e) && e.feel === 5 && e.date > addDays(today(), -14)).length > 1, suivi: pgProg, change: (p, o) => o.sig !== pgSig(p) && !pgNow(o).end, arrete: stopPg,
+  lance: (p, from) => { const id = uid(), o = PL.plan(p, from, id, srcOf, spOf, uid, usualPace); S.prog.push({ id, p: p.id, from, days: [], sig: pgSig(p), c: pgCount(p, o) }); addPg(o); } });
+Object.assign(A, PU.A);
 const FU = formeUI({ S: () => S, save, render, top, btn, seg, acts, today, fcMax, fdate, fatTxt, demoBar, fatigue: BI.fatigue, charts: f => charts.push(f) });
 Object.assign(A, FU.acts);
 

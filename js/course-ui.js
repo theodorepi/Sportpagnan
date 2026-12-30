@@ -39,7 +39,7 @@ export function courseUI(x) {
         : e.km ? `<div class="crs"><label class="fld">Temps visé<input id="crt" data-i="crt" data-c="crt" ${d} value="" placeholder="${v ? CR.temps(v.t) : s.id === 'running' ? '45:00 ou 1 h 45' : '1 h 45'}" autocomplete="off"></label><p class="sub crn" id="crn">${aide(s, e.km, '', e.id)}</p></div>`
         : `<p class="sub">Ajoute la distance pour fixer un temps visé.</p>`}
       ${e.aim && !b?.txt ? `<p>Objectif : ${esc(e.aim)}</p>` : ''}${note ? `<p class="sub">${note}</p>` : ''}${r.j < 0 ? '' : passages(s, b, r.j < 8)}
-      <div class="stack">${r.j > 0 ? '' : btn('logEv', `${ic('check')}C’est fait`, 'main', d)}${btn('crEd', e.km ? `${ic('edit')}Modifier` : 'Ajouter la distance', e.km ? 'soft' : 'main', d)}${x.agenda(e)}</div>`;
+      <div class="stack">${x.prepa(e)}${r.j > 0 ? '' : btn('logEv', `${ic('check')}C’est fait`, 'main', d)}${btn('crEd', e.km ? `${ic('edit')}Modifier` : 'Ajouter la distance', e.km ? 'soft' : 'main', d)}${x.agenda(e)}</div>`;
   }
   function form(e) {
     const s = sp(e), b = CR.but(e, s), d = `data-id="${e.id}"`, f = (k, l, ph = '') => `<label class="fld">${l}<input id="ev${k}" data-i="evf" data-f="${k}" ${d} value="${esc(e[k] || '')}" placeholder="${ph}" autocomplete="off"></label>`;
