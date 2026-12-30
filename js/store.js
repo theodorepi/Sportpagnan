@@ -11,6 +11,7 @@ import { okObj } from './bilans.js';
 import { okDefi } from './defis.js';
 import { okMat } from './forme.js';
 import { ZONES, okGene } from './gene.js';
+import { okRc } from './recu.js';
 import { CIRC, METRICS, dkey, okEf, undo } from './logic.js';
 
 const KEY = 'elan.v1';
@@ -23,6 +24,7 @@ const fresh = () => ({
   seqs: [], run: null, // séances des autres sports, séance guidée en cours
   obj: [], // objectifs par sport et par période
   defis: [], // défis entre amis, voir defis.js
+  rc: [], // liens acceptés, voir recu.js
   mat: [], // sommeil, courbatures et énergie du jour, voir forme.js
   gene: [], // gênes et blessures signalées, voir gene.js : ne quitte jamais le téléphone hors sauvegarde
   goals: [], tv: 2, // version des séances modèles
@@ -47,7 +49,7 @@ export function mend(s) {
   if (!obj(s.season) || !obj(s.season.days)) s.season = null;
   keep('logs', l => typeof l.t === 'number'); keep('plan', p => jour(p.date)); keep('events', e => jour(e.date)); keep('meas', m => jour(m.d) && typeof m.v === 'number');
   for (const k in DEF) s[k].forEach(x => fill(x, DEF[k]));
-  keep('seqs', q => Array.isArray(q.b) && q.b.every(b => obj(b) && Array.isArray(b.st) && b.st.every(obj))); keep('obj', okObj); keep('gene', g => Object.hasOwn(ZONES, g.z) && jour(g.d)); keep('mat', m => jour(m.d));
+  keep('seqs', q => Array.isArray(q.b) && q.b.every(b => obj(b) && Array.isArray(b.st) && b.st.every(obj))); keep('obj', okObj); keep('rc', okRc); keep('gene', g => Object.hasOwn(ZONES, g.z) && jour(g.d)); keep('mat', m => jour(m.d));
   keep('goals', g => text(g.key) && jour(g.by) && (g.kind === 'meas' ? TESTS.some(q => q.k === g.key) : Object.hasOwn(METRICS, g.m))); keep('prog', x => jour(x.from) && [...PROGS, ...s.pgs].some(p => p.id === x.p));
   s.logs.forEach(l => { l.items = work(l.items); l.items.forEach(i => { i.sets = (Array.isArray(i.sets) ? i.sets : []).filter(obj); i.sets.forEach(x => fill(x, { a: 0, b: 0 })); }); });
   s.tpls.forEach(t => { t.items = work(t.items); t.items.forEach(i => fill(i, { sets: 3, lo: 8, hi: 12, rest: 90 })); if (t.fin) t.fin.items = work(t.fin.items); });
@@ -125,7 +127,7 @@ export const isBackup = o => {
     (!o.sports || (arr(o.sports) && o.sports.every(x => x === '' || id(x)))) && (o.mine ?? []).every(x => id(x.id) && str(x.name) && ['club', 'dist', 'temps'].includes(x.k)) &&
     [o.season, ...Object.values(o.seasons ?? {})].every(z => !z || (day(z.from) && day(z.to) && arr(z.off) && z.off.every(x => day(x.from) && day(x.to)) && Object.entries(z.days).every(([k, v]) => /^[0-6]$/.test(k) && typeof v.min === 'number' && str(v.h)))) && Object.keys(o.seasons ?? {}).every(x => x === '' || id(x)) &&
     Object.values(o.ex ?? {}).every(x => !!x && (x.def === undefined || (!!x.def && ['sets', 'lo', 'hi', 'rest'].every(k => num(x.def[k]))))) &&
-    (o.seqs ?? []).every(okSeq) && (o.pgs ?? []).every(okPlan) && (o.prog ?? []).every(x => okProg(x) && [...PROGS, ...(o.pgs ?? [])].some(p => p.id === x.p)) && (o.obj ?? []).every(okObj) && (o.defis ?? []).every(okDefi) && (o.gene ?? []).every(okGene) && (o.mat === undefined || (arr(o.mat) && o.mat.every(okMat))) && [...o.logs, ...(o.events ?? [])].every(x => x.ph === undefined || (arr(x.ph) && x.ph.every(id))) &&
+    (o.seqs ?? []).every(okSeq) && (o.pgs ?? []).every(okPlan) && (o.prog ?? []).every(x => okProg(x) && [...PROGS, ...(o.pgs ?? [])].some(p => p.id === x.p)) && (o.obj ?? []).every(okObj) && (o.defis ?? []).every(okDefi) && (o.gene ?? []).every(okGene) && (o.rc === undefined || (arr(o.rc) && o.rc.every(okRc))) && (o.mat === undefined || (arr(o.mat) && o.mat.every(okMat))) && [...o.logs, ...(o.events ?? [])].every(x => x.ph === undefined || (arr(x.ph) && x.ph.every(id))) &&
     (o.goals ?? []).every(g => id(g.id) && id(g.key) && ['ex', 'meas'].includes(g.kind) && (g.kind === 'meas' ? TESTS.some(q => q.k === g.key) : Object.hasOwn(METRICS, g.m)) && num(g.v) && (g.v0 === null || num(g.v0)) && day(g.by) && day(g.d0)) &&
     (o.meas ?? []).every(m => id(m.id) && id(m.k) && day(m.d) && typeof m.v === 'number');
 };
