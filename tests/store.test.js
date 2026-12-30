@@ -34,3 +34,11 @@ test('stockage plein : rien n’est perdu en mémoire, et l’appli le sait', as
   mem.clear(); const s = await ouvre(); let dit = 0; s.onSaveFail(() => { dit++; }); s.save(); const was = localStorage.setItem;
   localStorage.setItem = () => { throw new Error('quota'); }; s.S.events.push(ev('p1')); s.save(); s.save(); assert.equal(s.durable, false); assert.equal(dit, 2); localStorage.setItem = was; s.save(); assert.ok(s.durable); assert.equal(lu().events[0].id, 'p1');
 });
+test('champ facultatif illisible : défi écarté, prénom ou distance vidés, le reste gardé', async () => {
+  const o = await plein(), k = o.events.findIndex(e => e.km && e.sp === 'running'); o.events[k].km = 'x'; o.set = { ...o.set, me: 7 }; const n = o.defis.length; o.defis.push({ ...o.defis[0], id: 'casse1', m: 'ex', xm: 'zz' });
+  mem.set(KEY, JSON.stringify(o)); const s = await ouvre(); assert.equal(s.S.defis.length, n); assert.equal(s.S.set.me, undefined); assert.equal(s.S.events[k].km, undefined); assert.equal(s.S.events.length, o.events.length); assert.ok(s.isBackup(JSON.parse(s.snapshot())));
+});
+test('séance en cours abîmée : elle reste affichable, sur un exercice qui existe', async () => {
+  const o = await plein(); o.live = { id: 'l1', name: 'Force', start: 'x', cur: 4, restEnd: {}, items: [{ ex: 'back-squat', sets: [{ a: 'x', b: 5 }, null], lo: null, hi: 6, rest: 60, p: 'x' }, null] };
+  mem.set(KEY, JSON.stringify(o)); const v = (await ouvre()).S.live; assert.equal(v.cur, 0); assert.equal(v.items.length, 1); assert.equal(v.restEnd, 0); assert.ok(v.start > 0); assert.deepEqual(v.items[0].sets, [{ a: 0, b: 5 }]); assert.equal(v.items[0].p, undefined);
+});

@@ -104,3 +104,7 @@ test('pause : un plan calé sur une course ne recule jamais, il saute les séanc
   assert.equal(s.events.at(-1).date, fin); assert.ok(s.events.length < n); assert.deepEqual(s.paus[0].mv, []); assert.ok(!s.events.some(e => P.on(s.paus, e.date) && e.date >= c.today));
   P.declare(s, { id: 'a' }, c); assert.equal(s.events.length, n);
 });
+test('pause prévue plus tard : la reprise annoncée est la première séance après elle, pas celle d’aujourd’hui', () => {
+  const s = force(), c = ctx('2027-01-04'), b = P.copy(s), p = P.declare(b, { id: 'p', from: '2027-01-11', to: '2027-01-17' }, c);
+  assert.equal(P.compare(s, b, p, c).prog[0].next.date, '2027-01-18');
+});

@@ -49,7 +49,7 @@ export function bests(es, s) {
   if (s.k === 'dist') {
     top('km', 'Plus longue distance', 'km', e => e.km);
     // Le temps vient de l'allure moyenne d'une sortie de la bonne longueur, à un dixième près
-    if (s.pace === 'km') DIST.forEach(([d, n]) => top('t' + d, n, 's', e => e.km >= d * .98 && e.km <= d * 1.1 && e.min ? e.min / e.km * d * 60 : 0, true));
+    if (s.pace === 'km') DIST.forEach(([d, n]) => top('t' + d, n, 's', e => e.km >= d * .98 && e.km <= d * 1.1 && e.min ? (Math.abs(e.km / d - 1) < .001 ? e.min : e.min / e.km * d) * 60 : 0, true)); // une course notée 21,1 km garde son temps, à la seconde
     if (s.up) top('dp', 'Plus gros dénivelé', 'dp', e => e.dp);
   }
   if (s.id === 'escalade') [['bloc', /[A-C]/, 'Meilleur bloc'], ['voie', /[a-c]/, 'Meilleure voie']].forEach(([k, re, n]) => { top(k, n, 'gr', e => e.kind !== 'match' && re.test(e.gr || '') ? rank(e.gr) : 0); });

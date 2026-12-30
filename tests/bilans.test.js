@@ -60,3 +60,7 @@ test('même date l’an passé : pas de décalage avec une année bissextile', (
   assert.equal(n(['2027-03-01', '2027-03-02'], '2028', '2028-03-01'), 1); assert.equal(n(['2027-02-28', '2027-03-01'], '2028', '2028-02-29'), 1);
   assert.equal(n(['2028-02-29', '2028-03-01', '2028-03-02'], '2029', '2029-03-01'), 2); assert.equal(n(['2026-12-31'], '2027', '2027-12-31'), 1);
 });
+test('un semi noté 21,1 km garde son temps à la seconde, sans être ramené à 21,0975 km', () => {
+  const run = SPORTS.find(s => s.id === 'running'), t = km => B.bests([{ km, min: 107.53 }], run).find(x => x.k === 't21.0975').v;
+  assert.equal(Math.round(t(21.1)), 6452); assert.ok(t(21.5) < 6340);
+});
