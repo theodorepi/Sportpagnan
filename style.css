@@ -488,3 +488,6 @@ main:is(.v-planning,.v-seances,.v-programmes,.v-exos)>.seg:first-of-type button{
 .dfe{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:8px;font-weight:400;color:var(--mut)}.dfe input{width:auto}.dfi button{color:var(--mut)}.wl li:has(>.mini){display:flex;align-items:center;gap:10px}.wl li:has(>.mini)>button:first-child{flex:1;min-width:0}.wl li>.btn.mini{width:auto;flex:none;padding:0 13px}
 .dfd button{display:grid;place-items:center;padding:0;width:100%}.wrap.fit{gap:6px}.wrap.fit button{flex:1 1 auto;padding:0 4px;white-space:nowrap;font-size:13.5px}
 .wl .wr>span:first-child>span{white-space:nowrap;flex:none}
+
+/* Recherche d’un exercice : créer celui qui manque, juste sous les plus proches */
+.crx{margin-top:12px;overflow-wrap:anywhere}#list-pk:has(.crx)~.bar [data-a=newExo]{display:none}
