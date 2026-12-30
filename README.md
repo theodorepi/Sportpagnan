@@ -12,7 +12,7 @@ PWA de suivi sportif : muscu, calisthénie, préparation physique, et les sports
 - L'espace sépare les parties, pas des traits. Un fond `--sf` est gardé pour l'essentiel : la séance du jour, la série en cours, les séances à lancer. Pas d'ombre ni de contour. Peu de texte par écran, et des colonnes ou des grilles plutôt que des lignes empilées. `--blue` est réservé aux boutons et à ce qui est fait ou battu.
 - `js/sols.js` dessine le sol de chaque sport (`chip(id)`) et donne sa teinte dans les graphiques. Un nouveau sport de `js/sports.js` doit y avoir le sien, un test le vérifie. `barre` dessine la barre et ses disques pendant une séance.
 
-Lancer : `npx http-server`. Tester : `npm test`. Après chaque modification : `npm run build`, qui régénère `sw.js`. Mise en ligne : servir ce dossier tel quel en HTTPS.
+Lancer : `npx http-server`. Tester : `npm test`. Après chaque modification : `npm run build`, qui régénère `sw.js`. Mise en ligne : servir ce dossier tel quel en HTTPS. GitHub Pages sert la branche `main` : chaque envoi sur `main` publie l'appli.
 
 ## Trois onglets
 
