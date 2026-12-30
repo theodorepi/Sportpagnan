@@ -105,7 +105,7 @@ export function demo(now = Date.now()) {
     const m = at(w, 1), q = at(w, 3), l = at(w, 6), c = at(w, 5);
     if (m >= today) ev('muay', m, 90, '19:30', 0);
     if (q >= today) { const v = w % 2 ? vma : seuil; s.events.push({ id: id(), sp: 'running', date: q, h: '12:20', kind: 'entr', min: 55, feel: 0, wo: v.id, name: v.name, ty: v.ty }); }
-    if (l > today) s.events.push({ id: id(), sp: 'running', date: l, h: '09:30', kind: 'entr', min: 78, km: 14 - w, feel: 0 });
+    if (l > today) s.events.push({ id: id(), sp: 'running', date: l, h: '09:30', kind: 'entr', min: 78, km: 14 - w, feel: 0, ...(!s.events.some(e => e.rv) && { rv: { id: 'rdvdemo', r: [{ p: 'pbiquette', n: 'Biquette', y: 1, d: l, h: '09:30', at: now }] } }) });
     if (w % 2 && c > today) ev('escalade', c, 105, '14:30', 0, { wo: bloc.id, name: bloc.name, ty: 'bloc' });
   }
   s.events.push({ id: id(), sp: 'running', date: next, h: '09:30', kind: 'match', min: 105, km: 21.1, feel: 0, opp: 'Semi des Trois Moulins', home: null, place: '', res: '' });
