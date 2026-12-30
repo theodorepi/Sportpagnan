@@ -31,7 +31,7 @@ export function courseUI(x) {
 
   const passages = (s, b, ouvert) => { const l = b ? CR.passages(s, b.km, b.t) : []; return !l.length ? '' : `<details class="crp" ${ouvert ? 'open' : ''}><summary>Temps de passage${ic('down')}</summary><ul>${l.map(p => `<li><span>${p.n}</span><b>${clock(p.t)}</b></li>`).join('')}</ul></details>`; };
   function fiche(e) {
-    const s = sp(e), b = CR.but(e, s), r = CR.reste(today(), e.date), v = r.j < 0 ? null : vaut(s, e.km), d = `data-id="${e.id}"`, st = b && v ? dit(CR.face(v, b.t), v) : '', m = !v && e.km && r.j > 1 ? CR.manque(s, e.km) : 0, al = b && CR.allure(s, b.km, b.t);
+    const s = sp(e), b = CR.but(e, s), r = CR.reste(today(), e.date), v = r.j < 0 ? null : vaut(s, e.km), d = `data-id="${e.id}"`, fc = b && v && CR.face(v, b.t), st = !fc || (fc.k === 'loin' && r.j < 8) /* la dernière semaine, plus rien ne se gagne */ ? '' : dit(fc, v), m = !v && e.km && r.j > 1 ? CR.manque(s, e.km) : 0, al = b && CR.allure(s, b.km, b.t);
     const note = v?.k === 'est' ? `Estimé d’après ${source(s, v)}${v.dur ? '' : ', sans doute pas à fond'}.` : m ? `Note une sortie d’au moins ${m} km avec sa durée pour connaître ton temps estimé du jour.` : '';
     return head(esc(nom(e))) + `<p class="sub">${esc([e.km && (!b || v || al) && fmtKm(s, e.km), x.cap(fdate(e.date)), e.h, e.place].filter(Boolean).join(' · '))}</p>
       <div class="crh">${chip(s.id)}<div><b>${r.txt || 'À noter'}</b>${st ? `<span>${st}</span>` : ''}</div></div>

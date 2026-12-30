@@ -44,7 +44,7 @@ export function lire(txt, km = 0, s = {}) {
   if (!t || t > T_MAX) return 0;
   if (!km || possible(t, km, s)) return t;
   if (!/h|[:.,].*[:.,]/.test(String(txt).toLowerCase()) && t <= 100 && possible(t * 60, km, s)) return Math.round(t * 60);
-  return /^\s*\d+\s*(?:s|sec)?\s*$/i.test(txt) && possible(t / 60, km, s) ? t / 60 : 0;
+  return /^\s*\d{1,3}\s*(?:s|sec)?\s*$/i.test(txt) && possible(t / 60, km, s) ? t / 60 : 0;
 }
 // L'ancien objectif : « sub 45 », « moins de 1h45 », « 45 min ». Un nombre seul peut être une place, et « finir » reste un texte
 export function ancien(aim, km, s = {}) {
