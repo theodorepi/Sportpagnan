@@ -1,13 +1,19 @@
 // L'ordre des sports, le même partout (bouton +, Séances, Planifier, Progrès, Records) : ce qui est vraiment pratiqué d'abord.
-// On compte les activités des huit dernières semaines pratiquées, jusqu'à dimanche : l'ordre ne peut changer que le lundi, jamais d'un jour à l'autre.
-// À égalité, ou avant la première semaine complète : les sports choisis, dans l'ordre où ils l'ont été, puis la muscu.
+// On rejoue les semaines finies où il s'est passé quelque chose, chacune avec les huit dernières semaines : l'ordre ne peut changer que le lundi, et une longue pause ne change rien.
+// Un sport ne passe devant un autre qu'avec deux activités de plus : deux sports à peu près égaux ne s'échangent pas chaque semaine.
+// Avant la première semaine finie : les sports choisis, dans l'ordre où ils l'ont été, puis la muscu.
 import { addDays, monday } from './logic.js';
 
 export function ordre(choisis, acts, today, autres = []) {
-  const lundi = monday(today), av = acts.filter(a => a.date < lundi), fin = av.reduce((d, a) => a.date > d ? a.date : d, ''), n = {};
-  // Après une longue pause, les huit semaines d'avant la pause comptent
-  if (fin) { const de = addDays(monday(fin), -49); av.forEach(a => { if (a.date >= de) n[a.sp] = (n[a.sp] || 0) + 1; }); }
-  return [...new Set([...choisis.filter(x => x !== 'muscu'), 'muscu', ...autres])].sort((a, b) => (n[b] || 0) - (n[a] || 0));
+  const l = [...new Set([...choisis.filter(x => x !== 'muscu'), 'muscu', ...autres])], lundi = monday(today), sem = {}, lu = {};
+  acts.forEach(a => { if (a.date >= lundi) return; const s = sem[lu[a.date] ||= monday(a.date)] ||= {}; s[a.sp] = (s[a.sp] || 0) + 1; });
+  const ks = Object.keys(sem).sort();
+  ks.forEach((k, i) => {
+    const de = addDays(k, -49), n = {}; for (let j = i; j >= 0 && ks[j] >= de; j--) for (const x in sem[ks[j]]) n[x] = (n[x] || 0) + sem[ks[j]][x];
+    const devant = (a, b) => (n[b] || 0) > (n[a] ? n[a] + 1 : 0);
+    for (let x = 1; x < l.length; x++) for (let y = x; y && devant(l[y - 1], l[y]); y--) [l[y - 1], l[y]] = [l[y], l[y - 1]];
+  });
+  return l;
 }
 // Les séances à portée dans le bouton + : les dernières faites, complétées avec le sport principal (deux places) puis le suivant.
 // Le sport principal y est toujours, sauf s'il est déjà prévu ce jour-là (vus). faites : [{ sp }] de la plus récente à la plus ancienne ; pour(sp) : séances à proposer pour ce sport

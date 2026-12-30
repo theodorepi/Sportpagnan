@@ -20,6 +20,11 @@ test('ordre : un ancien sport s’efface, mais une longue pause ne remet pas tou
   const vieux = Array.from({ length: 30 }, (_, i) => A('foot', addDays('2026-06-01', i))[0]); assert.equal(ordre(['running', 'foot'], [...vieux, ...A('running', '2026-12-20')], J)[0], 'running');
   assert.equal(ordre(['running', 'foot'], vieux, J)[0], 'foot');
 });
+test('ordre : deux sports presque égaux ne s’échangent pas chaque semaine, un vrai changement finit par passer', () => {
+  const a = [], vu = []; for (let w = 0; w < 20; w++) { const d = addDays('2026-03-02', 7 * w); a.push(...A('running', d, ...(w % 2 ? [addDays(d, 1)] : [])), ...A('velo', d, ...(w % 2 ? [] : [addDays(d, 1)]))); vu.push(ordre(['running', 'velo'], a, addDays(d, 7)).join()); }
+  assert.equal(new Set(vu).size, 1);
+  for (let w = 20; w < 24; w++) a.push(...A('velo', addDays('2026-03-02', 7 * w))); assert.equal(ordre(['running', 'velo'], a, addDays('2026-03-02', 168))[0], 'velo');
+});
 test('portée du + : les dernières faites, et toujours le sport principal', () => {
   const pour = id => ({ running: ['r1', 'r2', 'r3', 'r4'], velo: ['v1', 'v2'], muscu: ['m1', 'm2', 'm3'] })[id].map(n => ({ sp: id, n })), n = l => l.map(x => x.n).join(), f = (...l) => l.map(([sp, n]) => ({ sp, n }));
   assert.equal(n(portee([], ['running', 'velo', 'muscu'], pour)), 'r1,r2,v1'); assert.equal(n(portee([], ['muscu'], pour)), 'm1,m2,m3');
