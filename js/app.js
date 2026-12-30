@@ -24,6 +24,7 @@ import { driveUI } from './drive-ui.js';
 import { geneUI } from './gene-ui.js';
 import { retroUI } from './retro-ui.js';
 import { proposeUI } from './propose-ui.js';
+import { echUI } from './echauffement-ui.js';
 import * as MT from './montre.js';
 import * as CO from './compets.js';
 import * as DF from './defis.js';
@@ -232,7 +233,7 @@ function vHome() {
   const box = (id, b, c, e = '') => `${id ? `<p class="kk">${chip(id, 'xs')}${esc(spName(id))}</p>` : ''}<div class="nw"><div><h2 class="${b.length > 9 ? b.length > 18 ? 'xl' : 'lg' : ''}">${b}</h2><p>${c}</p></div></div>${e}`;
   let h;
   if (v) h = box('muscu', esc(v.name), `En cours, ${v.circ ? circTxt(v.circ) : pl(v.items.flatMap(i => i.sets).filter(s => s.ok).length, 'série validée', 'séries validées')}`, `<div class="ha">${btn('go', `${ic('play')}Reprendre`, 'go', 'data-to="live"')}</div>`);
-  else if (r) h = box(r.sp, esc(r.name), `En cours, ${r.done ? 'terminée, à noter' : `étape ${Math.min(r.n + 1, SQ.flat(r).length)} sur ${SQ.flat(r).length}`}`, `<div class="ha">${btn('go', `${ic('play')}Reprendre`, 'go', 'data-to="guide"')}</div>`);
+  else if (r) h = box(r.sp, esc(r.name), `${r.ech ? 'Échauffement' : 'En cours'}, ${r.done ? 'terminée, à noter' : `étape ${Math.min(r.n + 1, SQ.flat(r).length)} sur ${SQ.flat(r).length}`}`, `<div class="ha">${btn('go', `${ic('play')}Reprendre`, 'go', 'data-to="guide"')}</div>`);
   else if (one?.p) {
     const t = tpl(one.p.tpl);
     h = box('muscu', esc(t.name), [one.p.h, summary(t).replace(/ · (environ )?/, ', ')].filter(Boolean).join(' · '), `<ul class="xo">${t.items.slice(0, 3).map(i => `<li><span>${esc(exo(i.ex).name)}</span><span>${itemTxt(t, i, exo(i.ex)).split(' · ')[0].replace(/(\d) à (\d)/, '$1-$2')}</span></li>`).join('')}</ul>${t.items.length > 3 ? `<p class="mr">${t.items.length > 4 ? `et ${t.items.length - 3} autres` : 'et un autre'}</p>` : ''}<div class="ha">${btn('start', `${ic('play')}Commencer`, 'go', `data-id="${t.id}" data-plan="${one.p.id}"`)}${btn('plan', 'Voir', 'ghost', `data-id="${one.p.id}"`)}</div>`);
@@ -353,7 +354,7 @@ function vTpl(id) {
     (on ? `<section class="cfg"><label class="fld">Nom<input id="tname" data-i="tname" data-id="${id}" value="${esc(t.name)}" placeholder="Ma séance" autocomplete="off"></label>
     <div class="fld">Type${chips('tcat', t.cat, Object.entries(CATS))}</div><div class="fld">Déroulé${seg('tcirc', t.circ?.m || '', [['', 'Séries'], ...CM])}</div></section>` : '') + edList(t) +
     (t.fin && !t.circ && n ? `<section class="finb"><h2>Circuit de fin</h2>${seg('tcirc', t.fin.circ.m, CM, 'data-b="1"')}${edList(t.fin, 1)}<div class="two">${btn('addItems', 'Ajouter au circuit', 'soft', 'data-b="1"')}${btn('finDel', 'Retirer le circuit', 'soft')}</div></section>` : '') +
-    (n ? btn('addItems', `${ic('plus')}Ajouter des exercices`, 'soft') + goBar(id, 'start', 'planTpl', S.live?.tpl === id && 'live') : `<div class="bar">${btn('addItems', 'Choisir des exercices', 'main')}</div>`);
+    (n ? btn('addItems', `${ic('plus')}Ajouter des exercices`, 'soft') + goBar(id, 'start', 'planTpl', S.live?.tpl === id ? 'live' : S.run?.ech && S.run.wo === id && 'guide') : `<div class="bar">${btn('addItems', 'Choisir des exercices', 'main')}</div>`);
 }
 const itemTxt = (t, i, e) => t.circ ? t.circ.m === 'emom' ? `${i.lo} ${isSec(e.type) ? 's' : 'reps'}${e.uni ? ' par côté' : ''} chaque tour` : `${t.circ.on} s` : `${fmtTarget(e.type, i)}${e.uni ? ' par côté' : ''}${i.ef ? `, ${L.effTxt(i.ef)}` : ''} · ${i.ss ? 'sans repos' : `repos ${clock(i.rest)}`}`;
 const gone = to => empty('Introuvable', 'Cet élément a été supprimé.', btn('go', 'Revenir', 'main', `data-to="${to}"`));
@@ -557,12 +558,12 @@ const runAsk = (s, r) => s.k === 'dist' && (r.est || !r.km);
 // Bouton 3D d'une étape de séance de sport, quand son geste est animé
 const demoStep = (sp, n) => { const g = GS.geste(`${sp}:${slug(n)}`); return !g || !G3.GESTES.has(GS.demoDe(g)) ? '' : `<button class="adv" data-a="${g.exo ? 'geste' : 'gst'}" data-id="${g.exo || g.cle}"><span>Voir le geste en 3D</span>${ic('right')}</button>`; };
 function vRun() {
-  const v = S.run; if (!v) return empty('Aucune séance en cours', 'Choisis une séance pour commencer.', btn('go', 'Voir mes séances', 'main', 'data-to="seances"'));
+  const v = S.run; if (!v) return empty('Aucune séance en cours', 'Choisis une séance pour commencer.', btn('go', 'Voir mes séances', 'main', 'data-to="seances"')); if (v.ech) return EU.vue(v);
   const s = spOf(v.sp), st = SQ.flat(v), hd = act => `<header class="top live">${ico('go', 'down', 'Réduire', 'data-to="aujourdhui"')}<h1>${esc(v.name)}<small>${esc(s.name)}</small></h1>${voiceB()}${act}</header>`;
   if (v.done || v.n >= st.length) { const r = SQ.result(v, s, usualPace(v.sp), Date.now()); return hd('') + `<h2 class="big1">Séance terminée</h2><section class="pan"><div class="sum"><div><b>${L.dur(r.min)}</b><span>Durée</span></div>${r.km && !runAsk(s, r) ? `<div><b>${L.fmtKm(s, r.km)}</b><span>Distance</span></div>` : ''}${r.gr ? `<div><b>${esc(r.gr)}</b><span>Meilleure cotation</span></div>` : ''}${r.nb ? `<div><b>${r.nb}</b><span>Réussis</span></div>` : ''}</div>${r.laps.length ? lapList(r.laps) : ''}</section>${runAsk(s, r) ? `<label class="fld">${r.km ? 'Distance estimée, corrige-la avec ta montre' : 'Distance'} (${s.m ? 'm' : 'km'})<input id="rkm" inputmode="decimal" data-i="rkm" value="${v.km ? kmTxt(s, v.km) : r.km ? kmTxt(s, r.km) : ''}" autocomplete="off"></label>` : ''}<div class="stack">${btn('runSave', 'Enregistrer la séance', 'main')}${btn('runLog', 'Modifier avant d’enregistrer', 'soft')}${btn('runDrop', 'Ne pas l’enregistrer', 'soft')}</div>`; }
   const x = st[v.n], t = x.u === 't', nx = st.slice(v.n + 1, v.n + 5), cnt = SQ.counts(s, x), el = runEl(v);
   return hd('<button class="lk" data-a="runStop">Terminer</button>') + `<section class="circ ${x.z ? 'work' : 'rest'}"><p class="ph">${SQ.ZN[x.z]}<span>${x.of > 1 ? `Tour ${x.k} sur ${x.of}` : `Étape ${v.n + 1} sur ${st.length}`}</span></p>
-    ${t ? `<b class="ct" id="rt">${clock(Math.ceil(x.v - el))}</b>` : `<b class="ct big">${esc(SQ.qty(x))}</b><p class="cr">Temps : <span id="rt">${clock(el)}</span></p>`}<i class="cb"><u id="rb" style="width:${t ? Math.max(0, 1 - el / x.v) * 100 : v.n / st.length * 100}%"></u></i><div><h2>${esc(x.n)}</h2>${x.g ? `<p class="tg">${esc(x.g)}</p>` : ''}</div></section>${x.z ? demoStep(v.sp, x.n) : ''}
+    ${t ? `<b class="ct" id="rt">${clock(Math.ceil(x.v - el))}</b>` : `<b class="ct big">${esc(SQ.qty(x))}</b><p class="cr">Temps : <span id="rt">${clock(el)}</span></p>`}<i class="cb"><u id="rb" style="width:${t ? Math.max(0, 1 - el / x.v) * 100 : v.n / st.length * 100}%"></u></i><div><h2>${esc(x.n)}</h2>${x.g ? `<p class="tg">${esc(x.g)}</p>` : ''}</div></section>${EU.offre(v)}${x.z ? demoStep(v.sp, x.n) : ''}
     ${cnt ? `<div class="okko">${btn('runOk', `Raté${v.ko ? ` (${v.ko})` : ''}`, 'soft', 'data-v="ko"')}${btn('runOk', `Réussi${v.ok ? ` (${v.ok})` : ''}`, 'main', 'data-v="ok"')}</div><p class="sub">${v.ok + v.ko} sur ${x.v}. La suite s’affiche quand tout est compté.</p>` : ''}
     <div class="cc">${ico('runPrev', 'prev', 'Étape précédente')}<button class="cp" data-a="runPause" aria-label="${v.pausedAt ? 'Reprendre' : 'Mettre en pause'}">${ic(v.pausedAt ? 'play' : 'pause')}</button>${ico('runNext', 'nextp', 'Étape suivante')}</div>
     ${t || cnt ? '' : btn('runNext', 'C’est fait, étape suivante', 'main')}<p class="sub cr">${v.pausedAt ? 'En pause' : t ? 'La suite s’enchaîne toute seule.' : 'Le chrono relève ton temps.'}</p>${GE.entree()}
@@ -570,7 +571,7 @@ function vRun() {
 }
 function runTick() {
   const v = S.run, now = Date.now(), here = route()[0] === 'guide'; if (v.done || v.pausedAt) return;
-  if (SQ.sync(v, now)) { save(); const late = (now - (v.done || v.from)) / 1000, x = SQ.flat(v)[v.n]; if (late < 3) { runSay(v); if (v.done) ring(); else { x.z ? beep([1175], .4) : beep([660, 660]); buzz(x.z ? 400 : [150, 100, 150]); } } runB = 0; if (here) render(); return; }
+  if (SQ.sync(v, now)) { if (v.ech && v.done) return EU.fin(); save(); const late = (now - (v.done || v.from)) / 1000, x = SQ.flat(v)[v.n]; if (late < 3) { runSay(v); if (v.done) ring(); else { x.z ? beep([1175], .4) : beep([660, 660]); buzz(x.z ? 400 : [150, 100, 150]); } } runB = 0; if (here) render(); return; }
   const x = SQ.flat(v)[v.n], el = runEl(v, now), t = here && $('#rt'); if (x.u === 't') { const left = Math.ceil(x.v - el); left30('r' + v.from, left, x.v); if (left <= 3 && left > 0 && left !== runB) { runB = left; beep([880]); } if (t) { t.textContent = clock(left); $('#rb').style.width = Math.max(0, 1 - el / x.v) * 100 + '%'; } } else if (t) t.textContent = clock(el);
 }
 const stopSheet = () => head('Terminer la séance ?') + `<div class="stack">${btn('runEnd', 'Terminer la séance', 'main')}${btn('close', 'Continuer', 'soft')}${btn('runDrop', 'Abandonner sans enregistrer', 'soft')}</div>`;
@@ -916,7 +917,7 @@ function vCirc(v) {
       <div class="stack">${any ? btn('circSave', 'Enregistrer la séance', 'main') : ''}${p.end ? '' : btn('circBack', 'Reprendre le circuit', any ? 'soft' : 'main')}${v.main ? btn('finSkip', 'Terminer sans le circuit', 'soft') : btn('abandon', 'Abandonner sans enregistrer', 'soft')}</div>`;
   }
   const s = steps[p.n], idle = !v.go, e = exo(v.items[s.i].ex), nw = steps.slice(p.n + 1).find(x => x.k === 'work'), tgt = i => c.m === 'emom' ? `${i.lo} ${isSec(exo(i.ex).type) ? 's' : 'reps'}${exo(i.ex).uni ? ' par côté' : ''}` : '';
-  if (idle) return hd('') + `<h2 class="big1">Prêt ?</h2><p>${circTxt(c)}${c.pause ? `, ${clock(c.pause)} entre les tours` : ''}</p><p class="sub">Durée totale : ${clock(L.circLen(c, v.items.length))}. Tu as ${L.PREP} secondes pour te placer, puis l’appli sonne à chaque changement.</p>
+  if (idle) return hd('') + `<h2 class="big1">Prêt ?</h2><p>${circTxt(c)}${c.pause ? `, ${clock(c.pause)} entre les tours` : ''}</p><p class="sub">Durée totale : ${clock(L.circLen(c, v.items.length))}. Tu as ${L.PREP} secondes pour te placer, puis l’appli sonne à chaque changement.</p>${EU.offre(v)}
     <ol class="rows">${v.items.map(i => `<li><button data-a="go" data-to="exo-${i.ex}"><b>${esc(exo(i.ex).name)}</b><span>${tgt(i) || `${c.on} s`}</span>${ic('right')}</button></li>`).join('')}</ol><div class="two">${v.main ? btn('finBack', 'Revenir à la séance', 'soft') + btn('finSkip', 'Terminer sans le circuit', 'soft') : btn('abandon', 'Annuler', 'soft')}</div>${GE.entree()}<div class="dock">${btn('circGo', 'Lancer', 'go')}</div>`;
   return hd('<button class="lk" data-a="circStop">Arrêter</button>') + `<section class="circ ${s.k}"><p class="ph">${{ prep: 'Place-toi', work: 'Effort', rest: 'Repos', pause: 'Pause' }[s.k]}<span>Tour ${s.r} sur ${c.rounds}</span></p>
     <b class="ct" id="ct">${clock(Math.ceil(p.left))}</b><i class="cb"><u id="cb"></u></i>
@@ -945,7 +946,7 @@ function vLive() {
   const asked = v.items.flatMap(i => i.sets).find(s => s.ask);
   const inp = (f, label, val) => `<div class="big${String(val).length > 4 ? ' lg' : ''}"><span>${label}</span><div>${ico('ls', 'minus', `${label} : moins`, `data-f="${f}" data-d="-1"`)}<input id="l${f}" data-i="ls" data-f="${f}" inputmode="decimal" value="${String(val).replace('.', ',')}" aria-label="${label}" autocomplete="off">${ico('ls', 'plus', `${label} : plus`, `data-f="${f}" data-d="1"`)}</div></div>`;
   const nx = v.items[v.cur + 1], all = v.items.every(i => curSet(i) < 0);
-  return headr + `<div class="segs">${v.items.map((i, n) => `<button data-a="jump" data-n="${n}" aria-label="${esc(exo(i.ex).name)}" ${n === v.cur ? 'aria-current="true"' : ''}><i><u style="width:${i.sets.filter(s => s.ok).length / i.sets.length * 100}%"></u></i></button>`).join('')}</div>
+  return headr + `<div class="segs">${v.items.map((i, n) => `<button data-a="jump" data-n="${n}" aria-label="${esc(exo(i.ex).name)}" ${n === v.cur ? 'aria-current="true"' : ''}><i><u style="width:${i.sets.filter(s => s.ok).length / i.sets.length * 100}%"></u></i></button>`).join('')}</div>${EU.offre(v)}
     ${(g => g.length > 1 ? `<p class="sst">${ic('link')}Superset, exercice ${g.indexOf(it) + 1} sur ${g.length}<button data-a="ssOff" data-n="${v.cur}" class="lk">Séparer</button></p>` : '')(L.groups(v.items).find(g => g.includes(it)))}<p class="nex">Exercice ${v.cur + 1} sur ${v.items.length}${GE.entree()}</p><div class="ttl"><h2 class="${e.name.length > 26 ? 'lg' : ''}">${esc(e.name)}</h2>${ico('liveMenu', 'dots', 'Actions sur l’exercice')}</div>
     ${e.bar && c >= 0 ? `<div class="brr" id="plates">${platesTxt(it.ex, it.sets[c].a)}</div>` : ''}
     <div class="goal"><p>Objectif ${fmtTarget(t, it)}${e.uni ? ' par côté' : ''}${it.ss && nx ? `, puis ${esc(exo(nx.ex).name)}` : ''}</p><button class="lk" data-a="cue" aria-expanded="${cueOn}">Consigne ${ic(cueOn ? 'up' : 'down')}</button></div>
@@ -1528,7 +1529,7 @@ const A = {
   stMv: d => { const l = seq(E.id).b[E.b].st; L.moveItem(l, E.k, E.k + +d.d); E.k += +d.d; save(); drawSheet(); }, stDel: () => { const { id, b, k } = E; close(); undoable('Étape supprimée.', () => { seq(id).b[b].st.splice(k, 1); }); },
   bwo: d => { const q = seq(d.v); B.wo = q ? q.id : ''; B.name = q ? q.name : ''; B.ty = q?.ty || ''; if (q) { const t = seqTot(q); B.min = t.min; if (t.km) B.km = t.km; B.src = 'wo'; if (B.v && B.km) B.v = B.min / B.km; } drawSheet(); }, bty: d => { B.ty = SQ.toggleTy(spOf(B.sp), B.ty, d.v); drawSheet(); }, tyAll: () => { tyAll = true; if (sheet.open) drawSheet(); else render(); }, bgrs: d => { B.gr = B.gr === d.v ? '' : d.v; drawSheet(); },
   runGo: d => startRun(seq(d.id)), runEv: d => { const e = S.events.find(x => x.id === d.id); startRun(seqOf(e), e.id); },
-  runPause: () => { audio(); hush(); SQ.pause(S.run, Date.now()); save(); render(); wake(); }, runPrev: () => { SQ.prev(S.run, Date.now()); runB = 0; save(); render(); }, runNext: (d, b) => { if (b?.matches?.('.btn')) { if (Date.now() < dockT) return; dockT = Date.now() + 450; } /* un double appui sur « C’est fait » ne saute pas l'étape d'après */ audio(); const v = S.run; SQ.next(v, Date.now()); runB = 0; if (v.done) ring(); save(); render(); scrollTo(0, 0); runSay(v); },
+  runPause: () => { audio(); hush(); SQ.pause(S.run, Date.now()); save(); render(); wake(); }, runPrev: () => { SQ.prev(S.run, Date.now()); runB = 0; save(); render(); }, runNext: (d, b) => { if (b?.matches?.('.btn')) { if (Date.now() < dockT) return; dockT = Date.now() + 450; } /* un double appui sur « C’est fait » ne saute pas l'étape d'après */ audio(); const v = S.run; SQ.next(v, Date.now()); runB = 0; if (v.ech && v.done) return EU.fin(); if (v.done) ring(); save(); render(); scrollTo(0, 0); runSay(v); },
   runOk: d => { const v = S.run, x = SQ.flat(v)[v.n]; v[d.v]++; buzz(12); if (v.ok + v.ko >= x.v) return A.runNext(); save(); render(); }, runStop: () => open(stopSheet), runEnd: () => { const v = S.run, now = Date.now(); if (v.pausedAt) SQ.pause(v, now); const x = SQ.flat(v)[v.n]; if (x) SQ.stop(v, now); save(); const s = spOf(v.sp); if (runAsk(s, SQ.result(v, s, usualPace(v.sp), now))) { close(); render(); scrollTo(0, 0); } else A.runSave(); },
   runDrop: () => { close(); location.replace('#aujourdhui'); undoable('Séance abandonnée.', () => { S.run = null; }); },
   // Même chemin que le formulaire, sans l'ouvrir pour rien : il reste affiché seulement s'il manque quelque chose
@@ -1844,6 +1845,9 @@ const geneSwap = l => {
 };
 const GU = geneUI({ S: () => S, head, btn, ic, esc, pl, seg, open, close, redraw: drawSheet, toast, toastIn, undoable, save, render, uid, exo, go, today, exos: store.allExos, recent, gear: hasGear, date: d => fdate(d, { day: 'numeric', month: 'long' }), fit: id => { const { lo, hi } = defItem(id); return { lo, hi }; }, swap: geneSwap });
 Object.assign(A, GU.acts);
+// « M'échauffer, 5 min » : règles dans echauffement.js, écran dans echauffement-ui.js
+const EU = echUI({ S: () => S, exo, gear: hasGear, ic, ico, esc, clock, save, render, route, say, beep, ring: () => ring(), audio, voiceB, runSay, setSay: v => v.circ || setSay(v, 'C’est parti.'), garde: () => { dockT = Date.now() + 600; }, boite: G3.boite, demo: id => charts.push(() => { const g = $('main .g3'); PA.apres(() => G3.monter(g, id)); }) });
+Object.assign(A, EU.acts);
 // Synchro vers Google Agenda (agenda-sync.js), dormante elle aussi
 const GA = agendaSync({ head, btn, chips, esc, pl, open, close, toast, toastIn, draw: () => drawSheet(), redraw: f => { if (sheet.open && sheetFn === f) drawSheet(); }, conf: () => S.set, save: () => save(), render: () => render(), day: today, calm: () => !S.live && !S.run, idle: () => ['aujourdhui', 'planning'].includes(route()[0]) && !!S.sports && !sheet.open && !majW && majOk(), here: () => location.hash.slice(1),
   todo: () => [...S.plan.filter(p => !p.demo && !p.log && tpl(p.tpl)).map(p => ({ ...agItem(p), h: p.h ?? S.set.agH ?? '18:00' })), ...S.events.filter(e => !e.demo && !L.evDone(e)).map(agItem)], ids: () => new Set([...S.plan.filter(p => p.log || tpl(p.tpl)), ...S.events].map(o => o.id)) });
@@ -1958,7 +1962,7 @@ function tick() {
     if (it && s >= it.lo && !holdRang) { holdRang = true; ring(); }
   }
 }
-FD.clock(() => { tick(); GE.tic(); bg(); testTick(); minuit(); });
+FD.clock(() => { tick(); EU.tic(); GE.tic(); bg(); testTick(); minuit(); });
 // Séance en cours : l'appli reste active écran verrouillé, et répond aux boutons de l'écran verrouillé
 let bgK = '', bgAt = 0;
 function bg() {

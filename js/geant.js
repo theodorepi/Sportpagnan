@@ -50,7 +50,7 @@ function vueCirc(v, now, { exo }) {
 function vueGuide(v, now, { sport }) {
   const st = SQ.flat(v), x = st[v.n]; if (v.done || !x) return null;
   const el = ((v.pausedAt || now) - v.from) / 1000, t = x.u === 't', cnt = SQ.counts(sport(v.sp), x), nx = st[v.n + 1], q = SQ.qty(x).match(/^(\d[\d.,\s]*?)\s*([^\d\s.,].*)$/);
-  const o = { k: `g${v.n}${v.pausedAt ? 'p' : ''}`, ton: x.z ? 'effort' : 'repos', ph: v.pausedAt ? 'En pause' : SQ.ZN[x.z], info: x.of > 1 ? `Tour ${of(x.k, x.of)}` : `Étape ${of(v.n + 1, st.length)}`, nom: x.n, det: x.g || '', suite: nx ? `Ensuite : ${nx.n}, ${SQ.qty(nx)}` : 'Dernière étape' };
+  const o = { k: `g${v.n}${v.pausedAt ? 'p' : ''}`, ton: x.z ? 'effort' : 'repos', ph: v.pausedAt ? 'En pause' : v.ech ? 'Échauffement' : SQ.ZN[x.z], info: x.of > 1 ? `Tour ${of(x.k, x.of)}` : `Étape ${of(v.n + 1, st.length)}`, nom: x.n, det: x.g || '', suite: nx ? `Ensuite : ${nx.n}, ${SQ.qty(nx)}` : 'Dernière étape' };
   if (t) return { ...o, num: chr(Math.max(0, Math.ceil(x.v - el))), bar: Math.max(0, 1 - el / x.v), act: [court('runPause', v.pausedAt ? 'Reprendre' : 'Pause')] };
   if (cnt) return { ...o, k: `${o.k}.${v.ok + v.ko}`, num: String(x.v - v.ok - v.ko), unit: `${x.w} à faire`, act: v.pausedAt ? [court('runPause', 'Reprendre')] : [{ ...B('runOk', 'Raté'), v: 'ko' }, { ...B('runOk', 'Réussi'), v: 'ok' }] };
   return { ...o, num: q ? q[1] : String(x.v), unit: [{ m: 'mètres', km: 'kilomètres' }[q?.[2]] || q?.[2], clock(el)].filter(Boolean).join(' · '), act: [v.pausedAt ? court('runPause', 'Reprendre') : B('runNext', 'Fait')] };
