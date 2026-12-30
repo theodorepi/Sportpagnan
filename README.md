@@ -20,6 +20,7 @@ Lancer : `npx http-server`. Tester : `npm test`. Après chaque modification : `n
 - **Activité** réunit le calendrier (`#planning`), les séances (`#seances`), les programmes (`#programmes`) et tous les exercices (`#exos`), rangés par zone avec leur démonstration 3D. Les figures s'ouvrent depuis les exercices.
 - **Progrès** : le temps, la semaine, puis quatre cases (`doors`) vers `#forme`, `#muscles`, `#records` et `#corps`, et `#objectifs` pour les objectifs et les défis.
 - Les adresses d'avant (`#planning`, `#seances`, `#profil`…) restent valables : des raccourcis et des liens envoyés les utilisent.
+- `js/ordre.js` donne l’ordre des sports, le même partout (`rang` dans `js/app.js`) : activités des huit dernières semaines, à égalité les sports choisis puis la muscu. Il ne change que le lundi. Les couleurs des graphiques n’en dépendent pas.
 
 ## Noms anglais et circuits
 
