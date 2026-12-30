@@ -2,7 +2,7 @@
 // o : contenu { sols, sol (images des sols), kick, title, sub, stats [[valeur, nom]], rows [[nom, valeur, part?]], log, parts, el, sets, balls, score, bars, min, plan, pas (marches d'un record, de 0 à 1), nuit (sol presque noir, à éclaircir) }
 // p : réglages { s style, fmt, c couleur, det, hero rang du chiffre en avant, photo, cad cadrage de 0 à 1 }
 import { place } from './traces.js';
-const SER = 'Newsreader, Georgia, serif', SAN = '"Instrument Sans", system-ui, sans-serif', BL = '#ffffff';
+export const SER = 'Newsreader, Georgia, serif', SAN = '"Instrument Sans", system-ui, sans-serif'; const BL = '#ffffff';
 export const FONTS = [`400 40px ${SER}`, `500 40px ${SAN}`, `600 40px ${SAN}`];
 export const SIZES = { post: [1080, 1350], story: [1080, 1920] };
 // Nom, couleur de départ. Les deux styles à photo prennent le sol du sport tant qu'aucune photo n'est choisie
