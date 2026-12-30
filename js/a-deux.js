@@ -23,10 +23,11 @@ const tourne = it => { [it.sets, it.p] = [it.p, it.sets]; it.w = 1 - (it.w || 0)
 const range = v => v.items.forEach(i => { if (i.p && (i.w || 0) !== v.duo.w) tourne(i); });
 const pour = (v, w) => { v.duo.w = w; range(v); };
 export const moi = v => { if (v.duo) { pour(v, 0); v.duo.du = 0; } };
+const connu = (v, it) => (ami(v.duo.id)?.it || []).some(i => i.ex === it.ex && varOf(i) === varOf(it)); // il l'a déjà fait avec moi
 // Séries neuves pour l'une des deux personnes. La première fois, le partenaire part des miennes
 function neuves(v, it, w, n) {
   if (n < 1) return []; const was = v.duo.w, mien = (it.sets.length ? it.sets : it.p || []).filter(s => !s.k);
-  if (w && mien.length && !(ami(v.duo.id)?.it || []).some(i => i.ex === it.ex && varOf(i) === varOf(it))) return Array.from({ length: n }, (_, k) => { const s = mien[Math.min(k, mien.length - 1)]; return { a: s.a, a0: s.a, b: s.b || it.lo, ok: false }; });
+  if (w && mien.length && !connu(v, it)) return Array.from({ length: n }, (_, k) => { const s = mien[Math.min(k, mien.length - 1)]; return { a: s.a, a0: s.a, b: s.b || it.lo, ok: false }; });
   v.duo.w = w; try { return X.mk({ ex: it.ex, lo: it.lo, hi: it.hi, rest: it.rest, ef: it.ef, sets: n }).sets; } finally { v.duo.w = was; }
 }
 // Deux fenêtres à réunir : mes séries dans sets et les siennes dans p des deux côtés, sinon les unes se glisseraient dans les autres. Puis chacune à sa place
@@ -59,7 +60,11 @@ export function ajoute(v, id, n, now = Date.now()) {
   if (v.restEnd > now && ouvert(v.items[v.cur].p)) passe(v, 1, now);
 }
 // L'autre s'arrête : ses séries faites restent mises de côté jusqu'au bilan
-export function arrete(v) { moi(v); if (v.items.some(i => i.p?.some(s => s.ok))) v.duo.off = 1; else { v.items.forEach(i => { delete i.p; delete i.w; }); delete v.duo; } v.hold = v.side = 0; v.pace = null; if (!v.items.some(i => ouvert(i.sets))) v.restEnd = 0; }
+export function arrete(v, now = Date.now()) {
+  const lui = v.duo.w, [l] = v.duo.l, [rep] = v.duo.r; moi(v); if (lui) v.cur = nextStep(v.items, v.cur).i; // l'écran revient à ma prochaine série
+  if (v.items.some(i => i.p?.some(s => s.ok))) v.duo.off = 1; else { v.items.forEach(i => { delete i.p; delete i.w; }); delete v.duo; } v.hold = v.side = 0; v.pace = null; if (!v.items.some(i => ouvert(i.sets))) v.restEnd = 0;
+  else if (!v.restEnd && rep && l + rep * 1000 > now) { v.restDur = rep; v.restEnd = l + rep * 1000; } // et mon repos reprend où il en était
+}
 const duree = (v, now) => Math.max(1, Math.round((now - v.start) / 6e4));
 
 // ---------- Passer la main
@@ -71,6 +76,8 @@ export function tour(v, s, corrige, now = Date.now()) {
   if (!on(v)) return false; const d = v.duo, it = v.items[v.cur], o = 1 - d.w;
   if (corrige) { if (d.du === d.w || v.items.some(i => i.sets.some(x => x.re && !x.ok))) return false; passe(v, d.du, now); return true; }
   d.l[d.w] = now; d.r[d.w] = s.k ? Math.min(60, it.rest) : it.rest; d.b = { ex: it.ex, a: s.a }; if (fini(v)) { moi(v); return false; } // tout est fait : le téléphone revient à son propriétaire
+  // Premier essai du partenaire sur cet exercice : il part de ma charge, plus près de la sienne que zéro
+  if (!d.w && !s.k && !connu(v, it) && it.p && !it.p.some(x => x.ok || x.a || x.a0)) it.p.forEach(x => { x.a = x.a0 = s.a; });
   const r = nextStep(v.items, v.cur); if (!r.rest && !r.end) { d.du = d.w; return false; } // dans un superset, on finit l'enchaînement avant de passer la main
   const g = groups(v.items).find(x => x.includes(it));
   if (!g.some(i => ouvert(i.p || [])) && (g.some(i => ouvert(i.sets)) || !v.items.some(i => ouvert(i.p || [])))) { d.du = d.w; return false; }

@@ -49,8 +49,16 @@ test('arrêter à deux garde ses séries, et la séance reprend normalement', ()
   const v = debut([it(DC, 2)]); fait(v); fait(v, { a: 30 }); fait(v); D.arrete(v); assert.equal(D.on(v), false); assert.equal(D.fini(v), true); assert.equal(D.miens(v).length, 2); D.garde(v, { id: v.id, name: 'P', t: T, min: 9 }); assert.equal(S.duos[0].der.items[0].sets.length, 1);
   const w = debut([it(DC, 2)]); D.arrete(w); assert.equal(w.duo, undefined); assert.equal(w.items[0].p, undefined);
 });
+test('il part en plein superset : ma prochaine série revient, avec le repos qu’il me restait', () => {
+  const v = debut([it(DC, 2, { ss: true }), it(SQ, 2)]); fait(v); fait(v); const fin = v.duo.l[0]; assert.equal(fait(v), '11'); D.arrete(v, fin + 30000); assert.equal(v.cur, 0); assert.equal(v.restEnd, fin + 90000); assert.equal(v.restDur, 90);
+  const w = debut([it(DC, 2)]); fait(w); D.arrete(w, w.duo.l[0] + 95000); assert.equal(w.restEnd, 0); // repos déjà fini
+});
+test('exercice nouveau pour tous les deux : il part de la charge que je viens de mettre', () => {
+  const v = debut([it(DC, 2)], { logs: [] }); fait(v, { a: 60 }); assert.deepEqual(v.items[0].sets.map(s => s.a), [60, 60]); fait(v, { a: 30 }); fait(v, { a: 65 }); assert.equal(v.items[0].sets[0].a, 30); assert.equal(v.items[0].sets[1].a, 60);
+  const w = debut([it(DC, 1)], { logs: [], duos: [{ id: 'lea', n: 'Léa', t: 1, it: [{ ex: DC, t: 1, sets: [{ a: 0, b: 8 }] }] }] }); fait(w, { a: 60 }); assert.equal(w.items[0].sets[0].a, 0);
+});
 test('changer de partenaire garde les séries du premier', () => {
-  const v = debut([it(DC, 2)]); fait(v); fait(v, { a: 30 }); D.arrete(v); D.ajoute(v, 'max', 'Max', T); assert.equal(v.duo.n, 'Max'); assert.equal(v.items[0].p.length, 1); assert.equal(D.avec(v.id)[0].n, 'Léa'); assert.equal(S.duos.length, 2);
+  const v = debut([it(DC, 2)]); fait(v); fait(v, { a: 30 }); D.arrete(v); D.ajoute(v, 'max', 'Max', T); assert.equal(v.duo.n, 'Max'); assert.equal(D.siens(v).length, 1); assert.equal(D.avec(v.id)[0].n, 'Léa'); assert.equal(S.duos.length, 2);
   D.arrete(v); D.ajoute(v, 'zz', 'léa', T); assert.equal(S.duos.length, 2); assert.equal(v.duo.id, 'lea');
 });
 test('remplacer un exercice : l’autre garde ce qu’il a fait et continue sur le nouveau', () => {
