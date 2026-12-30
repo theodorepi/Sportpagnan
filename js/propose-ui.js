@@ -4,8 +4,8 @@ import { TEMPS, propose, tempsDe } from './propose.js';
 export function proposeUI(x) {
   const { S, head, btn, seg, esc, chip, ic, open, redraw, dur, save, today } = x;
   let r = null, n = 0;
-  // Dernier choix gardé dans les réglages ; sinon le temps habituel
-  const cfg = () => { const c = S().set.prop || {}; return { min: TEMPS.includes(c.min) ? c.min : tempsDe(x.acts()), sans: c.sans === true }; };
+  // Dernier choix gardé dans les réglages ; sinon le temps habituel, et pour une toute première séance 30 minutes sans matériel
+  const cfg = () => { const c = S().set.prop || {}; return { min: TEMPS.includes(c.min) ? c.min : x.acts().length ? tempsDe(x.acts()) : 30, sans: typeof c.sans === 'boolean' ? c.sans : !x.acts().length }; };
   const calc = () => { const c = cfg(), s = S(); n = 0; r = propose({ today: today(), acts: x.acts(), tpls: s.tpls, seqs: s.seqs, sports: x.sports(), plan: s.plan, events: s.events, mat: s.mat, gene: s.gene, exo: x.exo, exos: x.exos(), recent: x.recent(), sans: c.sans, min: c.min, item: x.item, pace: x.pace, gear: e => c.sans ? e.equip.every(q => q === 'mur') : x.gear(e) }); };
   const sheet = () => {
     const c = cfg(), p = r.list[n];
