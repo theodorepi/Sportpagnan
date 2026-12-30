@@ -1,7 +1,8 @@
 // S'entraîner ensemble, sans serveur : une invitation et sa réponse tiennent chacune dans un lien. Aucun accès à l'écran ici.
-// Champ facultatif `rv` d'une séance prévue. Chez celui qui invite : { id, pl lieu, r : [{ p personne, n prénom, y vient, d et h jour et heure acceptés, at }] }.
+// Répondre par un lien est facultatif : le prénom écrit par celui qui invite (`a`) suffit pour voir avec qui on s'entraîne.
+// Champ facultatif `rv` d'une séance prévue. Chez celui qui invite : { id, pl lieu, a prénoms invités, s dernier horaire envoyé, r : [{ p personne, n prénom, y vient, d et h jour et heure acceptés, at }] }.
 // Chez l'invité : { id, p et n qui invite, pl, d, h : jour et heure du rendez-vous, at }.
-// Une réponse vaut pour un jour et une heure : si la séance bouge, elle ne compte plus tant que l'ami n'a pas redit oui.
+// Une réponse vaut pour un jour et une heure : si la séance bouge, l'ami est « à prévenir » jusqu'à l'envoi du nouvel horaire.
 // Le lieu ne part que dans l'invitation : ni dans le message, ni dans la réponse, ni dans l'agenda, ni sur une image.
 import { SPORTS } from './sports.js';
 
@@ -12,7 +13,7 @@ export const okHour = h => typeof h === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.
 // Sans caractère de contrôle, ni invisible, ni qui renverse le sens de lecture
 export const clean = (s, n) => typeof s === 'string' ? [...s.replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2060-\u2069\ufeff]/g, ' ').replace(/\s+/g, ' ').trim()].slice(0, n).join('').trim() : '';
 const time = t => typeof t === 'number' && t >= 0 && t < 1e14, num = (x, a, b) => typeof x === 'number' && x >= a && x <= b, word = (s, n) => typeof s === 'string' && s.length <= n * 2;
-export const okRdv = v => obj(v) && ident(v.id) && (v.pl === undefined || word(v.pl, 80)) && (v.p === undefined
+export const okRdv = v => obj(v) && ident(v.id) && (v.pl === undefined || word(v.pl, 80)) && (v.a === undefined || word(v.a, 60)) && (v.s === undefined || word(v.s, 20)) && (v.p === undefined
   ? Array.isArray(v.r) && v.r.length <= MAX && v.r.every(x => obj(x) && ident(x.p) && word(x.n, 30) && [0, 1].includes(x.y) && okDay(x.d) && okHour(x.h) && time(x.at))
   : ident(v.p) && word(v.n, 30) && okDay(v.d) && okHour(v.h) && time(v.at));
 
@@ -39,11 +40,19 @@ export function merge(rv, a) {
   if (i < 0) { if (rv.r.length >= MAX) return false; rv.r.push(new1); return true; }
   if (at <= rv.r[i].at) return false; rv.r[i] = new1; return true;
 }
+// Les réponses et les prénoms écrits à la main sont la même liste : une réponse sans prénom prend le premier prénom qui n'a pas répondu
+const first = n => n.toLowerCase().split(' ')[0];
+export function named(v) {
+  const said = v.r.filter(a => a.n).map(a => first(a.n)), left = (v.a || '').split(/\s*[,&+]\s*|\s+et\s+/).filter(n => n && !said.includes(first(n)));
+  return { r: v.r.map(a => a.n ? a : { ...a, n: left.shift() || '' }), left };
+}
+export const sent = x => `${x.date} ${x.h || ''}`;
 // Qui vient, qui est à prévenir d'un changement, qui ne peut pas. Une fois la séance faite, seul le jour compte : l'heure notée est celle du vrai départ
 export function people(x, done) {
   const v = x?.rv, o = { yes: [], old: [], no: [] }; if (!v) return o;
   if (v.p) { (done ? v.d === x.date : slot(v, x)) ? o.yes.push(v.n) : o.old.push(v.n); return o; }
-  v.r.forEach(a => (a.y ? (done ? a.d === x.date : slot(a, x)) ? o.yes : o.old : o.no).push(a.n)); return o;
+  const { r, left } = named(v), told = done ? v.s?.startsWith(x.date) : v.s === sent(x); r.forEach(a => (a.y ? told || (done ? a.d === x.date : slot(a, x)) ? o.yes : o.old : o.no).push(a.n));
+  left.forEach(n => (told || !v.s ? o.yes : o.old).push(n)); return o;
 }
 export const list = l => { const n = l.map(x => x || 'un ami'); return n.length > 3 ? `${n.slice(0, 2).join(', ')} et ${n.length - 2} autres` : n.length > 1 ? `${n.slice(0, -1).join(', ')} et ${n.at(-1)}` : n[0] || ''; };
 // Passé : la séance a eu le temps d'être faite. Heure du téléphone, comme partout dans l'appli

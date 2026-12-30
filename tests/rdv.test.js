@@ -36,6 +36,13 @@ test('réponses : plusieurs amis, la plus récente compte, changement d’heure'
   for (let i = 0; i < 50; i++) y({ p: 'pami' + i }); assert.equal(x.rv.r.length, R.MAX); assert.ok(R.okRdv(x.rv));
   const g = { date: '2027-01-02', h: '18:30', rv: { id: 'rabcd1', p: 'pmoi', n: 'Alex', d: '2027-01-02', h: '18:30', at: 1 } }; assert.deepEqual(R.people(g).yes, ['Alex']); g.date = '2027-01-03'; assert.deepEqual(R.people(g).old, ['Alex']); assert.deepEqual(R.people({}), { yes: [], old: [], no: [] });
 });
+test('sans réponse : les prénoms écrits suffisent, une réponse les remplace', () => {
+  const x = { id: 'a', date: '2027-01-02', h: '18:30', rv: { id: 'rabcd1', a: 'Karim, Léa et Zoé', s: '2027-01-02 18:30', r: [] } }; assert.ok(R.okRdv(x.rv)); assert.ok(!R.okRdv({ ...x.rv, a: 3 })); assert.ok(!R.okRdv({ ...x.rv, s: {} }));
+  assert.deepEqual(R.people(x).yes, ['Karim', 'Léa', 'Zoé']);
+  R.merge(x.rv, { ...rep, n: 'karim B', y: 0 }); assert.deepEqual([R.people(x).yes, R.people(x).no], [['Léa', 'Zoé'], ['karim B']]);
+  R.merge(x.rv, { ...rep, p: 'plea', n: '' }); assert.deepEqual(R.people(x).yes, ['Léa', 'Zoé']); // réponse sans prénom : le premier qui manque
+  x.h = '19:00'; assert.deepEqual(R.people(x).old, ['Léa', 'Zoé']); assert.deepEqual(R.people(x, true).yes, ['Léa', 'Zoé']); x.rv.s = '2027-01-02 19:00'; assert.deepEqual([R.people(x).yes, R.people(x).old], [['Léa', 'Zoé'], []]);
+});
 test('date passée : Nouvel An et changement d’heure', () => {
   const at = (...a) => +new Date(...a); assert.ok(!R.over('2026-12-31', '23:30', 90, at(2027, 0, 1, 0, 45))); assert.ok(R.over('2026-12-31', '23:30', 90, at(2027, 0, 1, 1, 1)));
   assert.ok(!R.over('2027-03-28', '02:30', 60, at(2027, 2, 28, 1, 59))); assert.ok(R.over('2027-03-28', '10:00', 60, at(2027, 2, 28, 11, 1))); assert.ok(!R.over('2027-01-02', '', 60, at(2027, 0, 2, 22)));
