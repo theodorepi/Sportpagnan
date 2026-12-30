@@ -488,3 +488,7 @@ main:is(.v-planning,.v-seances,.v-programmes,.v-exos)>.seg:first-of-type button{
 .dfe{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:8px;font-weight:400;color:var(--mut)}.dfe input{width:auto}.dfi button{color:var(--mut)}.wl li:has(>.mini){display:flex;align-items:center;gap:10px}.wl li:has(>.mini)>button:first-child{flex:1;min-width:0}.wl li>.btn.mini{width:auto;flex:none;padding:0 13px}
 .dfd button{display:grid;place-items:center;padding:0;width:100%}.wrap.fit{gap:6px}.wrap.fit button{flex:1 1 auto;padding:0 4px;white-space:nowrap;font-size:13.5px}
 .wl .wr>span:first-child>span{white-space:nowrap;flex:none}
+/* Veille de match */
+.vl{display:flex;align-items:center;gap:12px;background:var(--sf);border-radius:14px;padding:12px 12px 12px 14px}.vl p{flex:1;min-width:0;margin:0;display:grid;gap:1px;overflow-wrap:anywhere}.vl b{font-weight:600;line-height:1.3}.vl span{color:var(--mut);font-size:14px;line-height:1.35}.vl .btn{flex:none;background:var(--sf2)}.now1>.vl{order:5;background:none;padding:0;margin-top:16px}dialog .vl .btn{background:none;color:var(--blue);padding:0 4px}.vl+.vg{margin-top:-6px;padding:0 14px;justify-self:start;color:var(--mut);font-weight:500}
+.bar>.vl{flex:1 0 100%}.bar:has(>.vl){flex-wrap:wrap}.bar>.vl b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+button.warn{width:100%;min-height:36px;text-align:left}.warn .ic{flex:none}.ag.vh1>.btn{flex:none;background:var(--sf2)}
