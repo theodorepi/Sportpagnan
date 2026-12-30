@@ -12,11 +12,12 @@ const course = (o = {}) => ({ id: 'c1', sp: 'running', kind: 'match', date: '202
 const sortie = (date, km, min, o = {}) => ({ sp: 'running', date, min, e: { km, min, kind: 'entr', feel: 3, ...o } });
 
 test('temps visé : toutes les façons de l’écrire', () => {
-  for (const [t, km, v] of [['45', 10, 45], ['45 min', 10, 45], ['44:30', 10, 44.5], ['44’30', 10, 44.5], ['1:45:00', 21.1, 105], ['1h45', 21.1, 105], ['1 h 45', 21.1, 105], ['1 h 45 min', 21.1, 105], ['3h', 42.195, 180], ['3 h 05 min 30', 42.195, 185.5], ['', 10, 0], ['finir', 10, 0], ['0', 10, 0], ['45x', 10, 0]]) assert.equal(C.lire(t, km, run), v, t);
+  for (const [t, km, v] of [['45', 10, 45], ['45 min', 10, 45], ['44:30', 10, 44.5], ['44’30', 10, 44.5], ['1:45:00', 21.1, 105], ['1h45', 21.1, 105], ['1 h 45', 21.1, 105], ['1 h 45 min', 21.1, 105], ['3h', 42.195, 180], ['3 h 05 min 30', 42.195, 185.5], ['', 10, 0], ['finir', 10, 0], ['0', 10, 0], ['45x', 10, 0], ['45', 10, 45], ['45:00', 10, 45], ['0:45', 10, 45], ['1:45', 10, 105], ['44.30', 10, 44.5], ['1.45', 21.1, 105], ['1,45', 21.1, 105], ['1.45.30', 21.1, 105.5], ['45,5', 10, 0], ['45’00”', 10, 45], ["45'00''", 10, 45], ['1:75', 21.1, 0], ['1h75', 21.1, 0], ['0h45', 10, 45], ['00:45:00', 10, 45], ['1:45', 42.195, 0], ['45', 21.1, 0]]) assert.equal(C.lire(t, km, run), v, t);
 });
 test('temps visé : la distance tranche entre minutes et heures', () => {
   assert.equal(C.lire('1:45', 21.1, run), 105); assert.equal(C.lire('3:30', 42.195, run), 210); assert.equal(C.lire('4', 42.195, run), 240);
   assert.equal(C.lire('1:45', 0, run), 1.75); assert.equal(C.lire('28:30', 1.5, nat), 28.5); assert.equal(C.lire('1:10', .1, nat), 70 / 60); assert.equal(C.lire('3:10', 100, S('velo')), 190); assert.equal(C.lire('5:30', 51.5, S('triathlon')), 330);
+  assert.ok(Math.abs(C.lire('35', .05, nat) * 60 - 35) < 1e-9); assert.equal(C.lire('1 h 02', 40, S('velo')), 62);
   assert.equal(C.lire('2:45', 1, run), 2.75); assert.equal(C.lire('4:30', 10, run), 0); assert.equal(C.lire('9999', 10, run), 0);
 });
 test('ancien objectif écrit en texte', () => {
@@ -28,6 +29,11 @@ test('format : ce qui vient d’une sauvegarde est contrôlé', () => {
   for (const b of [{ t: 45 }, { t: 45, km: 10 }]) assert.ok(C.okBut(b));
   for (const b of [null, 45, {}, { t: 0 }, { t: -1 }, { t: '45' }, { t: NaN }, { t: 45, km: '<b>' }, { t: 1e9 }, { t: 45, km: 0 }]) assert.ok(!C.okBut(b));
 });
+test('temps visé à enregistrer : jamais rien que la sauvegarde refuserait', () => {
+  assert.deepEqual(C.poser(45, 10), { t: 45, km: 10 }); assert.deepEqual(C.poser(45, 0), { t: 45 });
+  for (const [t, km] of [[0, 10], [NaN, 10], [5000, 9000], [45, NaN]]) { const b = C.poser(t, km); assert.ok(b === null || C.okBut(b)); }
+});
+test('ce qu’on relit est ce qu’on a écrit', () => { for (const [t, km] of [[45, 10], [44.5, 10], [105, 21.1], [105.5, 21.1], [240, 42.195], [60, 10], [18 + 20 / 60, 5]]) assert.ok(Math.abs(C.lire(C.temps(t), km, run) - t) < 1e-9, C.temps(t)); });
 test('allure : en la suivant, on tient vraiment l’objectif', () => {
   assert.equal(C.allure(run, 10, 45), '4:30 /km'); assert.equal(C.allure(run, 42.195, 210), '4:58 /km'); assert.equal(C.allure(nat, 1.5, 28), '1:52 /100 m'); assert.equal(C.allure(S('velo'), 100, 200), '30 km/h'); assert.equal(C.allure(S('velo'), 90, 171), '31,6 km/h');
   for (const id of ['trail', 'vtt', 'triathlon', 'ski', 'rando']) assert.equal(C.allure(S(id), 20, 120), '', id);
@@ -47,6 +53,13 @@ test('estimation : running seulement, et la même que la page Forme', () => {
   assert.equal(v.k, 'est'); assert.equal(v.t, races(as, J).list[1].t); assert.equal(v.dur, false);
   assert.equal(C.vaut([sortie('2026-12-10', 12, 60)], J, run, 42.195).t - 10 > 0, true); assert.equal(C.vaut([], J, run, 10), null); assert.equal(C.vaut(as, J, run, 1.5), null); assert.equal(C.vaut(as, J, run, 100), null);
   assert.equal(C.vaut(as, J, S('trail'), 10), null); assert.equal(C.manque(run, 10), 3); assert.equal(C.manque(run, 42.195), 10); assert.equal(C.manque(S('trail'), 20), 0);
+});
+test('estimation : une fourchette, plus large quand la sortie en dit moins', () => {
+  const v = (km, min, to, o) => C.vaut([sortie('2026-12-10', km, min, o)], J, run, to), l = x => (x.a - x.de) / x.t, dur = { feel: 5 };
+  const a = v(10, 48, 10, dur), b = v(5, 24, 21.1, dur), c = v(10, 48, 10), m = v(21.1, 110, 42.195, dur);
+  assert.ok(l(a) < l(b) && C.face(c, 40).k === 'flou' && C.face(c, 60).k === 'marge'); assert.ok(m.a - m.t > m.t - m.de); for (const x of [a, b, c, m]) assert.ok(x.de < x.t && x.t < x.a);
+  assert.deepEqual([C.face(a, a.t).k, C.face(a, a.de).k, C.face(a, 40).k, C.face(a, 60).k], ['portee', 'portee', 'loin', 'marge']); assert.equal(C.face({ t: 109, de: 107, a: 111, k: 'est', dur: true }, 105).d, 240); assert.equal(C.face({ t: 48.5, de: 47, a: 50, k: 'est', dur: true }, 46 + 23 / 60).d % 30, 0);
+  assert.deepEqual(C.face({ t: 29, k: 'rec' }, 28), { k: 'loin', d: 60 });
 });
 test('marathon tapé « 42 » : la correction du marathon s’applique', () => {
   const as = [sortie('2026-12-10', 12, 60)]; assert.ok(Math.abs(races(as, J, [[42, '']]).list[0].t - races(as, J).list[3].t) <= 2);
