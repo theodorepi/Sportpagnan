@@ -39,7 +39,7 @@ export function courseUI(x) {
         : e.km ? `<div class="crs"><label class="fld">Temps visé<input id="crt" data-i="crt" data-c="crt" ${d} value="" placeholder="${v ? CR.temps(v.t) : s.id === 'running' ? '45:00 ou 1 h 45' : '1 h 45'}" autocomplete="off"></label><p class="sub crn" id="crn">${aide(s, e.km, '', e.id)}</p></div>`
         : `<p class="sub">Ajoute la distance pour fixer un temps visé.</p>`}
       ${e.aim && !b?.txt ? `<p>Objectif : ${esc(e.aim)}</p>` : ''}${note ? `<p class="sub">${note}</p>` : ''}${r.j < 0 ? '' : x.veille(e)}${r.j < 0 ? '' : passages(s, b, r.j < 8)}
-      <div class="stack">${r.j > 0 ? '' : btn('logEv', `${ic('check')}C’est fait`, 'main', d)}${btn('crEd', e.km ? `${ic('edit')}Modifier` : 'Ajouter la distance', e.km ? 'soft' : 'main', d)}${x.agenda(e)}</div>`;
+      <div class="stack">${x.prepa(e)}${r.j > 0 ? '' : btn('logEv', `${ic('check')}C’est fait`, 'main', d)}${btn('crEd', e.km ? `${ic('edit')}Modifier` : 'Ajouter la distance', e.km ? 'soft' : 'main', d)}${x.agenda(e)}</div>`;
   }
   function form(e) {
     const s = sp(e), b = CR.but(e, s), d = `data-id="${e.id}"`, f = (k, l, ph = '') => `<label class="fld">${l}<input id="ev${k}" data-i="evf" data-f="${k}" ${d} value="${esc(e[k] || '')}" placeholder="${ph}" autocomplete="off"></label>`;
@@ -49,7 +49,7 @@ export function courseUI(x) {
       <div class="stack">${btn('crOk', 'Terminé', 'main')}${btn('evDel', 'Supprimer', 'soft', d)}${e.serie && S().events.some(o => o.serie === e.serie && o.date > e.date) ? btn('evDel', 'Supprimer celle-ci et les suivantes', 'soft', `${d} data-all="1"`) : ''}</div>`;
   }
   // Même endroit que l'accueil montre déjà « demain » : la prochaine épreuve prend la moitié de la ligne, jamais une ligne de plus
-  const PRES = 84;
+  const PRES = 140; // vingt semaines : le plan le plus long de « Me préparer »
   return {
     is, nom, but: e => CR.but(e, sp(e)), allure: id => CR.cible(S().events, today(), spOf(id)), avec: q => CR.avec(q.b, CR.cible(S().events, today(), spOf(q.sp))),
     // null : la fiche habituelle prend la suite (épreuve déjà faite, autre sport)
