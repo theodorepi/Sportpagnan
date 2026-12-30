@@ -64,7 +64,10 @@ export function veilleUI(u) {
     const g = new Set(c.map(x => low(u.gOf(sp(x.r.m), x.r.m)))), w = g.size > 1 ? 'compétition' : [...g][0];
     return ligne(c.every(x => x.r.j) ? `${c.length} veilles de ${w}` : `${c.length} séances la veille ou le jour d’${/^(match|tournoi|combat|concours)$/.test(w) ? 'un' : 'une'} ${w}`, u.cap(dates(c.map(x => l[x.i].date))), ok.length ? u.btn(tout, `Décaler ces ${ok.length}`, 'mini') : '');
   }
+  let t0 = -1e3;
   return {
+    // Double appui : « Remettre » prend la place de « Décaler », le second appui annulerait le premier
+    vite: () => { const t = performance.now(), b = t - t0 < 400; t0 = t; return b; },
     avant, conflits: l => conflits(l, ctx()), dur,
     // Contenu d'un programme pas encore ajouté : { plan, events, tpls, seqs }
     liste: o => [...o.plan.map(x => ({ x, date: x.date, dur: dur(x, o.tpls.find(t => t.id === x.tpl)) })), ...o.events.map(x => ({ x, date: x.date, h: x.h, dur: typeDur(x.sp || 'volley', x.ty || o.seqs.find(q => q.id === x.wo)?.ty) }))].sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : 0),

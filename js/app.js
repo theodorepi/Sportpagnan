@@ -242,10 +242,10 @@ function vHome() {
   } else if (one) { const e = one.e; h = box(e.sp || 'volley', esc(evName(e)), esc([e.h, evDur(e), e.home === true ? 'à domicile' : e.home === false ? 'à l’extérieur' : '', e.place].filter(Boolean).join(' · ')), `<div class="ha">${btn('logEv', `${ic('check')}C’est fait`, 'go', `data-id="${e.id}"`)}${btn('ev', 'Voir', 'ghost', `data-id="${e.id}"`)}</div>`); }
   else h = its.length ? box('', 'C’est fait', 'Plus rien de prévu aujourd’hui.') : box('', 'Rien de prévu', 'La journée est libre.', `<div class="ha">${btn('ppOpen', 'Propose-moi une séance', 'go')}${btn('add', 'Choisir', 'ghost')}</div>`);
   const nx = [...S.plan.filter(p => p.date > k && !p.log && tpl(p.tpl)).map(p => p.date), ...S.events.filter(e => e.date > k && !L.evDone(e)).map(e => e.date)].sort()[0];
-  const vx = one && (one.p || one.e);
-  return hd + (v || r || (its.length && !todo.length) ? '' : FU.home(GU.link())) + `<section class="now1">${h}${vx ? VE.jour(vx) : ''}</section>` +
+  const vx = one && (one.p || one.e), vj = vx ? VE.jour(vx) : '';
+  return hd + (v || r || (its.length && !todo.length) ? '' : FU.home(GU.link())) + `<section class="now1">${h}${vj}</section>` +
     `${rest.length ? `<section class="pan also"><h2 class="vh">Aussi aujourd’hui</h2><ul>${rest.map(i => agRow(i)).join('')}</ul></section>` : ''}
-    ${v || r || !its.length ? '' : '<button class="lk" data-a="add">Faire autre chose</button>'}${homeBar(k, nx, vx)}${v || r ? '' : S.defis.some(d => !dOver(d)) ? defiSec(false) : `<button class="lk" data-a="dfNew">${ic('flag')}Défier un ami</button>`}
+    ${v || r || !its.length ? '' : '<button class="lk" data-a="add">Faire autre chose</button>'}${vj ? '' : homeBar(k, nx, vx) /* un seul message à la fois */}${v || r ? '' : S.defis.some(d => !dOver(d)) ? defiSec(false) : `<button class="lk" data-a="dfNew">${ic('flag')}Défier un ami</button>`}
     ${nx ? `<button class="nxt" data-a="go" data-to="planning"><b>${nx === addDays(k, 1) ? 'Demain' : cap(fdate(nx, { weekday: 'long', ...(nx > addDays(k, 6) && { day: 'numeric', month: 'long' }) }))}</b><span>${dayItems(nx).filter(i => !i.done).map(i => esc(i.name)).join(', puis ')}</span></button>` : ''}${demoBar()}`;
 }
 const weeksOf = (es, n, f, wk = monday(today())) => Array.from({ length: n }, (_, i) => { const a = addDays(wk, (i - n + 1) * 7), b = addDays(a, 7); return { t: +kdate(a), v: f(es.filter(e => e.date >= a && e.date < b)) }; });
@@ -1517,7 +1517,7 @@ const A = {
     if (b && !many) b.st.splice(Y.k ?? b.st.length, 0, ...out); else if (b) q.b.splice(b.st.length ? Y.b + 1 : Y.b, b.st.length ? 0 : 1, { r: Y.r, st: out }); else q.b.push({ r: Y.r, st: out });
     const end = !b; save(); close(); render(); if (end) scrollTo(0, 1e6);
   },
-  veUn: d => { Q.av = Q.av?.de === d.v ? null : { de: Q.date, a: d.v }; Q.date = d.v; drawSheet(); }, veTout: () => { Q.mv = !Q.mv; drawSheet(); }, vePg: () => { PN.mv = !PN.mv; drawSheet(); },
+  veUn: d => { if (VE.vite()) return; Q.av = Q.av?.de === d.v ? null : { de: Q.date, a: d.v }; Q.date = d.v; drawSheet(); }, veTout: () => { if (VE.vite()) return; Q.mv = !Q.mv; drawSheet(); }, vePg: () => { if (VE.vite()) return; PN.mv = !PN.mv; drawSheet(); },
   veOk: d => { const x = S.plan.find(z => z.id === d.id) || S.events.find(z => z.id === d.id), m = VE.rencontre(x); close(); undoable('C’est noté, elle reste là.', () => { x.vm = m; }); },
   mvTo: d => { const x = (d.k === 'p' ? S.plan : S.events).find(z => z.id === d.id), on = busy(d.v, d.id); close(); undoable(`Déplacée au ${fdate(d.v)}${on.length ? `, avec ${esc(on[0])}` : ''}${VE.apres(x, d.v)}.`, () => { x.date = d.v; if (d.k === 'e') x.own = true; }); },
   planSeq: d => { const q = seq(d.id); Q = { ...wantQ(), sp: q.sp, kind: 'entr', min: 60 }; setWo(d.id); Q0 = JSON.stringify(Q); open(planSheet); },
