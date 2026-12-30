@@ -3,13 +3,13 @@
 const W = globalThis.window, K = 'sportpagnan.err';
 
 // ---------- Ce qui est ajouté au message
-// Message d'erreur sans les morceaux de données que le navigateur y met parfois : entre guillemets, seul un nom du code est gardé
+// Le texte d'une erreur n'est jamais recopié : le navigateur y cite parfois une saisie, avec ou sans guillemets. On n'écrit que des mots choisis ici, et l'endroit du code suffit pour retrouver le reste.
+const NOMS = /^(Type|Reference|Range|Syntax|URI|QuotaExceeded|InvalidState|InvalidAccess|NotFound|NotSupported|Security|Network|Timeout|Unknown|Data|DataClone|Constraint|TransactionInactive|Version|Encoding|Operation)Error$/;
+const GENRES = [[/quota/i, 'mémoire du navigateur pleine'], [/JSON/, 'JSON illisible'], [/(fetch|Load failed|dynamically imported|Importing a module)/, 'fichier non chargé'], [/(call stack|too much recursion)/, 'boucle sans fin'], [/^Invalid (time value|date)|date value/i, 'date invalide'],
+  [/^Cannot (read|set) propert|^(undefined|null) is not an object|^can't access property|^Cannot destructure|is (undefined|null)$/, 'valeur absente'], [/is not a function/, 'fonction absente'], [/(is not defined$|^Can't find variable|before initialization)/, 'nom inconnu'], [/iterable/, 'liste attendue']];
 export function propre(e) {
-  const nom = /^\w{0,30}(Error|Exception)$/.test(e?.name) ? e.name : 'Erreur', m = String(e?.message ?? (typeof e === 'string' ? e : '')).split('\n')[0];
-  if (nom === 'SyntaxError') return `${nom}${/JSON/.test(m) ? ' : JSON illisible' : ''}`;
-  const t = m.replace(/(?:https?|blob|data|file):\S+/gi, '…').replace(/#\S+/g, '…')
-    .replace(/(\((?:reading|setting|evaluating) )(["'])(.*?)\2/g, (_, a, q, v) => a + (/^(?:[a-z][a-zA-Z$_]{0,29}|\d+)$/.test(v) || (a === '(evaluating ' && /^[\w$.()[\]]{1,60}$/.test(v)) ? v : '…')).replace(/"[^"]*"|`[^`]*`|«[^»]*»|“[^”]*”|(^|[\s(:=])'[^']*'/g, '$1…');
-  return `${nom}${t.trim() ? ` : ${t.trim().slice(0, 140)}` : ''}`;
+  const nom = NOMS.test(e?.name) ? e.name : 'Erreur', m = `${e?.name} ${e?.message ?? ''}`, g = GENRES.find(([r]) => r.test(String(e?.message ?? '')) || r === GENRES[0][0] && r.test(m));
+  return g ? `${nom} : ${g[1]}` : nom;
 }
 // Les trois premiers endroits du code, sans l'adresse du site
 export const lieux = st => [...String(st || '').matchAll(/\/([\w-]+\.js)(?:\?[^\s:)]*)?:(\d+):(\d+)/g)].filter(m => m[1] !== 'signaler.js').slice(0, 3).map(m => `${m[1]}:${m[2]}:${m[3]}`).join(' < ');
@@ -30,9 +30,9 @@ export const message = (texte, lignes) => [`Un truc cloche dans Sportpagnan${tex
 let der = null; const mem = () => { try { return W.sessionStorage; } catch { return null; } };
 export function note(e, stack = '') {
   try {
-    if (bruit(e, stack)) return; const m = propre(e), l = lieux(e?.stack || stack), t = Date.now();
+    if (bruit(e, stack)) return; const m = propre(e), l = lieux(String(e?.stack || stack).replace(String(e?.message || '\n'), '')), t = Date.now();
     if (der?.m === m && der.l === l && t - der.t < 5000) return; // une erreur qui se répète à chaque tic de l'horloge ne remplit rien
-    der = { m, l, t, r: ecran(W.location.hash) }; mem()?.setItem(K, JSON.stringify(der));
+    der = { m, l, t, r: ecran(W.location.hash) }; mem()?.setItem(K, JSON.stringify(der)); return true;
   } catch {} // noter une erreur ne doit jamais en créer une autre
 }
 const derniere = () => { try { der ||= JSON.parse(mem()?.getItem(K) || 'null'); } catch {} return der && Date.now() - der.t < 864e5 && typeof der.m === 'string' ? der : null; };
@@ -40,10 +40,13 @@ const age = t => { const m = Math.floor((Date.now() - t) / 6e4); return m < 1 ? 
 const errTxt = () => { const e = derniere(); return e ? `${e.m}${e.l ? ` (${e.l})` : ''}, ${age(e.t)}, écran ${e.r}` : ''; };
 let vu = ''; // dernier écran avant les réglages : c'est de lui qu'on vient se plaindre
 const regarde = () => { const r = ecran(W.location.hash); if (r !== ECRANS.reglages) vu = r; };
-const plante = (boutons, t = 'Cet écran ne s’affiche pas') => `<section class="sgx"><h1>${t}</h1><p>C’est un défaut de l’appli. Tes données sont toujours sur ce téléphone.</p><div class="stack">${boutons}</div></section>`;
+const plante = (boutons, p, t = 'Cet écran ne s’affiche pas') => `<section class="sgx"><h1>${t}</h1><p>C’est un défaut de l’appli. ${p}</p><div class="stack">${boutons}</div></section>`;
+// Un bouton qui plante : la personne doit savoir que son geste n'a peut-être rien enregistré
+let clic = 0, rate = () => {};
 if (W?.document) {
   regarde(); W.addEventListener('hashchange', regarde);
-  W.addEventListener('error', e => { if (e.message !== undefined) { const f = `${e.filename || ''}:${e.lineno}:${e.colno}`, x = e.error || { name: 'Error', message: e.message }; note(x, f); if (!bruit(x, f)) secours(); } });
+  W.addEventListener('error', e => { if (e.message !== undefined) { const f = `${e.filename || ''}:${e.lineno}:${e.colno}`, x = e.error || { name: 'Error', message: e.message }; const neuve = note(x, f); if (!bruit(x, f)) { secours(); if (neuve && Date.now() - clic < 500) rate(); } } });
+  W.addEventListener('click', () => { clic = Date.now(); }, true);
   W.addEventListener('unhandledrejection', e => note(e.reason));
 }
 // L'appli n'a rien pu afficher du tout : une page simple, qui ne dépend de rien d'autre
@@ -51,7 +54,7 @@ let aide = false;
 function secours() {
   const m = document.querySelector('main'); if (aide || !m || m.firstChild) return; aide = true;
   setTimeout(() => {
-    if (m.firstChild) return; const b = (k, n, c) => `<button class="btn ${c}" data-sg="${k}">${n}</button>`; m.innerHTML = plante(b('r', 'Réessayer', 'main') + b('c', 'Copier un message d’alerte', 'soft'), 'L’appli ne s’ouvre pas') + '<p class="sub" role="status"></p>';
+    if (m.firstChild) return; const b = (k, n, c) => `<button class="btn ${c}" data-sg="${k}">${n}</button>`; m.innerHTML = plante(b('r', 'Réessayer', 'main') + b('c', 'Copier un message d’alerte', 'soft'), 'Ne la désinstalle pas et n’efface pas les données du navigateur : tes séances y sont.', 'L’appli ne s’ouvre pas') + '<p class="sub" role="status"></p>';
     m.onclick = async e => { const k = e.target.dataset?.sg; if (k === 'r') W.location.reload(); if (k === 'c') { const t = message('L’appli ne s’ouvre pas.', [['Appareil', ici()], ['Dernière erreur', errTxt()]]); try { await navigator.clipboard.writeText(t); m.lastChild.textContent = 'Copié. Colle-le à la personne qui t’a donné l’appli.'; } catch { m.lastChild.textContent = t; } } };
   }, 1500);
 }
@@ -62,14 +65,15 @@ const ici = () => appareil(navigator.userAgent, { ...hw, tactile: navigator.maxT
 export function signalerUI(x) {
   const { btn, ic, esc, head, open, close, toast, toastIn, redraw, sheet } = x;
   const D = { t: '', off: new Set(), ph: null, url: '' }; let env = false;
-  const infos = () => [['Écran', vu || ECRANS.reglages], ['Version', `${x.version() || 'inconnue'}${x.DEMO ? ', mode démo' : ''}`], ['Appareil', ici()], ['Dernière erreur', errTxt()]].filter(([, v]) => v);
+  const recente = () => { const e = derniere(); return e && Date.now() - e.t < 6e5 && e; };
+  const infos = () => [['Écran', recente()?.r || vu || ECRANS.reglages], ['Version', `${x.version() || 'inconnue'}${x.DEMO ? ', mode démo' : ''}`], ['Appareil', ici()], ['Dernière erreur', errTxt()]].filter(([, v]) => v);
   const txt = () => message(D.t, infos().filter(([n]) => !D.off.has(n)));
   const feuille = () => head('Un truc cloche ?') + `<p class="sub">Raconte-le, puis envoie-le à la personne qui t’a donné l’appli.</p><label class="fld">Ce qui s’est passé, en une phrase<textarea id="sgt" rows="3" maxlength="1000" placeholder="J’ai touché Terminer et rien n’a bougé">${esc(D.t)}</textarea></label>
     ${D.url ? `<div class="sgp"><img src="${D.url}" alt="Capture ajoutée"><p class="sub">Tout ce qu’on voit dessus sera envoyé.</p><button class="lk" data-a="sgNoPh">Retirer</button></div>` : `<label class="btn soft">${ic('cam')}<span>Ajouter une capture</span><input type="file" class="vh" id="sgf" accept="image/*"></label>`}
     <div class="sgi"><p class="sub">Ajouté au message. Touche une ligne pour la retirer.</p>${infos().map(([n, v]) => `<button data-a="sgOff" data-k="${n}" aria-pressed="${!D.off.has(n)}"><span class="ck">${ic('check')}</span><span><b>${n}</b><span>${esc(v)}</span></span></button>`).join('')}</div>
     <p class="sub">Rien d’autre : ni tes séances, ni ta santé, ni ton prénom.</p><p class="sub" id="zn"></p><div class="bar">${W.navigator.share ? btn('sgCopy', 'Copier', 'soft') + btn('sgGo', `${ic('share')}Envoyer`, 'main') : btn('sgCopy', 'Copier le message', 'main')}</div>`;
-  const vide = () => { if (D.url) URL.revokeObjectURL(D.url); Object.assign(D, { t: '', ph: null, url: '' }); D.off.clear(); };
-  const rien = () => { const e = derniere(); if (D.t.trim() || D.ph || (e && Date.now() - e.t < 6e5 && !D.off.has('Dernière erreur'))) return false; toastIn('Écris au moins quelques mots, ou ajoute une capture.'); sheet.querySelector('#sgt')?.focus(); return true; };
+  const vide = () => { der = null; try { mem()?.removeItem(K); } catch {} if (D.url) URL.revokeObjectURL(D.url); Object.assign(D, { t: '', ph: null, url: '' }); D.off.clear(); };
+  const rien = () => { if (D.t.trim() || D.ph || (recente() && !D.off.has('Dernière erreur'))) return false; toastIn('Écris au moins quelques mots, ou ajoute une capture.'); sheet.querySelector('#sgt')?.focus({ preventScroll: true }); return true; };
   // La copie marche partout ; si même elle échoue, le message s'affiche pour être copié à la main
   const copie = async (dit = D.ph ? 'Message copié. Colle-le, puis ajoute ta capture à côté.' : 'Message copié. Colle-le dans une conversation avec la personne qui t’a donné l’appli.') => { const t = txt(); try { await navigator.clipboard.writeText(t); toastIn(dit); } catch { open(() => head('Message à copier') + `<label class="fld">Touche le texte pour le copier<textarea rows="12" readonly>${esc(t)}</textarea></label>`); } };
   document.addEventListener('input', e => { if (e.target.id === 'sgt') D.t = e.target.value; });
@@ -96,10 +100,13 @@ export function signalerUI(x) {
     sgRe: () => W.location.reload(),
   };
   let garde = '';
+  rate = () => sheet.open ? toastIn('Ça n’a pas marché. Vérifie ce que tu viens de faire.') : toast('Ça n’a pas marché. Vérifie ce que tu viens de faire.', '<button data-a="sgOpen">Prévenir</button>');
   return {
-    acts, lien: () => `<button class="lk" data-a="sgOpen">Un truc cloche ? Dis-le en deux mots</button>`,
+    acts, lien: () => `<button class="lk" data-a="sgOpen">Un truc cloche dans l’appli ?</button>`,
     // Dessine un écran ; s'il plante, une page le dit et propose de quoi sortir
-    tente: (f, id) => { try { return f(id); } catch (e) { note(e); const r = ecran(W.location.hash) === ECRANS.aujourdhui; return plante(btn('sgOpen', 'Prévenir', 'main') + btn('sgRe', 'Réessayer', 'soft') + btn('go', r ? 'Ouvrir les réglages' : 'Revenir à l’accueil', 'soft', `data-to="${r ? 'reglages' : 'aujourdhui'}"`)); } },
+    tente: (f, id) => { try { return f(id); } catch (e) { note(e); const r = ecran(W.location.hash) === ECRANS.aujourdhui; const sortie = btn('go', r ? 'Ouvrir les réglages' : 'Revenir à l’accueil', 'soft', `data-to="${r ? 'reglages' : 'aujourdhui'}"`);
+      // Si le navigateur n'enregistre rien, recharger perdrait tout : on propose de sauvegarder à la place
+      return x.durable() ? plante(btn('sgOpen', 'Prévenir', 'main') + btn('sgRe', 'Réessayer', 'soft') + sortie, 'Tes données sont toujours sur ce téléphone.') : plante(btn('export', 'Sauvegarder mes données', 'main') + btn('sgOpen', 'Prévenir', 'soft') + sortie, 'En plus, ce navigateur n’enregistre plus rien : sauvegarde tes données avant de fermer.'); } },
     // Un graphique qui plante ne doit pas emporter la page
     sur: f => { try { f(); } catch (e) { note(e); } },
   };

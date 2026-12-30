@@ -3,12 +3,18 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import * as G from '../js/signaler.js';
 const er = (m, name = 'TypeError') => Object.assign(new Error(m), { name });
+// De vraies erreurs, avec des données dedans : rien de ce que la personne a écrit ne doit ressortir
 test('un message d’erreur ne laisse passer aucune donnée', () => {
-  assert.equal(G.propre(er("Cannot read properties of undefined (reading 'sets')")), 'TypeError : Cannot read properties of undefined (reading sets)');
-  for (const m of [`Unexpected token 'M', "Marie, 62 kg" is not valid JSON`, 'Marie']) assert.doesNotMatch(G.propre(er(m, 'SyntaxError')), /Marie|62/);
-  assert.doesNotMatch(G.propre(er(`Cannot read properties of null (reading 'Marie Curie')`)), /Marie/); assert.doesNotMatch(G.propre(er('échec "genou" `Marie` « tendon » https://a.fr/x#ajout-abc #seance-xyz')), /genou|Marie|tendon|ajout|xyz/);
-  assert.equal(G.propre(er("undefined is not an object (evaluating 'S.live.items')")), 'TypeError : undefined is not an object (evaluating S.live.items)');
-  assert.equal(G.propre('coupé'), 'Erreur : coupé'); assert.equal(G.propre(undefined), 'Erreur'); assert.ok(G.propre(er('a'.repeat(999))).length < 170); assert.doesNotMatch(G.propre({ name: 'Marie a mal', message: '' }), /Marie/);
+  const D = "l'épaule de Marie, 62 kg", vrai = f => { try { f(); } catch (e) { return e; } assert.fail('aucune erreur'); }, nu = undefined;
+  const L = [() => JSON.parse(D), () => JSON.parse(`{"me":"${D}"`), () => 'x' in D, () => { 'use strict'; D.zz = 1; }, () => nu[D], () => { null[D] = 1; }, () => nu.genou, () => new RegExp(D + '('), () => [1].map(D), () => new Map([D]), () => { for (const a of 62); }, () => [...62], () => 'a'.repeat(-62), () => new Intl.DateTimeFormat('fr', { timeZone: D }), () => (1).toLocaleString(D), () => new URL(D), () => decodeURIComponent('%Marie'), () => { throw new Error(D); }, () => { throw D; }, () => { throw { name: 'MarieError', message: D }; }, () => { throw Object.assign(new Error('genou'), { name: 'Marie 62' }); }, () => new Date(D).toISOString(), () => structuredClone({ [D]: () => D }), () => BigInt(D)];
+  for (const f of L) { const e = vrai(f), p = G.propre(e); assert.doesNotMatch(p, /Marie|paule|genou|62|kg/i, String(f)); assert.ok(p.length < 60, p); }
+  // Et rien d'autre que des mots du fichier, quel que soit le message
+  const src = readFileSync(new URL('../js/signaler.js', import.meta.url), 'utf8');
+  for (const f of L) { const [n, g] = G.propre(vrai(f)).split(' : '); assert.ok(n === 'Erreur' || /^\w+Error$/.test(n)); if (g) assert.ok(src.includes(`'${g}'`), g); }
+});
+test('le genre d’erreur reste lisible, sur les trois moteurs', () => {
+  for (const [m, g] of [["Cannot read properties of undefined (reading 'sets')", 'valeur absente'], ["undefined is not an object (evaluating 'S.live.items')", 'valeur absente'], ["can't access property \"sets\", x is undefined", 'valeur absente'], ['x.map is not a function', 'fonction absente'], ['z is not defined', 'nom inconnu'], ["Can't find variable: z", 'nom inconnu'], ['Invalid time value', 'date invalide'], ['Maximum call stack size exceeded', 'boucle sans fin'], ['Failed to fetch', 'fichier non chargé']]) assert.equal(G.propre(er(m)), `TypeError : ${g}`);
+  assert.equal(G.propre(er('x', 'QuotaExceededError')), 'QuotaExceededError : mémoire du navigateur pleine'); assert.equal(G.propre(undefined), 'Erreur');
 });
 test('les lieux du code, sans adresse', () => {
   assert.equal(G.lieux('TypeError: x\n at vHome (https://a.fr/app/js/app.js:12:34)\n at https://a.fr/js/logic.js?v=2:5:6#seance-abc'), 'app.js:12:34 < logic.js:5:6'); assert.equal(G.lieux(undefined), '');

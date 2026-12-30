@@ -1872,7 +1872,7 @@ const FU = formeUI({ S: () => S, save, render, top, btn, seg, acts, today, fcMax
 Object.assign(A, FU.acts);
 
 // Signaler un problème, et rattraper un écran qui plante
-const SG = signalerUI({ btn, ic, esc, head, open, close, toast, toastIn, sheet, reduit: PH.shrink, DEMO: MO.DEMO, redraw: f => { if (sheet.open && sheetFn === f) drawSheet(); }, version: () => { askVer(); return ver ? `${ver.v}, ${fdate(dkey(+new Date(ver.t)), { day: 'numeric', month: 'long' })}` : ''; } });
+const SG = signalerUI({ btn, ic, esc, head, open, close, toast, toastIn, sheet, reduit: PH.shrink, durable: () => store.durable, DEMO: MO.DEMO, redraw: f => { if (sheet.open && sheetFn === f) drawSheet(); }, version: () => { askVer(); return ver ? `${ver.v}, ${fdate(dkey(+new Date(ver.t)), { day: 'numeric', month: 'long' })}` : ''; } });
 Object.assign(A, SG.acts);
 
 // ---------- Rendu

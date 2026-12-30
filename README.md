@@ -101,7 +101,7 @@ Pour brancher une démonstration 3D, ajoute la clé et l'identifiant de l'animat
 
 ## Signaler un problème
 
-`js/signaler.js` contient la feuille « Un truc cloche ? » et rattrape les erreurs. Il est importé en premier dans `js/app.js`. Une erreur est notée sans rien afficher (`note`), sauf si un écran entier ne peut pas être dessiné (`tente`). Le message part par le menu de partage, jamais tout seul. Il ne contient que l’écran, la version, l’appareil et la dernière erreur : n’y ajouter aucune donnée de la personne, et passer toute erreur par `propre`, car le navigateur cite parfois des données dans ses messages. Aucun destinataire dans le code.
+`js/signaler.js` contient la feuille « Un truc cloche ? » et rattrape les erreurs. Il est importé en premier dans `js/app.js`. Une erreur est notée sans rien afficher (`note`), sauf si un écran entier ne peut pas être dessiné (`tente`) ou si elle suit un appui (`rate`) : le geste n’a peut-être rien enregistré, il faut le dire. Le message part par le menu de partage, jamais tout seul. Il ne contient que l’écran, la version, l’appareil et la dernière erreur : n’y ajouter aucune donnée de la personne, et passer toute erreur par `propre`, qui ne rend que des mots écrits dans le fichier : le navigateur cite parfois des données dans ses messages. Aucun destinataire dans le code.
 
 ## Mode démo
 
