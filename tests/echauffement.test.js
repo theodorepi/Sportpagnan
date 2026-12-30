@@ -44,3 +44,8 @@ test('un temps d’échauffement prévu est raccourci d’autant, le reste ne bo
   const s = run('boxe', '', SQ.build(['5min|Échauffement'])); reprendre(s, 0, 290, 0, 3e5); assert.equal(SQ.flat(s)[0].v, 30);
 });
 test('réglage abîmé ou absent : on repart de zéro', () => { for (const c of [undefined, null, 5, { n: -1, v: 'x' }, { n: 'a', v: [1, 'inconnu'] }]) assert.deepEqual(lireCfg(c), { n: 0, v: [] }); assert.deepEqual(lireCfg({ n: 2, v: ['pogo-jumps'] }), { n: 2, v: ['pogo-jumps'] }); });
+test('état abîmé pendant l’échauffement : la séance mise de côté est réparée, ou l’échauffement s’arrête', async () => {
+  const { mend, S } = await import('../js/store.js'), etat = suite => ({ ...structuredClone(S), run: { id: 'r', ech: 1, n: 0, b: [{ r: 1, st: [] }], suite } });
+  const a = etat({ items: [{ ex: 'pompes', sets: [] }, null, { ex: 'pompes' }] }); mend(a); assert.equal(a.run.suite.items.length, 1);
+  for (const x of [undefined, null, 'x', {}]) { const o = etat(x); mend(o); assert.equal(o.run, null); } const s = etat({ sp: 'boxe', b: [] }); mend(s); assert.ok(s.run);
+});

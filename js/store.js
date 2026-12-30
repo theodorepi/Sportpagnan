@@ -43,7 +43,7 @@ export function mend(s) {
   }
   for (const k in d.set) if (d.set[k] !== null && typeof s.set[k] !== typeof d.set[k] || Array.isArray(d.set[k]) && !Array.isArray(s.set[k])) s.set[k] = d.set[k];
   if (!obj(s.live) || !Array.isArray(s.live.items)) s.live = null; else s.live.items = work(s.live.items).filter(i => Array.isArray(i.sets));
-  if (!obj(s.run) || !Array.isArray(s.run.b)) s.run = null;
+  if (!obj(s.run) || !Array.isArray(s.run.b)) s.run = null; else if (s.run.ech) { const v = s.run.suite; if (obj(v) && Array.isArray(v.items)) v.items = work(v.items).filter(i => Array.isArray(i.sets)); else if (!obj(v) || !Array.isArray(v.b)) s.run = null; } // échauffement en cours : la séance attend dedans
   if (!obj(s.season) || !obj(s.season.days)) s.season = null;
   keep('logs', l => typeof l.t === 'number'); keep('plan', p => jour(p.date)); keep('events', e => jour(e.date)); keep('meas', m => jour(m.d) && typeof m.v === 'number');
   for (const k in DEF) s[k].forEach(x => fill(x, DEF[k]));

@@ -489,6 +489,7 @@ main:is(.v-planning,.v-seances,.v-programmes,.v-exos)>.seg:first-of-type button{
 .dfd button{display:grid;place-items:center;padding:0;width:100%}.wrap.fit{gap:6px}.wrap.fit button{flex:1 1 auto;padding:0 4px;white-space:nowrap;font-size:13.5px}
 .wl .wr>span:first-child>span{white-space:nowrap;flex:none}
 /* Échauffement : la ligne qui le propose, puis le geste en 3D et son chrono */
-.eco{display:flex;align-items:center;gap:8px;min-height:44px;text-align:left;font-size:15px;color:var(--mut);justify-self:start}.eco .ic{width:18px;height:18px;color:var(--blue);flex:none}.eco b{font-weight:600;color:var(--ink);white-space:nowrap}.lk.ecp{color:var(--mut);font-weight:500;font-size:15px;padding:0}.segs+:is(.eco,.ecp){margin:-10px 0 -14px}
+.eco{display:flex;align-items:center;gap:8px;min-height:44px;text-align:left;font-size:15px;color:var(--mut);justify-self:start}.eco .ic{width:18px;height:18px;color:var(--blue);flex:none}.eco b{font-weight:600;color:var(--ink);white-space:nowrap}.lk.ecp{color:var(--mut);font-weight:500;font-size:15px;padding:0}
 .v-guide:has(.ecv) .g3{margin:0!important}.v-guide:has(.ecv) .g3c{display:none}.v-guide:has(.ecv) .g3s{height:min(86vw,38svh,360px);min-height:180px;border-radius:20px}
 main>section.ecv{display:grid;gap:10px;margin-top:4px!important}.ecv>div{display:flex;align-items:baseline;justify-content:space-between}.ecv .ct{font-size:64px;line-height:1}.ecv #ecs{color:var(--mut)}.ecv h2{font-size:28px;line-height:1.05;margin-top:4px;overflow-wrap:anywhere}.ecv .sub{min-height:2.8em}
+@media(max-height:700px){.v-guide:has(.ecv) .g3s{height:28svh;min-height:150px}main>section.ecv{gap:6px}.ecv .ct{font-size:46px}}
