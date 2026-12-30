@@ -13,6 +13,8 @@ const ouvert = l => l.some(s => !s.ok), ami = id => (X.S().duos || []).find(a =>
 export const moiN = () => X.S().set.me?.trim() || 'Moi';
 export const nom = (v, w = v.duo.w) => w ? v.duo.n : moiN();
 
+export const dit = (v, w = v.duo.w) => nom(v, w) === 'Moi' ? 'moi' : nom(v, w); // après « pour » ou « c’était »
+
 // ---------- Historique lu par l'écran de séance : le mien, ou la mémoire du partenaire quand c'est son tour
 export const logs = () => { const S = X.S(), v = S.live; return lui(v) ? (ami(v.duo.id)?.it || []).map((i, k) => ({ id: 'd' + k, t: i.t, items: [i] })) : S.logs; };
 
@@ -27,18 +29,25 @@ function neuves(v, it, w, n) {
   if (w && mien.length && !(ami(v.duo.id)?.it || []).some(i => i.ex === it.ex && varOf(i) === varOf(it))) return Array.from({ length: n }, (_, k) => { const s = mien[Math.min(k, mien.length - 1)]; return { a: s.a, a0: s.a, b: s.b || it.lo, ok: false }; });
   v.duo.w = w; try { return X.mk({ ex: it.ex, lo: it.lo, hi: it.hi, rest: it.rest, ef: it.ef, sets: n }).sets; } finally { v.duo.w = was; }
 }
+// Deux fenêtres à réunir : mes séries dans sets et les siennes dans p des deux côtés, sinon les unes se glisseraient dans les autres. Puis chacune à sa place
+export const plat = v => { if (Array.isArray(v?.items)) v.items.forEach(i => { if (i?.p && i.w) tourne(i); }); return v; };
+export const place = v => { if (v?.duo) range(v); };
+// Séance à deux illisible : elle continue seule, avec mes séries
+export const seule = v => { plat(v).items.forEach(i => { delete i.p; delete i.w; }); delete v.duo; };
 // À chaque affichage : un exercice ajouté ou remplacé en route reçoit les séries de l'autre, autant qu'il en reste à faire
 export function cale(v) {
   if (!on(v)) return;
   v.items.forEach(i => { if (i.p) return; i.w = v.duo.w; i.p = neuves(v, i, 1 - i.w, i.sets.filter(s => !s.ok && !s.k).length); }); range(v);
 }
 export const tous = v => v.items.flatMap(i => [...i.sets, ...(on(v) && i.p || [])]);
+export const lance = v => tous(v).some(s => s.ok || s.re); // une série au moins est faite, même en cours de correction
 export const miens = v => v.items.flatMap(i => v.duo && i.w ? i.p : i.sets);
 export const siens = v => v.duo ? v.items.flatMap(i => i.w ? i.sets : i.p || []) : [];
 export const fini = v => v.items.every(i => !ouvert(i.sets) && !(on(v) && i.p && ouvert(i.p)));
 // La personne à l'écran a tout fait, l'autre pas encore
 export const attend = v => on(v) && !fini(v) && !v.items.some(i => ouvert(i.sets));
-export const celui = (v, s) => !on(v) ? '' : nom(v, v.items.some(i => i.sets.includes(s)) ? v.duo.w : 1 - v.duo.w);
+const deQui = (v, s) => v.items.some(i => i.sets.includes(s)) ? v.duo.w : 1 - v.duo.w;
+export const celui = (v, s) => on(v) ? nom(v, deQui(v, s)) : '', qui = (v, s) => on(v) ? deQui(v, s) + 1 : 0; // qui : 1 pour moi, 2 pour l'autre
 
 // ---------- Début et fin
 export function ajoute(v, id, n, now = Date.now()) {
@@ -56,7 +65,7 @@ const duree = (v, now) => Math.max(1, Math.round((now - v.start) / 6e4));
 // ---------- Passer la main
 export function passe(v, w, now = Date.now()) { pour(v, w); Object.assign(v.duo, { du: w, t: now }); v.restEnd = v.hold = v.auto = v.side = 0; v.pace = null; v.cur = nextStep(v.items, v.cur).i; }
 // Toucher un prénom, pour commencer, corriger ou reprendre son tour : du ne bouge que si rien n'est commencé
-export function voir(v, w) { const du = tous(v).some(s => s.ok) ? v.duo.du : w; const cur = v.cur; passe(v, w); v.duo.du = du; if (tous(v).some(s => s.ok)) v.cur = cur; }
+export function voir(v, w) { const du = lance(v) ? v.duo.du : w; const cur = v.cur; passe(v, w); v.duo.du = du; if (lance(v)) v.cur = cur; }
 // Une série vient d'être validée. true : l'écran est passé à l'autre ; false : la même personne continue, comme en séance seule
 export function tour(v, s, corrige, now = Date.now()) {
   if (!on(v)) return false; const d = v.duo, it = v.items[v.cur], o = 1 - d.w;
@@ -68,17 +77,25 @@ export function tour(v, s, corrige, now = Date.now()) {
   passe(v, o, now); return true;
 }
 
+// Série notée au mauvais nom : elle passe à l'autre, et reste à faire pour celui qui était à l'écran
+export function donne(v) {
+  const d = v.duo, it = v.items[v.cur], s = it.sets.find(x => x.re && !x.ok), o = 1 - d.w; if (!on(v) || !s || !it.p) return false;
+  let q = it.p.find(x => !x.ok && !x.k); if (!q) it.p.push(q = {}); Object.assign(q, { a: s.a, a0: s.a, b: s.b, ok: true }); delete q.ask;
+  const m = it.sets.filter(x => x !== s && !x.k), x = m.find(y => !y.ok) || m.at(-1); if (x) { s.a = s.a0 = x.a; s.b = x.b; } delete s.re;
+  d.l[o] = Math.max(d.l[o], d.l[d.w]); d.l[d.w] = 0; d.r[o] = it.rest; d.du = d.w; return true;
+}
+
 // ---------- Changements en route
 // f touche les séries de la personne à l'écran ; on la refait pour l'autre s'il n'a pas commencé
 export function chacun(v, it, f) { f(); if (on(v) && it.p && !it.p.some(s => s.ok || s.k)) { tourne(it); try { f(); } finally { tourne(it); } } }
 // o est remplacé par n : l'autre garde ce qu'il a fait sur o et continue sur n. true : o doit rester dans la séance
-export function coupe(v, o, n) { if (!o.p) return false; const fait = o.p.filter(s => s.ok); n.w = o.w || 0; n.p = on(v) ? neuves(v, n, 1 - n.w, o.p.filter(s => !s.ok && !s.k).length) : []; if (fait.length) o.p = fait; return fait.length > 0; }
+export function coupe(v, o, n) { if (!o.p) return false; const fait = o.p.filter(s => s.ok || s.re).map(({ re, ...s }) => ({ ...s, ok: true })); n.w = o.w || 0; n.p = on(v) ? neuves(v, n, 1 - n.w, o.p.filter(s => !s.ok && !s.re && !s.k).length) : []; if (fait.length) o.p = fait; return fait.length > 0; }
 
 // ---------- Ce que l'écran montre
 export const reposTxt = (v, now = Date.now()) => { const d = v.duo, l = d.l[d.w], r = d.r[d.w]; if (!l || !r || !v.items.some(i => ouvert(i.sets))) return ''; const el = Math.max(0, Math.floor((now - l) / 1000)); return el < r ? `Repos ${clock(el)} sur ${clock(r)}` : 'Repos fini'; };
 const reposK = (v, now) => { const d = v.duo; return !reposTxt(v, now) ? 0 : Math.min(1, (now - d.l[d.w]) / 1000 / d.r[d.w]); };
 export function bande(v, esc, now = Date.now()) {
-  if (!on(v)) return ''; const w = v.duo.w, seul = !tous(v).some(s => s.ok), b = k => `<button class="${k === w ? 'on' : ''}" data-a="adTour" data-v="${k}" ${k === w ? 'aria-current="true"' : `aria-label="Passer à ${esc(nom(v, k))}"`}><b>${esc(nom(v, k))}</b>${k === w ? `<span id="adr">${v.restEnd ? '' : reposTxt(v, now)}</span><i><u id="adb" style="width:${v.restEnd ? 0 : reposK(v, now) * 100}%"></u></i>` : `<span>${seul ? 'commence ?' : ''}</span>`}</button>`;
+  if (!on(v)) return ''; const w = v.duo.w, seul = !lance(v), b = k => `<button class="${k === w ? 'on' : ''}" data-a="adTour" data-v="${k}" ${k === w ? 'aria-current="true"' : `aria-label="Passer à ${esc(nom(v, k))}"`}><b>${esc(nom(v, k))}</b>${k === w ? `<span id="adr">${v.restEnd ? '' : reposTxt(v, now)}</span><i><u id="adb" style="width:${v.restEnd ? 0 : reposK(v, now) * 100}%"></u></i>` : `<span>${seul ? 'commence ?' : ''}</span>`}</button>`;
   return `<div class="adx p${w} ${now - (v.duo.t || 0) < 500 ? 'va' : ''}" role="group" aria-label="À qui le tour">${b(0)}${b(1)}</div>`;
 }
 export function tic(v, now = Date.now()) { if (!on(v) || v.restEnd) return; const e = document.getElementById('adr'); if (!e) return; const t = reposTxt(v, now); if (e.textContent !== t) e.textContent = t; document.getElementById('adb').style.width = reposK(v, now) * 100 + '%'; }

@@ -27,6 +27,7 @@ export function deuxUI(x) {
     adDel: d => { const a = amis().find(y => y.id === d.id); if (!a) return; close(); undoable(`${esc(a.n)} et ses charges sont oubliés.`, () => { S().duos = S().duos.filter(y => y.id !== a.id); }); },
     adTour: d => { const v = S().live; if (!DX.on(v) || v.duo.w === +d.v) return; DX.voir(v, +d.v); tourne(); },
     adStop: () => { const v = S().live, n = v.duo.n; DX.arrete(v); save(); close(); render(); toast(`Tu continues sans ${esc(n)}.`); },
+    adDon: () => { const v = S().live, n = DX.dit(v, 1 - v.duo.w); undoable(`Série donnée à ${esc(n)}.`, () => DX.donne(S().live)); },
     adSend: async d => {
       const a = S().duos.find(y => y.id === d.id); if (!a?.der) return; const l = a.der, t = `${l.name}, ${x.fdate(x.dkey(l.t))}, avec ${DX.moiN() === 'Moi' ? 'moi' : DX.moiN()}\n${DX.texte(l, exo)}\n\nPour l’ajouter à ton Sportpagnan :`, u = `${x.home()}#ajout-${await packFait(l, exo)}`;
       x.sendLink('Ta séance', t, u, `${t} ${u}`, 'Séries et lien copiés. Colle-les dans un message.');
@@ -35,11 +36,13 @@ export function deuxUI(x) {
   };
   return {
     acts, tourne,
-    pour: v => DX.nom(v) === 'Moi' ? 'moi' : DX.nom(v),
+    pour: v => DX.dit(v),
     // Proposé tant que rien n'est commencé ; ensuite, dans les actions de l'exercice
-    entree: v => DX.on(v) || DX.tous(v).some(s => s.ok) ? '' : `<button class="lk gxe" data-a="adNew">${ic('duo')}À deux</button>`,
+    entree: v => DX.on(v) || DX.lance(v) ? '' : `<button class="lk gxe" data-a="adNew">${ic('duo')}À deux</button>`,
     menu: v => DX.on(v) ? btn('adStop', `Continuer sans ${esc(v.duo.n)}`, 'soft') : btn('adNew', 'Continuer à deux', 'soft'),
     ecart: (id, w, b) => { const n = DX.ecart(S().live, id, w, b, x.plates()); return n ? `<span class="ade">${nf(Math.abs(n), 2)} kg de ${n > 0 ? 'plus' : 'moins'} par côté</span>` : ''; },
+    // Pendant une correction
+    donne: (v, s) => DX.on(v) && s?.re && !s.k ? btn('adDon', `C’était ${esc(DX.dit(v, 1 - v.duo.w))}`, 'soft') : '',
     reste: (v, ok) => { const n = DX.siens(v).filter(s => s.ok).length; return !n ? '' : ok ? ` ${esc(v.duo.n)} : ${pl(n, 'série validée', 'séries validées')}, à part.` : ` Il en faut au moins une à toi pour enregistrer, celles de ${esc(v.duo.n)} ne comptent pas dans ton journal.`; },
     carte: l => DX.avec(l.id).map(a => { const kg = DX.poids(a.der, exo); return `<section class="adc"><h2>Les séries de ${esc(a.n)}</h2><p class="sub">${pl(faites(a.der), 'série')}${kg ? `, ${nf(kg, 0)} kg soulevés` : ''}. À part de ton journal.</p>${btn('adSend', `${ic('share')}Lui envoyer`, 'soft', `data-id="${a.id}"`)}</section>`; }).join(''),
     recue: r => { R = r; const l = r.l, e = id => r.x[id] || exo(id), d = S().logs.some(y => y.id === l.id) || DX.avec(l.id).length;

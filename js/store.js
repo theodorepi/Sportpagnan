@@ -11,7 +11,7 @@ import { okObj } from './bilans.js';
 import { okDefi } from './defis.js';
 import { okMat } from './forme.js';
 import { ZONES, okGene } from './gene.js';
-import { okAmi, okLive } from './a-deux.js';
+import { okAmi, okLive, place, plat, seule } from './a-deux.js';
 import { CIRC, METRICS, dkey, okEf, undo } from './logic.js';
 
 const KEY = 'elan.v1';
@@ -45,6 +45,7 @@ export function mend(s) {
   }
   for (const k in d.set) if (d.set[k] !== null && typeof s.set[k] !== typeof d.set[k] || Array.isArray(d.set[k]) && !Array.isArray(s.set[k])) s.set[k] = d.set[k];
   if (!obj(s.live) || !Array.isArray(s.live.items)) s.live = null; else s.live.items = work(s.live.items).filter(i => Array.isArray(i.sets));
+  if (s.live && !okLive(s.live)) { lost++; seule(s.live); } keep('duos', okAmi);
   if (!obj(s.run) || !Array.isArray(s.run.b)) s.run = null;
   if (!obj(s.season) || !obj(s.season.days)) s.season = null;
   keep('logs', l => typeof l.t === 'number'); keep('plan', p => jour(p.date)); keep('events', e => jour(e.date)); keep('meas', m => jour(m.d) && typeof m.v === 'number');
@@ -89,7 +90,7 @@ export const onSave = f => { after = f; };
 // Une autre fenêtre de l'appli (onglet, écran d'accueil) a pu enregistrer entre-temps : ses changements et ceux d'ici sont réunis, au lieu d'écraser les siens
 export function join() {
   if (DEMO) return false;
-  try { const now = box.get(KEY); if (!now || !raw || now === raw) return false; S = load(undo(JSON.parse(snapshot()), JSON.parse(raw), JSON.parse(now))); raw = now; return true; } catch { return false; }
+  try { const now = box.get(KEY); if (!now || !raw || now === raw) return false; const lis = t => { const o = JSON.parse(t); plat(o.live); return o; }; S = load(undo(lis(snapshot()), lis(raw), lis(now))); place(S.live); raw = now; return true; } catch { return false; }
 }
 export function save() {
   join();

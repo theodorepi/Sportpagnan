@@ -500,5 +500,7 @@ main:is(.v-planning,.v-seances,.v-programmes,.v-exos)>.seg:first-of-type button{
 @media(prefers-reduced-motion:no-preference){.adx.va .on{animation:adg .38s cubic-bezier(.2,.8,.2,1)}.adx.va button:not(.on){animation:adp .38s cubic-bezier(.2,.8,.2,1)}}
 @keyframes adg{from{flex-grow:1}}@keyframes adp{from{flex-grow:2}}
 .brr .ade{position:absolute;top:54px;left:0;white-space:nowrap;font-weight:500;font-size:15px;color:var(--blue)}
+.rir.p1 b{color:#a5b1ff}.rir.p2 b{color:#f2c078}
+@media(max-height:700px){.adx button{min-height:52px;padding-block:5px}.adx .on b{font-size:24px}}
 .adl li{display:flex;align-items:center}.adl li>button:first-child{flex:1}.adl li>.icb{width:46px;min-height:46px;padding:0;place-items:center;grid-template-columns:none;margin-right:-10px}.adc{margin-top:28px!important}
 .geant.lui.effort .gx-bar{background:#4a3a1e}.geant.deux .gx-ph{color:var(--blue);overflow-wrap:anywhere}

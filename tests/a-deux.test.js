@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as D from '../js/a-deux.js';
-import { historyOf, nextStep, superset, undo } from '../js/logic.js';
+import { readFileSync, readdirSync } from 'node:fs';
+import { historyOf, nextStep, recordsIn, suggest, superset, undo, volume } from '../js/logic.js';
 import { vue } from '../js/geant.js';
 import { packFait, open, unpack } from '../js/partage.js';
 import { isBackup, S as VIDE } from '../js/store.js';
@@ -72,3 +73,26 @@ test('sauvegarde : les partenaires sont contrôlés, et facultatifs', () => {
 });
 test('le texte à envoyer se lit sans l’appli', () => assert.equal(D.texte({ items: [{ ex: DC, sets: [{ a: 20, b: 8, k: 'w' }, { a: 40, b: 10 }, { a: 40, b: 9 }] }] }, exo), `${exo(DC).name} : 40 kg × 10, 9`));
 test('un échauffement seul ne laisse pas de séance à envoyer', () => { const v = debut([it(DC, 2)]); v.items[0].p[0].k = 'w'; v.items[0].p[0].ok = true; D.garde(v, { id: v.id, name: 'P', t: T, min: 9 }); assert.equal(D.avec(v.id).length, 0); });
+// L'appli entière lit S.logs : une séance à deux doit laisser le même journal, à la virgule près, que la même séance faite seul
+test('aucun calcul ne voit le partenaire : records, volume, charge conseillée', () => {
+  const joue = lea => { const v = debut([it(DC, 3), it(SQ, 2), it('gainage', 1)], { lea }); let k = 0; while (!D.fini(v)) { const lui = lea && v.duo.w, s = v.items[v.cur].sets.find(x => !x.ok); if (lui) Object.assign(s, { a: 300, b: 40 }); if (lea) fait(v); else { s.ok = true; v.cur = nextStep(v.items, v.cur).i; } assert.ok(++k < 99); }
+    D.moi(v); const l = { id: v.id, tpl: '', name: v.name, t: T, min: 50, feel: 3, note: '', items: v.items.map(i => ({ ex: i.ex, sets: i.sets.filter(s => s.ok).map(s => ({ a: s.a, b: s.b })) })) }; S.logs.push(l); D.garde(v, l); return S; };
+  const seul = structuredClone(joue(false)), deux = structuredClone(joue(true)), e = id => exo(id), LG = seul.logs; assert.deepEqual(deux.logs, LG); assert.equal(deux.duos[0].der.items[0].sets[0].a, 300);
+  const st = logs => ({ rec: recordsIn(logs, logs.at(-1), e), vol: logs.map(l => volume(l, e)), charge: suggest('kg', { n: 3, lo: 8, hi: 10 }, historyOf(logs, DC).at(-1), 2.5) });
+  assert.deepEqual(st(deux.logs), st(LG)); assert.ok(!JSON.stringify(deux.logs).includes('300'));
+});
+test('aucun autre fichier ne lit les séries du partenaire', () => {
+  const dir = new URL('../js/', import.meta.url); for (const f of readdirSync(dir)) if (!['a-deux.js', 'a-deux-ui.js', 'store.js'].includes(f)) assert.ok(!/\bduos\b/.test(readFileSync(new URL(f, dir), 'utf8').replace(/DX\.\w+/g, '')), f);
+});
+test('série notée au mauvais nom : elle passe à l’autre, et reste à faire pour le premier', () => {
+  const v = debut([it(DC, 2)]); fait(v, { a: 40, b: 12 }); D.voir(v, 0); const s = v.items[0].sets[0]; s.ok = false; s.re = 1; assert.ok(D.donne(v)); assert.deepEqual([D.siens(v)[0].a, D.siens(v)[0].b, D.siens(v)[0].ok], [40, 12, true]); assert.equal(D.miens(v).filter(x => x.ok || x.re).length, 0); assert.equal(D.miens(v)[0].a, 80); assert.equal(suite(v), '00 10 00');
+  assert.equal(D.siens(v).length, 2); const w = debut([it(DC, 1)]); assert.equal(D.donne(w), false);
+});
+test('deux fenêtres pendant une séance à deux : les séries restent à leur propriétaire', async () => {
+  const mem = new Map(), was = globalThis.localStorage; globalThis.localStorage = { getItem: k => mem.get(k) ?? null, setItem: (k, v) => { mem.set(k, String(v)); }, removeItem: k => mem.delete(k) };
+  const v0 = debut([it(DC, 3)]), t0 = await import('../js/store.js?d0'); mem.set('elan.v1', JSON.stringify({ ...JSON.parse(t0.snapshot()), duos: S.duos, live: v0 })); const a = await import('../js/store.js?d1'), b = await import('../js/store.js?d2');
+  D.init({ S: () => a.S, mk, exo }); fait(a.S.live, { a: 81 }); a.save(); // a : à lui le tour. b, restée sur mon tour, valide aussi
+  D.init({ S: () => b.S, mk, exo }); Object.assign(b.S.live.items[0].sets[1], { a: 82, ok: true }); b.save(); const v = b.S.live; assert.deepEqual(D.miens(v).filter(s => s.ok).map(s => s.a), [81, 82]); assert.equal(D.siens(v).filter(s => s.ok).length, 0); assert.equal(v.items[0].w || 0, v.duo.w);
+  // état abîmé : la séance continue seule, un partenaire illisible est écarté
+  const o = JSON.parse(b.snapshot()); o.live.duo.w = 7; o.duos.push({ id: 'x' }); mem.set('elan.v1', JSON.stringify(o)); const c = await import('../js/store.js?d3'); assert.equal(c.S.live.duo, undefined); assert.deepEqual(c.S.live.items[0].sets.filter(s => s.ok).map(s => s.a), [81, 82]); assert.equal(c.S.duos.length, 1); assert.ok(isBackup(JSON.parse(c.snapshot()))); globalThis.localStorage = was;
+});
