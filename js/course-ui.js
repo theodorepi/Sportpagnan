@@ -49,7 +49,7 @@ export function courseUI(x) {
       <div class="stack">${btn('crOk', 'Terminé', 'main')}${btn('evDel', 'Supprimer', 'soft', d)}${e.serie && S().events.some(o => o.serie === e.serie && o.date > e.date) ? btn('evDel', 'Supprimer celle-ci et les suivantes', 'soft', `${d} data-all="1"`) : ''}</div>`;
   }
   // Même endroit que l'accueil montre déjà « demain » : la prochaine épreuve prend la moitié de la ligne, jamais une ligne de plus
-  const PRES = 84;
+  const PRES = 140; // vingt semaines : le plan le plus long de « Me préparer »
   return {
     is, nom, but: e => CR.but(e, sp(e)), allure: id => CR.cible(S().events, today(), spOf(id)), avec: q => CR.avec(q.b, CR.cible(S().events, today(), spOf(q.sp))),
     // null : la fiche habituelle prend la suite (épreuve déjà faite, autre sport)

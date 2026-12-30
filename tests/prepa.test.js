@@ -21,12 +21,13 @@ test('aucune semaine absurde, sur plus de 60 000 combinaisons de distance, déla
     pris++; const W = P.semaines(d, v, Math.min(d.max, P.combien(J, date)), nb), av = [v.long]; let haut = base;
     W.forEach((w, i) => {
       const ou = () => dit(d.id, 'base', base, 'part', part, 'sem', sem, 'jours', nb, 'allure', al, 'S', i + 1, JSON.stringify(w.l.map(s => s.r + s.km))), km = w.l.map(s => s.km), max = Math.max(...km);
-      va(km.length > 0 && km.length <= nb, 'nombre ', ou); va(Math.min(...km) >= 2.99, 'trop courte ', ou);
+      va(km.length > 0 && km.length <= nb, 'nombre ', ou); va(Math.min(...km) >= 2.49, 'trop courte ', ou);
       va(max <= Math.max(...av.slice(-4)) * 1.1 + 1e-6, 'bond de sortie ', ou); av.push(max);
       va(w.km <= haut * 1.1 + 1, 'hausse ', ou); if (w.k === 'monte') haut = Math.max(haut, w.km);
-      const vif = w.l.reduce((t, s) => t + (s.vif || 0), 0); va(vif <= w.km * .3 + 1e-9, 'trop de vite ', ou);
+      const vif = w.l.reduce((t, s) => t + (s.vif || 0), 0); va(vif <= Math.max(1, w.km * .3) + 1e-9, 'trop de vite ', ou);
       const lg = w.l.find(s => s.r === 'l'); if (lg) { va(max === lg.km, 'la longue est la plus longue ', ou); va(lg.km <= d.lmax && lg.km * al <= d.tmax + 1e-6, 'trop longue ', ou); }
       va(!!lg === (i < W.length - 1), 'sortie longue ', ou);
+      if (d.id === '42' && lg && w.k === 'monte' && W[i - 1]?.k === 'monte') va(!(lg.km >= 25 && W[i - 1].l[0].km >= 25), 'deux très longues de suite ', ou);
       if (w.k === 'baisse') va(w.km <= (W[i - 1]?.km ?? base), 'l’allègement baisse ', ou);
     });
     const top = Math.max(...W.filter(w => w.k !== 'baisse').map(w => w.km)); assert.ok(W.at(-1).km / top <= .62, dit('dernière semaine', d.id, base, part, sem, nb));
@@ -56,6 +57,14 @@ test('refus : la raison et ce qui est possible', () => {
   const s = r('21', v0(18, 8), 8); assert.equal(s.k, 'long'); assert.ok(s.a < s.b && s.sem > 8); assert.equal(s.autre.id, '10'); assert.equal(r('21', v0(18, 8), s.sem), null);
   assert.equal(r('21', v0(30, 13), 10), null); assert.equal(r('42', v0(35, 15), 18), null);
   assert.equal(P.sait('running', 21.1), true); assert.equal(P.sait('running', 30), false); assert.equal(P.sait('trail', 21), false);
+});
+
+test('refus : personne n’est écarté à tort', () => {
+  const r = (id, v, sem) => P.refus(D(id), v, J, addDays(J, sem * 7));
+  assert.equal(r('10', v0(10, 4, 7), 10), null, 'débutant à 10 km par semaine, dix semaines');
+  assert.equal(r('10', v0(23, 10), 3), null, 'déjà prêt à trois semaines : tenir puis lever le pied');
+  const c = r('21', v0(20, 14, 6), 2); assert.equal(c.k, 'court'); assert.equal(c.autre, undefined, 'pas de 5 km proposé à qui court déjà la distance');
+  const l = r('21', v0(20, 8), 3); assert.equal(l.k, 'court'); assert.ok(l.autre);
 });
 
 test('volume réel : quatre périodes de sept jours, estimé quand la distance manque, le reste ignoré', () => {

@@ -499,7 +499,7 @@ main:is(.v-planning,.v-seances,.v-programmes,.v-exos)>.seg:first-of-type button{
 /* Me préparer : une colonne par semaine, déjà couru puis plan puis course, et les séances de la semaine touchée */
 .ppc{display:flex;align-items:flex-end;gap:3px;height:150px;padding-top:24px}.ppc>*{flex:1 1 0;height:100%;display:flex;flex-direction:column;justify-content:flex-end;position:relative;padding:0}.ppc>button::before{content:"";position:absolute;inset:-24px -1.5px -28px}
 .ppc i{display:block;border-radius:2px}.ppc .av0 i{background:var(--line)}.ppc span{display:flex;flex-direction:column;gap:2px;min-height:4px}.ppc span i{flex:1 1 0}.ppc .av0+button,.ppc .jj0{margin-left:9px}.ppc .jj0{flex:1.6 1 0}.ppc .jj0 i{background:var(--ink)}
-.ppc b{position:relative;align-self:center;font:400 17px/1 var(--d);margin-bottom:5px;white-space:nowrap}.ppc button span{opacity:.62;transition:opacity .15s}.ppc [aria-pressed=true] span{opacity:1}
+.ppc>*>*{flex:none}.ppc b{position:relative;align-self:center;font:400 17px/1 var(--d);margin-bottom:5px;white-space:nowrap}.ppc button span{opacity:.62;transition:opacity .15s}.ppc [aria-pressed=true] span{opacity:1}
 :is(.ppc,.pps) .f{background:var(--low)}:is(.ppc,.pps) .l{background:var(--mid)}:is(.ppc,.pps) .v{background:var(--blue)}
 .ppl{display:flex;justify-content:space-between;gap:10px;color:var(--mut);font-size:13.5px;margin-top:-4px;white-space:nowrap}
 .ppn{display:grid;grid-template-columns:44px 1fr 44px;align-items:center;text-align:center;margin:2px -8px -4px}.ppn>div{display:grid;line-height:1.35}.ppn span{color:var(--mut);font-size:15px}.ppn .icb{width:44px;height:44px}

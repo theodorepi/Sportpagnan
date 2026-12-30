@@ -16,27 +16,30 @@ export function prepaUI(x) {
   // Course encore assez loin pour qu'un plan refait ait un sens
   const loin = e => !!e && !evDone(e) && P.sait(e.sp, e.km) && P.combien(today(), e.date) > 0;
 
+  // La course a changé de jour ou de distance depuis le calcul du plan
+  const autre = (e, p) => e.date !== p.co.d || P.distOf(e.km) !== P.distOf(p.co.km);
+
   // ---------- Les colonnes : quatre semaines déjà courues, le plan, la course. sem : [{ km, l: [{ r, km }] }]
   const ROLE = { l: 'longue', v: 'rapide', f: 'facile' };
   function colonnes(avant, sem, e, sel, a, d = '') {
-    const max = Math.max(...avant, ...sem.map(w => w.km), e.km, 1), h = v => `height:${(v / max * 100).toFixed(1)}%`, tete = sem.reduce((m, w, i) => w.km > sem[m].km ? i : m, 0);
-    return `<div class="ppc" style="--a:${avant.length};--n:${sem.length}">${avant.map(v => `<div class="av0"><i style="${h(v)}"></i></div>`).join('')}${sem.map((w, k) => `<button data-a="${a}" ${d} data-k="${k}" aria-pressed="${k === sel}" aria-label="Semaine ${k + 1} : ${km(w.km)}">${k === sel || (sel < 0 && k === tete) ? `<b>${nf(w.km)}</b>` : ''}<span style="${h(w.km)}">${['v', 'l', 'f'].map(r => { const v = w.l.filter(s => s.r === r).reduce((n, s) => n + s.km, 0); return v ? `<i class="${r}" style="flex-grow:${v}"></i>` : ''; }).join('')}</span></button>`).join('')}<div class="jj0"><b>${nf(e.km)}</b><i style="${h(e.km)}"></i></div></div>
+    const max = Math.max(...avant, ...sem.map(w => w.km), e.km, 1), h = v => `height:${(v / max * 100).toFixed(1)}%`, tete /* seul le sommet est chiffré, le reste se lit sous les colonnes */ = sem.reduce((m, w, i) => w.km > sem[m].km ? i : m, 0);
+    return `<div class="ppc" style="--a:${avant.length};--n:${sem.length}">${avant.map(v => `<div class="av0"><i style="${h(v)}"></i></div>`).join('')}${sem.map((w, k) => `<button data-a="${a}" ${d} data-k="${k}" aria-pressed="${k === sel}" aria-label="Semaine ${k + 1} : ${km(w.km)}">${k === tete ? `<b>${nf(w.km)}</b>` : ''}<span style="${h(w.km)}">${['v', 'l', 'f'].map(r => { const v = w.l.filter(s => s.r === r).reduce((n, s) => n + s.km, 0); return v ? `<i class="${r}" style="flex-grow:${v}"></i>` : ''; }).join('')}</span></button>`).join('')}<div class="jj0"><b>${nf(e.km)}</b><i style="${h(e.km)}"></i></div></div>
       <div class="ppl" style="--a:${avant.length};--n:${sem.length}" aria-hidden="true">${avant.length ? '<span>Déjà couru</span>' : ''}<span>${pl(sem.length, 'semaine')} de plan</span><span>Course</span></div>`;
   }
   const MOT = { leger: 'plus légère', baisse: 'tu lèves le pied' };
   const seances = (l, al, v) => l.length ? `<ul class="pps">${l.map(s => { const t = total({ b: s.b0 || build(s.b) }, run, v); return `<li><i class="${s.r}"></i><span><b>${esc(s.name)}</b><span>${x.cap(fdate(s.date, { weekday: 'long', day: 'numeric', month: 'short' }))}</span></span><em>${s.r === 'v' ? al || 'au ressenti' : `environ ${dur(t.min)}`}</em></li>`; }).join('')}</ul>` : '<p class="sub">Repos avant la course.</p>';
   const navSem = (w, k, n, a, d = '') => `<div class="ppn">${ico(a, 'left', 'Semaine précédente', `${d} data-k="${k - 1}" ${k ? '' : 'disabled'}`)}<div><b>Semaine ${k + 1}${w.k && MOT[w.k] ? `, ${MOT[w.k]}` : ''}</b><span>À partir du ${court(w.from)} · ${km(w.km)}</span></div>${ico(a, 'right', 'Semaine suivante', `${d} data-k="${k + 1}" ${k < n - 1 ? '' : 'disabled'}`)}</div>`;
-  const sources = () => `<p><b>Selon les sources :</b> ${P.VU}</p><p><b>Choix de l’appli, sans preuve directe :</b> ${P.CHOIX}</p><ul>${P.SRC.map(([n, u]) => `<li><a href="${u}" target="_blank" rel="noopener">${n}</a></li>`).join('')}</ul>`;
+  const sources = d => `<ul>${P.VU.filter(v => !v[3] || v[3] === d?.id).map(([t, n, u]) => `<li>${t} <a href="${u}" target="_blank" rel="noopener">${n}</a></li>`).join('')}</ul><p><b>Choix de l’appli, sans preuve directe :</b> ${P.CHOIX}</p>`;
   const alerte = t => `<div class="alrt">${ic('info')}<p>${t}</p></div>`;
 
   // ---------- L'aperçu
   function calcul() {
     const s = S(), e = course(Q.e), as = acts(), v = P.vecu(as, today()), d = P.distOf(e.km), non = P.refus(d, v, today(), e.date, Q.suite);
     const doux = !!Q.dur || P.charge(as, today()), peu = !non && !Q.suite && !P.tient(d, v, Math.min(d.max, P.combien(today(), e.date)), Q.jours.length);
-    return { e, d, v, non, doux, peu, plan: non || peu || Q.jours.length < d.jours ? null : P.plan({ e, d, v, jours: Q.jours, today: today(), events: s.events, doux }) };
+    return { e, d, v, non, doux, peu, plan: non || peu || Q.jours.length < d.jours ? null : P.plan({ e, d, v, jours: Q.jours, today: today(), events: s.events, doux, suite: Q.suite && x.enCours(planDe(e)?.id)?.from < addDays(today(), -10) /* à peine commencé : la mise en route douce reste */ }) };
   }
   function ouvre(e, suite) {
-    const p = planDe(e), v = P.vecu(acts(), today()), d = P.distOf(e.km), occ = P.pris(S().events, saisons(), today());
+    const p = planDe(e), v = P.vecu(acts(), today()), d = P.distOf(e.km); suite &&= !!p && d === P.distOf(p.co.km); /* autre distance : un plan neuf, avec les mêmes refus */ const occ = P.pris(S().events, saisons(), today());
     Q = { e: e.id, sem: 0, garde: false, suite, dur: suite && p && x.dur(p), jours: p?.co.j?.length >= d.jours ? [...p.co.j] : P.proposer(v, occ, d, new Date(`${e.date}T12:00`).getDay()) };
     x.open(apercu);
   }
@@ -55,11 +58,11 @@ export function prepaUI(x) {
     const max = plan && Math.max(...W.map(w => w.l.length)), tot = plan && W.findIndex(w => w.l.length === Q.jours.length);
     const bas = [plan && W[0].l.length < Q.jours.length && (tot < 0 ? `Pour tes kilomètres, ${max} sorties par semaine suffisent.` : `Au début, ${W[0].l.length} sorties suffisent pour tes kilomètres.`), doux && 'Tu as beaucoup donné ces derniers jours : la première semaine est plus légère.', plan && plan.bouge && `${pl(plan.bouge, 'séance décalée', 'séances décalées')} à cause d’un match ou d’une autre course.`, plan && plan.saute && `${pl(plan.saute, 'séance retirée', 'séances retirées')} pour la même raison.`, sur.length && `${sur.map(j => `${JOUR[j]}, tu as déjà ${occ[j].map(s => esc(spOf(s).name.toLowerCase())).join(' et ')}`).join('. ')}.`].filter(Boolean);
     const debut = plan && plan.from > addDays(today(), 7) ? ` Le plan commence le ${fdate(plan.from, { day: 'numeric', month: 'long' })}, garde ton rythme d’ici là.` : '';
-    return head('Me préparer') + `<p class="sub">${esc(nom(e))}. Tu cours ${km(Math.round(v.base))} par semaine en ce moment${plan && mx > v.base + 1.5 ? `, le plan monte à ${km(Math.round(mx))}` : ''}.${debut} Plan en test, non relu par un coach.</p>
+    return head('Me préparer') + `<p class="sub">Tu cours ${km(Math.round(v.base))} par semaine. ${plan ? `Le plan ${mx > v.base + 1.5 ? `monte à ${km(Math.round(mx))}, puis baisse` : 'baisse'} ${['', 'la dernière semaine', 'les deux dernières semaines', 'les trois dernières semaines'][W.filter(w => w.k === 'baisse').length]} pour arriver frais.` : ''}${debut} Plan en test, non relu par un coach.</p>
       ${plan ? `${colonnes(v.sem, W, e, k, 'pcSem')}${navSem(W[k], k, W.length, 'pcSem')}${seances(W[k].l, al, v.al)}` : ''}
       <div class="fld">Tes jours<div class="wrap jj">${ORDRE.map(j => `<button data-a="pcJour" data-d="${j}" aria-pressed="${Q.jours.includes(j)}" aria-label="${JOUR[j]}">${JOUR[j].slice(0, 3)}</button>`).join('')}</div></div>
       ${plan ? '' : `<p>${Q.jours.length < d.jours ? `Choisis au moins ${d.jours} jours.` : peu ? 'Avec ces jours, la sortie longue resterait trop courte. Ajoute un jour.' : 'Laisse au moins un jour entre deux sorties : une longue et une rapide à la suite, c’est trop.'}</p>`}${bas.length ? `<p class="sub">${bas.join(' ')}</p>` : ''}${notes.map(alerte).join('')}
-      ${x.warn}<details class="crp pcd"><summary>D’où ça vient${ic('down')}</summary>${sources()}</details>
+      ${x.warn}<details class="crp pcd"><summary>D’où ça vient${ic('down')}</summary>${sources(d)}</details>
       <div class="bar">${btn('pcOk', Q.suite ? 'Remplacer la suite' : 'Remplir mon calendrier', 'main', plan ? '' : 'disabled')}</div>`;
   }
 
@@ -68,7 +71,7 @@ export function prepaUI(x) {
     const duel = (a, ta, b, tb) => `<div class="crv"><div><span>${ta}</span><b>${a}</b></div><div><span>${tb}</span><b>${b}</b></div></div>`, l = [], sem = n => addDays(today(), 7 * n);
     let t = '', q = '';
     if (r.k === 'rien') { t = 'Il manque un point de départ'; q = v.n ? `<p>Tu cours ${km(Math.round(v.base * 10) / 10)} par semaine depuis quatre semaines. C’est trop peu pour construire un plan sans aller trop vite.</p>` : '<p>Aucune sortie notée depuis quatre semaines, et le plan part de ce que tu cours vraiment.</p>'; }
-    if (r.k === 'court') { t = 'Trop tard pour un plan'; q = `<p>Il reste ${pl(r.j, 'jour')}. Il faut lever le pied avant la course : il n’y a plus le temps de progresser.</p>`; l.push(['Garde tes sorties habituelles', 'sans les allonger'], ['La dernière semaine, cours moitié moins', 'avec un peu de vitesse, et repos la veille']); }
+    if (r.k === 'court') { t = 'Trop tard pour un plan'; q = `<p>Il reste ${pl(r.j, 'jour')}. Il faut lever le pied avant la course : il n’y a plus le temps de progresser.</p>`; l.push(['Garde tes sorties habituelles', 'sans les allonger'], d.al.length > 2 ? ['Baisse un peu plus chaque semaine', 'moitié moins la dernière, et repos la veille'] : ['La dernière semaine, cours moitié moins', 'avec un peu de vitesse, et repos la veille']); }
     if (r.k === 'volume') { t = 'Pas encore assez de kilomètres'; q = duel(km(Math.round(r.a)), 'Par semaine, tu cours', km(r.b), 'Il en faut') + `<p>${x.cap(d.un)} demande une base qu’un plan ne rattrape pas sans aller trop vite.</p>`; l.push([`Monte d’abord à ${km(r.b)} par semaine`, 'puis reviens ici, le plan repartira de là']); }
     if (r.k === 'long') { t = 'Pas assez de semaines'; q = duel(km(r.a), 'Sortie longue atteinte', km(r.b), 'Il en faut') + '<p>Aller plus vite voudrait dire allonger tes sorties de plus de 10 % d’un coup.</p>'; if (r.sem) l.push([`Une course à partir du ${fdate(sem(r.sem), { day: 'numeric', month: 'long' })}`, `il faut ${r.sem} semaines pour ${d.un}`]); else l.push(['Allonge d’abord ta sortie la plus longue', 'puis reviens ici, le plan repartira de là']); }
     if (r.autre) l.push([`${x.cap(r.autre.un)} à la même date`, 'le délai suffit pour un plan']);
@@ -84,9 +87,9 @@ export function prepaUI(x) {
   }
   function page(p, o) {
     const e = course(p.co.e) || { km: p.co.km, sp: 'running', date: p.co.d }, W = relu(p, o), now = x.semaine(o), k = Math.min(vue[p.id] ?? now, p.n - 1), d = `data-id="${p.id}"`, b = CR.but(e, run), al = b && CR.allure(run, b.km || e.km, b.t), fin = e.date < today() || (e.id && evDone(e));
-    return x.top(esc(p.name), ico('pgLien', 'share', 'Envoyer à un ami', d) + ico('pgMenu', 'dots', 'Plus d’actions', d), 'programmes') + (e.id && e.date !== p.co.d && loin(e) ? alerte('<b>La date de la course a changé.</b> Recalcule le plan pour qu’il finisse au bon jour.') : '') + (e.id ? '' : alerte('<b>Cette course n’est plus dans ton calendrier.</b> Tu peux garder le plan ou l’arrêter.')) + x.suivi(p, o) +
+    return x.top(esc(p.name), ico('pgLien', 'share', 'Envoyer à un ami', d) + ico('pgMenu', 'dots', 'Plus d’actions', d), 'programmes') + (e.id && autre(e, p) && loin(e) ? alerte('<b>La date ou la distance de la course a changé.</b> Recalcule le plan pour qu’il lui corresponde.') : '') + (e.id ? '' : alerte('<b>Cette course n’est plus dans ton calendrier.</b> Tu peux garder le plan ou l’arrêter.')) + x.suivi(p, o) +
       `<section class="pan"><h2>${fin ? 'Ton plan' : 'Jusqu’à la course'}</h2>${colonnes([], W, e, k, 'pcVoir', d)}${navSem(W[k], k, p.n, 'pcVoir', d)}${k === now && !x.fini(o) ? '' : seances(W[k].l, al, x.allure('running'))}<div class="lks"><button class="lk" data-a="go" data-to="etape-${p.id}-${k}">Modifier cette semaine</button>${e.id ? `<button class="lk" data-a="ev" data-id="${e.id}">Voir la course</button>` : ''}</div></section>
-      <section class="pan"><details class="crp pcd"><summary>D’où ça vient${ic('down')}</summary>${sources()}</details></section>${x.warn}
+      <section class="pan"><details class="crp pcd"><summary>D’où ça vient${ic('down')}</summary>${sources(P.distOf(e.km))}</details></section>${x.warn}
       ${x.change(p, o) ? `<div class="bar">${btn('pgUpd', 'Mettre à jour mon calendrier', 'main', d)}</div>` : ''}`;
   }
 
@@ -102,7 +105,7 @@ export function prepaUI(x) {
     fiche: e => {
       if (e.date <= today() || !['running', 'trail'].includes(e.sp)) return '';
       const p = planDe(e), d = `data-id="${e.id}"`;
-      if (p) { const o = x.enCours(p.id); return e.date !== p.co.d && loin(e) ? btn('pcRefaire', 'Date changée : recalculer mon plan', 'main', d) : btn('go', `Mon plan, semaine ${x.semaine(o) + 1} sur ${p.n}`, 'main', `data-to="programme-${p.id}"`); }
+      if (p) { const o = x.enCours(p.id); return autre(e, p) && loin(e) ? btn('pcRefaire', 'Course changée : recalculer mon plan', 'main', d) : btn('go', `Mon plan, semaine ${x.semaine(o) + 1} sur ${p.n}`, 'main', `data-to="programme-${p.id}"`); }
       if (e.sp === 'trail') return '<p class="sub">L’appli ne sait pas faire de plan pour un trail : le dénivelé et le terrain comptent autant que les kilomètres.</p>';
       return !e.km ? '' : !P.distOf(e.km) ? '<p class="sub">L’appli sait faire un plan pour un 5 km, un 10 km, un semi ou un marathon, pas pour cette distance.</p>' : loin(e) ? btn('pcOpen', 'Me préparer', 'main', d) : '';
     },
