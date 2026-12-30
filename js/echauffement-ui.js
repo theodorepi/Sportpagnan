@@ -17,7 +17,7 @@ export function echUI(x) {
   // En muscu, une seule ligne à la fois, à l'endroit des séries légères : leg les propose déjà. Quand les deux existent, la ligne ouvre le choix
   const ligne = (v, leg) => {
     const r = !v.eo && froid(v) && cfg().n < EC.DISCRET && calc(v); if (!r) return leg.length ? x.leger(leg) : ''; aff = v.start;
-    return leg.length ? `<button class="adv" data-a="ecOpen"><span>M’échauffer</span>${ic('right')}</button>` : `<button class="adv" data-a="ecGo"><span>M’échauffer, ${r.min} min${r.but ? ` : ${esc(r.but)}` : ''}</span>${ic('play')}</button>`;
+    return leg.length ? `<button class="adv" data-a="ecOpen"><span>M’échauffer</span>${ic('right')}</button>` : `<button class="adv" data-a="ecGo"><span class="ec1">M’échauffer, ${r.min} min${r.but ? ` : ${esc(r.but)}` : ''}</span>${ic('play')}</button>`;
   };
   const choix = () => { const v = S().live, r = v && calc(v), l = v ? x.legers() : []; if (!r) return head('M’échauffer') + btn('close', 'Fermer', 'soft');
     return head('M’échauffer') + `<ul class="rows ecc"><li><button data-a="ecGo">${ic('play')}<b>${r.min} minutes de gestes guidés</b><span>${r.but ? `${esc(r.but[0].toUpperCase() + r.but.slice(1))}, chaque` : 'Chaque'} geste montré en 3D</span></button></li>${l.length ? `<li><button data-a="ecLeg">${ic('plus')}<b>Séries légères</b><span>${x.legTxt(l)}, avant tes séries</span></button></li>` : ''}</ul>${l.length ? '<p class="sub">Pour faire les deux, commence par les gestes.</p>' : ''}`; };

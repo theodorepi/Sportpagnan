@@ -58,6 +58,7 @@ export function mend(s) {
   keep('paus', p => (p.pl ??= [], p.ev ??= [], p.mv ??= [], p.pf ??= {}, okPause(p))); s.paus.forEach(p => p.ev.forEach(e => fill(e, DEF.events)));
   for (const k in DEF) s[k].forEach(x => fill(x, DEF[k]));
   s.events.forEach(e => { if (e.but !== undefined && !okBut(e.but)) delete e.but; });
+  [...s.plan, ...s.events].forEach(x => { if (x.rv !== undefined && !okRdv(x.rv)) delete x.rv; }); if (s.garde !== undefined && !(obj(s.garde) && [s.garde.de, s.garde.a, s.garde.r].every(Array.isArray))) delete s.garde;
   keep('seqs', q => Array.isArray(q.b) && q.b.every(b => obj(b) && Array.isArray(b.st) && b.st.every(obj))); keep('obj', okObj); keep('rc', okRc); keep('gene', g => Object.hasOwn(ZONES, g.z) && jour(g.d)); keep('mat', m => jour(m.d));
   keep('goals', g => text(g.key) && jour(g.by) && (g.kind === 'meas' ? TESTS.some(q => q.k === g.key) : Object.hasOwn(METRICS, g.m))); keep('prog', x => jour(x.from) && [...PROGS, ...s.pgs].some(p => p.id === x.p));
   s.logs.forEach(l => { l.items = work(l.items); l.items.forEach(i => { i.sets = (Array.isArray(i.sets) ? i.sets : []).filter(obj); i.sets.forEach(x => fill(x, { a: 0, b: 0 })); }); });
