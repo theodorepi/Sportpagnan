@@ -6,6 +6,7 @@ const now = +new Date(2027, 0, 2, 0, 30), j = (a, m, d, h = 23) => +new Date(a, 
 test('la sauvegarde est dite en clair', () => {
   const e = o => etatSave({ now, ...o });
   assert.match(e({ total: 0 }).t, /Rien/); assert.equal(e({ total: 0 }).go, false);
+  assert.match(e({ total: 0, autre: true }).t, /Pas encore/); assert.match(e({ total: 0, autre: true }).s, /préparé/);
   assert.equal(e({ total: 1 }).s, 'Ton activité n’est que sur ce téléphone.'); assert.equal(e({ total: 12 }).go, true);
   assert.match(e({ at: j(2027, 1, 1), total: 9 }).t, /hier/); assert.match(e({ at: now - 6e4, total: 9 }).t, /aujourd’hui/); // une heure et demie plus tôt, mais la veille : hier
   assert.match(e({ at: j(2026, 12, 31), total: 9 }).t, /il y a 2 jours/); assert.match(e({ at: j(2026, 12, 1), total: 9 }).t, /le 1er décembre 2026/);

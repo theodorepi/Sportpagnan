@@ -43,7 +43,7 @@ export function driveUI(x) {
       DR.who().catch(() => {}).then(paint);
       if (!x.ready()) return load(); // premier lancement : on vient chercher ses données
       let l = []; try { if (land.first) l = DR.saves(await DR.files()); } catch {}
-      if (!x.count() && l.length) { list = l; wait = false; open(listSheet); } else { await send(true); if (!err && l.some(s => !s.mine)) toast('Connecté. Tes sauvegardes d’avant sont dans Réglages, Google Drive.'); }
+      if (!x.count() && l.length) { list = l; wait = false; open(listSheet); } else { await send(true); if (!err && l.some(s => !s.mine)) toast('Connecté. Tes sauvegardes d’avant sont dans Réglages, Tes données.'); }
     } else if (land?.ok) send(); else if (DR.live()) later(4000); else quiet();
     let hid = 0; document.addEventListener('visibilitychange', () => { if (document.hidden) { hid = Date.now(); if (x.calm() && DR.live() && DR.dirty(x.pack())) send(); } else if (Date.now() - hid > 18e5) quiet(); });
   }

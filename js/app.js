@@ -1329,7 +1329,7 @@ const vHist = () => { const all = acts(), ids = [...new Set(all.map(a => a.sp))]
 
 // ---------- Réglages
 const RG = reglagesUI({ S: () => S, DEMO: MO.DEMO, btn, ic, esc, seg, chips, chip, top, dur: L.dur, MODES: FD.MODES, sw: (n, f, c = 'set') => `<label class="sw"><span>${n}</span><input type="checkbox" data-c="${c}" data-f="${f}" ${S.set[f] ? 'checked' : ''}></label>`,
-  save: () => { const at = Math.max(S.saved || 0, DU.last()), l = acts(); return { at, total: l.length, n: at ? l.filter(a => a.date > dkey(at)).length : l.length, photos: store.photoIds().length, nuage: DU.last() > (S.saved || 0) }; }, durable: () => store.durable, stats: () => { const l = acts(); return { n: l.length, min: l.reduce((n, a) => n + a.min, 0), since: l.length ? fdate(l.at(-1).date, { month: 'long', year: 'numeric' }) : '' }; },
+  save: () => { const at = Math.max(S.saved || 0, DU.last()), l = acts(); return { at, total: l.length, n: at ? l.filter(a => a.date > dkey(at) || a.l?.t > at).length : l.length, autre: [S.meas, S.plan, S.seqs, S.pgs, S.custom, S.gene, S.obj, S.defis].some(x => x.length) || S.tpls.some(t => !TEMPLATES.some(x => x.id === t.id)), photos: store.photoIds().length, nuage: DU.last() > (S.saved || 0) }; }, durable: () => store.durable, stats: () => { const l = acts(); return { n: l.length, min: l.reduce((n, a) => n + a.min, 0), since: l.length ? fdate(l.at(-1).date, { month: 'long', year: 'numeric' }) : '' }; },
   sports: mySp, ava: () => ava(), gene: () => GU.box(), canInstall: () => !!installEv, iosTab: () => IOS && !matchMedia('(display-mode:standalone)').matches && !navigator.standalone, fcTop: () => H8.topOf(S.events), volume: () => volRow(), bgTxt: () => BGT[S.set.bg], get BARS() { return BARS; }, drive: () => DU.box(), agenda: () => GA.box(), oldDemo: store.hasDemo, version: () => verTxt() });
 const vSet = id => RG.view(id);
 // Barre et disques, au moment où on charge la barre
@@ -1984,7 +1984,7 @@ store.onSaveFail(() => setTimeout(() => { if (sheet.open || Date.now() - failAt 
 // Changements faits dans une autre fenêtre de l'appli
 const joinIn = () => { if (!document.hidden && store.join() && !sheet.open && !document.activeElement?.matches?.('input,textarea,select')) render(); };
 addEventListener('storage', e => { if (e.key === 'elan.v1') joinIn(); }); document.addEventListener('visibilitychange', joinIn);
-addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEv = e; if (route()[0] === 'reglages') render(); });
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEv = e; if (['reglages', 'profil'].includes(route()[0])) render(); });
 Object.assign(A, DU.acts, GA.acts); store.onSave(() => { DU.later(); GA.later(); });
 Object.assign(A, RU.acts); Object.assign(K, RU.chg);
 GE.init({ A, get S() { return S; }, exo, sport: spOf, esc, ic, route, go, render, audio, toast });

@@ -3,11 +3,11 @@
 import { addDays, dkey, nf } from './logic.js';
 
 const pl = (n, w) => `${nf(n, 0)} ${n < 2 ? w : w + 's'}`;
-// Où en est la sauvegarde, en clair. at : moment de la dernière (0 : jamais), total : activités notées, n : celles d'après la dernière, nuage : elle est sur Google Drive, ok : le navigateur garde bien les données.
+// Où en est la sauvegarde, en clair. at : moment de la dernière (0 : jamais), total : activités notées, n : celles d'après la dernière, autre : séances, mesures ou plans créés sans rien avoir encore noté de fait, nuage : elle est sur Google Drive, ok : le navigateur garde bien les données.
 // go : la sauvegarde mérite d'être faite maintenant
-export function etatSave({ at = 0, total = 0, n = 0, photos = 0, ok = true, nuage = false, now = Date.now() }) {
+export function etatSave({ at = 0, total = 0, n = 0, autre = false, photos = 0, ok = true, nuage = false, now = Date.now() }) {
   if (!ok) return { t: 'Tes données ne sont pas gardées', s: 'Ce navigateur bloque l’enregistrement. Fais une sauvegarde avant de fermer l’appli.', go: true };
-  if (!at) return total ? { t: 'Pas encore de sauvegarde', s: `${total > 1 ? `Tes ${pl(total, 'activité')} ne sont` : 'Ton activité n’est'} que sur ce téléphone.${photos ? ` ${photos > 1 ? 'Tes photos aussi' : 'Ta photo aussi'}.` : ''}`, go: true } : { t: 'Rien à sauvegarder pour l’instant', s: 'Ce que tu noteras restera sur ce téléphone.', go: false };
+  if (!at) return total ? { t: 'Pas encore de sauvegarde', s: `${total > 1 ? `Tes ${pl(total, 'activité')} ne sont` : 'Ton activité n’est'} que sur ce téléphone.${photos ? ` ${photos > 1 ? 'Tes photos aussi' : 'Ta photo aussi'}.` : ''}`, go: true } : autre ? { t: 'Pas encore de sauvegarde', s: 'Ce que tu as préparé n’est que sur ce téléphone.', go: false } : { t: 'Rien à sauvegarder pour l’instant', s: 'Ce que tu noteras restera sur ce téléphone.', go: false };
   const d = dkey(at), k = dkey(now), j = Math.round((Date.UTC(...ymd(k)) - Date.UTC(...ymd(d))) / 864e5);
   const quand = j <= 0 ? 'aujourd’hui' : j === 1 ? 'hier' : j < 15 ? `il y a ${j} jours` : `le ${new Date(at).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', ...(d.slice(0, 4) !== k.slice(0, 4) && { year: 'numeric' }) }).replace(/^1 /, '1er ')}`;
   return { t: `Sauvegardé ${quand}`, s: n ? `${pl(n, 'activité')} depuis.` : j > 0 ? 'Aucune activité depuis ce jour-là.' : nuage ? 'Sur ton Google Drive.' : 'Garde le fichier ailleurs que sur ce téléphone.', go: n >= 5 || (n > 0 && d < addDays(k, -30)) };
@@ -32,13 +32,13 @@ export function reglagesUI(x) {
     const doors = [
       ['seance', 'vol', 'Pendant la séance', l ? l[0].toUpperCase() + l.slice(1) : 'Tout est coupé'],
       ['materiel', 'poids', 'Matériel et charges', `${t.bar ? `Barre de ${nf(t.bar, 2)} kg` : 'Sans barre'}${t.equip ? ', matériel choisi' : ''}`],
-      ['donnees', 'dl', 'Tes données', 'Copies, restauration, import'],
+      ['donnees', 'dl', 'Tes données', x.DEMO ? 'Import de sorties' : 'Copies, restauration, import'],
       ['aide', 'info', 'Aide et version', 'Mode d’emploi, démo, mises à jour'],
     ];
     return top('Profil et réglages', '', 'hist') +
       `<button class="rgi" data-a="go" data-to="reglages-toi"><i class="ava">${x.ava()}</i><span><b>${t.me ? esc(t.me) : 'Ton profil'}</b><span>${n ? `${pl(n, 'activité')} et ${x.dur(min)} depuis ${since}` : 'Prénom, cardio, gênes'}</span></span>${ic('right')}</button>${s.gene.length ? x.gene() : ''}
       <section class="rgs"><div class="ph2"><h2>Tes sports</h2><button class="lk" data-a="spEdit">Modifier</button></div><button data-a="spEdit" aria-label="Modifier mes sports : ${esc(sp.map(p => p.name).join(', '))}">${sp.slice(0, sp.length > 9 ? 8 : 9).map(p => `<span>${chip(p.id)}${esc(p.name)}</span>`).join('')}${sp.length > 9 ? `<span class="plus"><i>+ ${sp.length - 8}</i>autres sports</span>` : ''}</button></section>
-      ${n ? '' : install()}${x.DEMO ? '' : `<section class="rgc"><h2>${e.t}</h2><p class="sub">${e.s}</p>${n || !x.durable() ? btn('export', 'Sauvegarder', e.go ? 'main' : 'soft') : rest('Restaurer une sauvegarde') + fichier}</section>`}
+      ${n ? '' : install()}${x.DEMO ? '' : `<section class="rgc"><h2>${e.t}</h2><p class="sub">${e.s}</p>${n || x.save().autre || !x.durable() ? btn('export', 'Sauvegarder', e.go ? 'main' : 'soft') : rest('Restaurer une sauvegarde') + fichier}</section>`}
       ${n ? install() : ''}<ul class="doors rgd">${doors.map(([k, i, n, v]) => `<li><button class="door" data-a="go" data-to="reglages-${k}">${ic(i)}<b>${n}</b><span>${v}</span></button></li>`).join('')}</ul>`;
   };
   const install = () => x.canInstall() ? `<section class="rgc"><h2>Installe l’appli</h2><p class="sub">Elle s’ouvre alors depuis l’écran d’accueil, même sans réseau.</p>${btn('install', 'Installer', 'main')}</section>`
