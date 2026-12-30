@@ -2,7 +2,7 @@ import { CATS, EQUIP, EXOS, SKILLS, TEMPLATES, TESTS, TOP, slug } from './exos.j
 import * as L from './logic.js';
 import * as M from './matchs.js';
 import * as R from './sorties.js';
-import { SPORTS, FAMS, like } from './sports.js';
+import { SPORTS, FAMS, like, sportOf } from './sports.js';
 import * as SQ from './seances.js';
 import * as BI from './bilans.js';
 import * as PH from './photos.js';
@@ -23,7 +23,7 @@ import * as CP from './copies.js';
 import { driveUI } from './drive-ui.js';
 import { geneUI } from './gene-ui.js';
 import { retroUI } from './retro-ui.js';
-import { proposeUI } from './propose-ui.js';
+import { proposeUI } from './propose-ui.js'; import { premiereUI } from './premiere-ui.js';
 import { recuUI } from './recu-ui.js'; import { textePlan, texteDefi, texteSeance } from './recu.js';
 import * as MT from './montre.js';
 import * as CO from './compets.js';
@@ -220,22 +220,16 @@ function homeBar(k, nx, vx, rc = '') {
   const v2 = ve(1); if (v2) return v2; // aujourd'hui ou demain : avant les séances à confirmer
   const l = XP.barre(); if (l) return l; // un oubli de plus de deux jours attend derrière le reste
   const v7 = ve(7) || rc /* séance ou programme reçu, pas encore lancé */; if (v7) return v7;
-  const n = notes(k).find(x => !x.on || x.on !== nx) /* la suite, juste en dessous, l'annonce déjà */; return n ? `<section class="pan"><h2 class="vh">À savoir</h2><ul>${noteRow(n)}</ul></section>` : XP.barre(1) || weekCard(k);
+  const s1 = PS.barre(k, nx); if (s1.startsWith('<section')) return s1;
+  const n = notes(k).find(x => !x.on || x.on !== nx) /* la suite, juste en dessous, l'annonce déjà */; return n ? `<section class="pan"><h2 class="vh">À savoir</h2><ul>${noteRow(n)}</ul></section>` : XP.barre(1) || weekCard(k) + s1;
 }
-// Rien de fait ni de prévu : trois séances à lancer tout de suite, prises dans les sports choisis
-function vFirst(k) {
-  const row = (d, n, x, a) => `<li class="ag"><button ${a}>${chip(d)}<span><b>${esc(n)}</b><span>${esc(x)}</span></span></button><button class="icb playb" ${a} aria-label="Commencer ${esc(n)}">${ic('play')}</button></li>`;
-  const g = S.tpls.filter(t => !t.pg && t.items.length && !t.circ), full = g.find(t => /full/i.test(t.name)) || g[0], mob = g.find(t => t !== full && t.cat === 'mob');
-  const sp = mySp().filter(s => SQ.typesOf(s).length && s.k !== 'club').concat(mySp().filter(s => SQ.typesOf(s).length && s.k === 'club')).slice(0, mob ? 1 : 2), tr = t => t ? [row(hasSol(t.cat) ? t.cat : 'muscu', t.name, `${CATS[t.cat] || 'Muscu'} · ${L.dur(mins(t))}`, `data-a="start" data-id="${t.id}"`)] : [];
-  const l = [...sp.map(s => { const t = SQ.typesOf(s)[0]; return row(s.id, t.name, `${s.name} · ${L.dur(SQ.total({ b: SQ.build(t.b) }, s, usualPace(s.id)).min)}`, `data-a="tyGo" data-sp="${s.id}" data-v="${t.id}"`); }), ...tr(full), ...tr(mob)];
-  return `<section class="now1 frst"><h2 class="lg">Ta première séance</h2><p>Prends-en une, ou laisse l’appli choisir selon ton temps et ton matériel.</p>${btn('ppOpen', 'Propose-moi une séance', 'go')}</section>
-    <section class="pan also"><h2 class="vh">Séances à lancer</h2><ul>${l.join('')}</ul></section>${majBar()}${defiSec(false)}
+// Rien de fait ni de prévu : une première semaine déjà composée, ou une séance tout de suite (premiere-ui.js)
+const vFirst = () => `${PS.accueil()}${majBar()}${defiSec(false)}
     <section class="pan"><h2>Tu as déjà un historique ?</h2><p class="sub">Importe-le de Strava, Garmin ou d’une montre : tes progrès s’affichent tout de suite.</p>${btn('sorImp', `${ic('dl')}Importer`, 'soft')}${demoLk()}</section>`;
-}
 function vHome() {
   if (!S.sports) return vWelcome();
   const k = today(), hd = `<section class="hd"><header><h1 class="${fdate(k).length > 17 ? 'lng' : ''}">${cap(fdate(k))}</h1>${meBtn()}</header></section>`, v = S.live, r = S.run;
-  if (!v && !r && !S.logs.length && !S.events.length && !S.plan.length) return hd + (RQ.premier() || vFirst(k));
+  if (!v && !r && !S.logs.length && !S.events.length && !S.plan.length) return hd + (RQ.premier() || vFirst());
   const its = dayItems(k), todo = its.filter(i => !i.done), one = v || r ? null : XP.big(its) || todo.find(i => i.p) || todo.find(i => seqOf(i.e)) || todo[0], now = todo.find(i => v ? i.p && (v.plan ? i.p.id === v.plan : i.p.tpl === v.tpl) : r?.ev && i.e?.id === r.ev), rest = its.filter(i => i !== one && i !== now); // la séance en cours est déjà en haut
   const box = (id, b, c, e = '') => `${id ? `<p class="kk">${chip(id, 'xs')}${esc(spName(id))}</p>` : ''}<div class="nw"><div><h2 class="${b.length > 9 ? b.length > 18 ? 'xl' : 'lg' : ''}">${b}</h2><p>${c}</p>${RV.who(one?.p || one?.e) ? `<p>${esc(RV.who(one.p || one.e))}</p>` : ''}</div></div>${e}`;
   let h, libre = '';
@@ -262,8 +256,8 @@ let W = null;
 // Ouvert par un raccourci ou un lien, l'appli n'est pas passée par l'accueil : les sports se choisissent alors dans les réglages
 const spList = () => S.sports || (document.body.classList.contains('inwel') ? W.on : S.sports = []);
 const spPick = on => Object.entries(FAMS).map(([k, n]) => `<div class="fld">${n}<div class="wrap">${[...SPORTS, ...S.mine].filter(s => (s.f || 'aut') === k).map(s => `<button data-a="spTog" data-v="${s.id}" aria-pressed="${on.includes(s.id)}">${esc(s.name)}</button>`).join('')}</div></div>`).join('') + btn('spNew', 'Ajouter un autre sport', 'soft');
-const vWelcome = () => { W ||= { on: [], me: '' }; return `<section class="welc"><div class="fri" aria-hidden="true">${['muscu', 'volley', 'running', 'natation', 'foot', 'velo'].map(i => chip(i)).join('')}</div><h1>Quels sports tu pratiques ?</h1><p>La muscu et la préparation physique sont déjà incluses.</p></section>
-  <section class="t">${spPick(W.on)}</section>
+const vWelcome = () => { W ||= { on: [], me: '' }; return `<section class="welc"><h1>Quels sports tu pratiques ?</h1><p>Un, plusieurs ou aucun : la muscu et la préparation physique sont déjà incluses.</p></section>
+  <section class="t wsp">${PS.sports(W.on)}</section>
   <section class="t"><label class="fld">Ton prénom, si tu veux<input id="wme" data-i="wme" value="${esc(W.me)}" autocomplete="given-name"></label><p class="sub">Pas de compte ni de mot de passe : tout reste sur ce téléphone.</p></section>
   ${DU.welcome()}<label class="btn soft" for="imp">J’ai déjà une sauvegarde</label><input type="file" id="imp" class="vh" accept=".json,.txt,application/json,text/plain" data-c="import">${demoLk()}
   <div class="bar">${btn('welOk', W.on.length ? `Continuer avec ${pl(W.on.length, 'sport')}` : 'Continuer avec la muscu seule', 'main')}</div>`; };
@@ -1559,8 +1553,8 @@ const A = {
   runSave: () => { A.runLog(); A.bok(); },
   runLog: () => { const v = S.run, s = spOf(v.sp), r = SQ.result(v, s, usualPace(v.sp), Date.now()), ev = S.events.some(e => e.id === v.ev && !L.evDone(e)) ? v.ev : ''; openLog(v.sp, { id: ev, kind: 'entr', wo: v.wo, ty: v.ty, name: v.name, min: r.min, ...((v.km || r.km) && { km: v.km || r.km }), date: dkey(v.start), h: new Date(v.start).toTimeString().slice(0, 5), gr: r.gr, nb: r.nb, laps: r.laps, est: false, guess: r.est && !v.km, run: true }); },
   // sports
-  spTog: d => { const l = spList(), i = l.indexOf(d.v); if (i < 0) l.push(d.v); else l.splice(i, 1); save(); if (sheet.open) drawSheet(); else render(); },
-  welOk: () => { S.sports = W.on; if (W.me.trim()) S.set.me = W.me.trim(); W = null; save(); render(); scrollTo(0, 0); }, spEdit: () => open(spSheet),
+  spTog: d => { const l = spList(), i = l.indexOf(d.v); if (i < 0) l.push(d.v); else l.splice(i, 1); save(); PS.trouve(); if (sheet.open) drawSheet(); else render(); },
+  welOk: () => { S.sports = W.on; if (W.me.trim()) S.set.me = W.me.trim(); W = null; PS.oublie(); save(); render(); scrollTo(0, 0); }, spEdit: () => open(spSheet),
   spNew: () => { N = { name: '', k: 'club' }; open(spNewSheet); }, nk: d => { N.k = d.v; drawSheet(); },
   nok: () => { const name = N.name.trim(); if (!name) return toastIn('Donne un nom à ton sport.'); const s = { id: 'x-' + uid(), name, k: N.k, min: 60, ...(N.k === 'club' && { g: 'Match' }), ...(N.k === 'dist' && { pace: 'h' }) }; S.mine.push(s); spList().push(s.id); save(); if (S.sports) open(spSheet); else close(); },
   spGo: d => { ptab = d.v; go('progres'); }, sm: d => { sm = d.v; render(); }, sea: d => { sea = d.v; render(); }, spSea: () => { sea = ptab; mode = 'saison'; go('planning'); },
@@ -1881,10 +1875,15 @@ Object.assign(A, RV.acts); Object.assign(I, RV.I);
 const GA = agendaSync({ head, btn, chips, esc, pl, open, close, toast, toastIn, draw: () => drawSheet(), redraw: f => { if (sheet.open && sheetFn === f) drawSheet(); }, conf: () => S.set, save: () => save(), render: () => render(), day: today, calm: () => !S.live && !S.run, idle: () => ['aujourdhui', 'planning'].includes(route()[0]) && !!S.sports && !sheet.open && !majW && majOk(), here: () => location.hash.slice(1),
   todo: () => [...S.plan.filter(p => !p.demo && !p.log && tpl(p.tpl)).map(p => ({ ...agItem(p), h: p.h ?? S.set.agH ?? '18:00' })), ...S.events.filter(e => !e.demo && !L.evDone(e)).map(agItem)], ids: () => new Set([...S.plan.filter(p => p.log || tpl(p.tpl)), ...S.events].map(o => o.id)) });
 // « Propose-moi une séance » : règles dans propose.js, écran dans propose-ui.js
-Object.assign(A, proposeUI({ S: () => S, head, btn, seg, esc, chip, ic, open, redraw: drawSheet, dur: L.dur, save, today, acts, sports: mySp, exo, exos: store.allExos, recent, gear: hasGear, item: defItem, pace: usualPace, seqRows: blRows, itemTxt: (t, i) => itemTxt(t, i, exo(i.ex)).split(' · ')[0],
+const PX = { S: () => S, head, btn, seg, esc, chip, ic, open, redraw: drawSheet, dur: L.dur, save, today, acts, sports: () => rang().filter(x => x !== 'muscu').map(spOf), exo, exos: store.allExos, recent, gear: hasGear, item: defItem, pace: usualPace, seqRows: blRows, itemTxt: (t, i) => itemTxt(t, i, exo(i.ex)).split(' · ')[0],
   runTpl: ({ id, t }) => begin({ ...(id && { tpl: id }), name: t.name, items: t.items, ...(t.circ && { circ: t.circ }), ...(finOf(t) && { fin: structuredClone(t.fin) }) }),
   // Une séance type est rangée dans ses séances, comme quand on la lance soi-même, sans doublon
-  runSeq: ({ k, q }) => { if (S.live || S.run) return busyGo(); if (k === 'type') { const b = JSON.stringify(q.b), o = S.seqs.find(z => z.sp === q.sp && z.ty === q.ty && !z.pg && JSON.stringify(z.b) === b); if (o) q = o; else S.seqs.push(q = { id: uid(), ...q }); } startRun(q); } }).acts);
+  runSeq: ({ k, q }) => { if (S.live || S.run) return busyGo(); if (k === 'type') { const b = JSON.stringify(q.b), o = S.seqs.find(z => z.sp === q.sp && z.ty === q.ty && !z.pg && JSON.stringify(z.b) === b); if (o) q = o; else S.seqs.push(q = { id: uid(), ...q }); } startRun(q); } };
+Object.assign(A, proposeUI(PX).acts);
+// Premiers écrans : règles dans premiere.js, écrans dans premiere-ui.js
+const PS = premiereUI({ ...PX, chips, qty: SQ.qty, close, render, undoable, go, uid, $, fams: FAMS, nb: SPORTS.length, sp: spOf, mins, tot: q => seqTot(q).min, sportsAll: () => [...SPORTS, ...S.mine], choisis: () => W?.on || [],
+  chercher: (q, l) => { const k = slug(q), a = sportOf(q); return l.map(s => [s, a === s.id ? 0 : k ? RC.nomProche(slug(s.name).split('-'), k) : -1]).filter(z => z[1] >= 0).sort((a, b) => a[1] - b[1]).map(z => z[0]); } });
+Object.assign(A, PS.acts); Object.assign(I, PS.saisie);
 // Sauvegarde : le fichier est préparé d'abord, pour que le menu de partage du téléphone s'ouvre tout de suite
 let SV = null;
 const svSheet = () => { const f = SV?.file, sh = f && navigator.canShare?.({ files: [f] }); return head('Sauvegarder') + `<p>${SV?.err ? 'La sauvegarde n’a pas pu être préparée ici.' : !f ? 'Préparation du fichier…' : `Un fichier avec tes ${pl(actN(S), 'activité')}, tes séances, tes réglages${store.photoIds().length ? ' et tes photos' : ''}.`}</p>${!sh ? '' : IOS ? '<ol class="how"><li>Touche <b>Enregistrer dans iCloud Drive</b>.</li><li>Dans le menu, choisis <b>Enregistrer dans Fichiers</b>.</li><li>Choisis <b>iCloud Drive</b>, puis <b>Enregistrer</b>.</li></ol><p class="sub">Tu la retrouveras dans l’appli Fichiers, même sur un nouvel iPhone relié au même compte Apple.</p>' : '<p class="sub">Le plus sûr est de le garder ailleurs que sur ce téléphone : choisis Drive, ou envoie-le-toi par mail.</p>'}<p class="sub" id="zn"></p><div class="stack">${sh ? btn('svGo', `${ic('share')}${IOS ? 'Enregistrer dans iCloud Drive' : 'Envoyer ou ranger ailleurs'}`, 'main') : ''}${btn('svDl', 'Enregistrer dans les téléchargements', sh ? 'soft' : 'main', f ? '' : 'disabled')}</div>`; };

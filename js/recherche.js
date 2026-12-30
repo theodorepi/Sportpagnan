@@ -201,3 +201,11 @@ export function trouve(q, exos, { fait = {}, ok = () => true } = {}) {
     const haut = Math.max(...part.map(x => x[1])); return part.filter(x => x[1] > haut * .6).sort((a, b) => b[1] - a[1] || parGout(a[0], b[0])).slice(0, 6).map(x => x[0]);
   }
 }
+// Un nom court, celui d'un sport : 0 exact, 1 début, 2 mots trouvés, 3 fautes de frappe, -1 rien. names et q sont déjà passés par slug()
+export function nomProche(names, q) {
+  const one = q.replace(/s$/, ''), qs = q.split('-'), ws = names.filter(w => w.length > 2);
+  if (names.includes(q) || names.includes(one) || names.join('-') === q) return 0;
+  if (names.join('-').startsWith(one)) return 1;
+  if (qs.every(w => names.some(n => n.startsWith(w))) || (one.length > 3 && names.join('').includes(one.replace(/-/g, '')))) return 2;
+  return q.length > 3 && qs.every(w => w.length < 4 ? ws.some(x => x.startsWith(w)) : ws.some(x => { const m = w.length > 6 ? 2 : 1; return typos(w, x, m) <= m || (x.length > w.length && typos(w, x.slice(0, w.length), m) <= m); })) ? 3 : -1;
+}

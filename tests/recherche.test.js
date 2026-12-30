@@ -36,3 +36,8 @@ test('recherche : rien d’exact, matériel, exercice perso', () => {
   perso.name = 'Presse 45'; assert.equal(trouve('presse 45', [...EXOS, perso]).l[0].id, 'x1');
 });
 test('recherche : assez rapide pour suivre la frappe', () => { t('squat'); const a = performance.now(); for (const q of ['developpe couche', 'xqzt bidule', 'souleve de ter roumin']) t(q); assert.ok(performance.now() - a < 400); });
+test('un sport se retrouve par son début, un mot ou malgré une faute', async () => {
+  const { nomProche: n } = await import('../js/recherche.js');
+  assert.equal(n(['course', 'a', 'pied'], 'course-a-pied'), 0); assert.equal(n(['natation'], 'nata'), 1); assert.equal(n(['tennis', 'de', 'table'], 'table'), 0);
+  assert.equal(n(['natation'], 'nattation'), 3); assert.equal(n(['basket'], 'velo'), -1);
+});
