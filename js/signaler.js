@@ -11,8 +11,8 @@ export function propre(e) {
   const nom = NOMS.test(e?.name) ? e.name : 'Erreur', m = `${e?.name} ${e?.message ?? ''}`, g = GENRES.find(([r]) => r.test(String(e?.message ?? '')) || r === GENRES[0][0] && r.test(m));
   return g ? `${nom} : ${g[1]}` : nom;
 }
-// Les trois premiers endroits du code, sans l'adresse du site
-export const lieux = st => [...String(st || '').matchAll(/\/([\w-]+\.js)(?:\?[^\s:)]*)?:(\d+):(\d+)/g)].filter(m => m[1] !== 'signaler.js').slice(0, 3).map(m => `${m[1]}:${m[2]}:${m[3]}`).join(' < ');
+// Les quatre premiers endroits du code, sans l'adresse du site
+export const lieux = st => [...String(st || '').matchAll(/\/([\w-]+\.js)(?:\?[^\s:)]*)?:(\d+):(\d+)/g)].filter(m => m[1] !== 'signaler.js').slice(0, 4).map(m => `${m[1]}:${m[2]}:${m[3]}`).join(' < ');
 // Ce qui n'est pas une panne : partage annulé, son bloqué, extension du navigateur
 export const bruit = (e, stack = '') => !e || /^(AbortError|NotAllowedError)$/.test(e.name) || /ResizeObserver loop|^Script error/.test(e.message || e) || /(chrome|moz|safari-web)-extension:/.test(stack + (e.stack || ''));
 export function appareil(ua, o = {}) {
@@ -27,26 +27,26 @@ export const ecran = h => { const r = String(h || '').replace(/^#/, '').split('-
 export const message = (texte, lignes) => [`Un truc cloche dans Sportpagnan${texte.trim() ? ` :\n${texte.trim()}` : '.'}`, lignes.map(([n, v]) => `${n} : ${v}`).join('\n')].filter(Boolean).join('\n\n');
 
 // ---------- Dernière erreur : notée sans rien afficher, gardée le temps que l'appli est ouverte
-let der = null; const mem = () => { try { return W.sessionStorage; } catch { return null; } };
+// bouton : le nom écrit dans le code (data-a ou data-c) de ce qui vient d'être touché, jamais son texte
+let der = null, clic = 0, bouton = '', rate = () => {}; const mem = () => { try { return W.sessionStorage; } catch { return null; } };
 export function note(e, stack = '') {
   try {
     if (bruit(e, stack)) return; const m = propre(e), l = lieux(String(e?.stack || stack).replace(String(e?.message || '\n'), '')), t = Date.now();
     if (der?.m === m && der.l === l && t - der.t < 5000) return; // une erreur qui se répète à chaque tic de l'horloge ne remplit rien
-    der = { m, l, t, r: ecran(W.location.hash) }; mem()?.setItem(K, JSON.stringify(der)); return true;
+    der = { m, l, t, r: ecran(W.location.hash), b: t - clic < 2000 ? bouton : '' }; mem()?.setItem(K, JSON.stringify(der)); return true;
   } catch {} // noter une erreur ne doit jamais en créer une autre
 }
 const derniere = () => { try { der ||= JSON.parse(mem()?.getItem(K) || 'null'); } catch {} return der && Date.now() - der.t < 864e5 && typeof der.m === 'string' ? der : null; };
 const age = t => { const m = Math.floor((Date.now() - t) / 6e4); return m < 1 ? 'à l’instant' : m < 60 ? `il y a ${m} min` : `il y a ${Math.floor(m / 60)} h`; };
-const errTxt = () => { const e = derniere(); return e ? `${e.m}${e.l ? ` (${e.l})` : ''}, ${age(e.t)}, écran ${e.r}` : ''; };
+const errTxt = () => { const e = derniere(); return e ? `${e.m}${e.l ? ` (${e.l})` : ''}${e.b ? `, bouton « ${e.b} »` : ''}, ${age(e.t)}, écran ${e.r}` : ''; };
 let vu = ''; // dernier écran avant les réglages : c'est de lui qu'on vient se plaindre
 const regarde = () => { const r = ecran(W.location.hash); if (r !== ECRANS.reglages) vu = r; };
 const plante = (boutons, p, t = 'Cet écran ne s’affiche pas') => `<section class="sgx"><h1>${t}</h1><p>C’est un défaut de l’appli. ${p}</p><div class="stack">${boutons}</div></section>`;
 // Un bouton qui plante : la personne doit savoir que son geste n'a peut-être rien enregistré
-let clic = 0, rate = () => {};
 if (W?.document) {
   regarde(); W.addEventListener('hashchange', regarde);
   W.addEventListener('error', e => { if (e.message !== undefined) { const f = `${e.filename || ''}:${e.lineno}:${e.colno}`, x = e.error || { name: 'Error', message: e.message }; const neuve = note(x, f); if (!bruit(x, f)) { secours(); if (neuve && Date.now() - clic < 500) rate(); } } });
-  W.addEventListener('click', () => { clic = Date.now(); }, true);
+  const touche = e => { const d = e.target.closest?.('[data-a],[data-c]')?.dataset; clic = Date.now(); bouton = d?.a || d?.c || ''; }; W.addEventListener('click', touche, true); W.addEventListener('change', touche, true);
   W.addEventListener('unhandledrejection', e => note(e.reason));
 }
 // L'appli n'a rien pu afficher du tout : une page simple, qui ne dépend de rien d'autre
@@ -104,7 +104,7 @@ export function signalerUI(x) {
   return {
     acts, lien: () => `<button class="lk" data-a="sgOpen">Un truc cloche dans l’appli ?</button>`,
     // Dessine un écran ; s'il plante, une page le dit et propose de quoi sortir
-    tente: (f, id) => { try { return f(id); } catch (e) { note(e); const r = ecran(W.location.hash) === ECRANS.aujourdhui; const sortie = btn('go', r ? 'Ouvrir les réglages' : 'Revenir à l’accueil', 'soft', `data-to="${r ? 'reglages' : 'aujourdhui'}"`);
+    tente: f => { try { return f(); } catch (e) { note(e); const r = ecran(W.location.hash) === ECRANS.aujourdhui; const sortie = btn('go', r ? 'Ouvrir les réglages' : 'Revenir à l’accueil', 'soft', `data-to="${r ? 'reglages' : 'aujourdhui'}"`);
       // Si le navigateur n'enregistre rien, recharger perdrait tout : on propose de sauvegarder à la place
       return x.durable() ? plante(btn('sgOpen', 'Prévenir', 'main') + btn('sgRe', 'Réessayer', 'soft') + sortie, 'Tes données sont toujours sur ce téléphone.') : plante(btn('export', 'Sauvegarder mes données', 'main') + btn('sgOpen', 'Prévenir', 'soft') + sortie, 'En plus, ce navigateur n’enregistre plus rien : sauvegarde tes données avant de fermer.'); } },
     // Un graphique qui plante ne doit pas emporter la page

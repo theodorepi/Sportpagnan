@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import * as G from '../js/signaler.js';
 const er = (m, name = 'TypeError') => Object.assign(new Error(m), { name });
 // De vraies erreurs, avec des données dedans : rien de ce que la personne a écrit ne doit ressortir
@@ -42,4 +42,9 @@ test('le message, avec ou sans lignes', () => {
 test('aucun destinataire, aucune donnée de l’appli dans le code', () => {
   const t = readFileSync(new URL('../js/signaler.js', import.meta.url), 'utf8'); assert.doesNotMatch(t, /mailto:|wa\.me|@[\w-]+\.|\bstore\b|\bS\./); assert.doesNotMatch(t, /fetch\(|sendBeacon|XMLHttp/);
   const a = readFileSync(new URL('../js/app.js', import.meta.url), 'utf8'); assert.ok(a.startsWith("import { signalerUI } from './signaler.js';"));
+});
+test('le bouton cité est son nom de code, jamais un texte affiché', () => {
+  const src = readFileSync(new URL('../js/signaler.js', import.meta.url), 'utf8'); assert.match(src, /bouton = d\?\.a \|\| d\?\.c \|\| ''/);
+  // data-a et data-c ne doivent donc jamais recevoir une donnée de la personne
+  for (const f of readdirSync(new URL('../js/', import.meta.url)).filter(f => f.endsWith('.js'))) for (const [, v] of readFileSync(new URL('../js/' + f, import.meta.url), 'utf8').matchAll(/data-[ac]="\$\{([^}]*)\}/g)) assert.doesNotMatch(v, /esc\(|name|\.me\b/, f);
 });

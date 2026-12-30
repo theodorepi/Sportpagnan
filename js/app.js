@@ -1889,9 +1889,9 @@ function render() {
 function dessine() {
   const [r, id] = route(), f = V[r] || vHome, a = document.activeElement, key = a?.dataset?.a && main.contains(a) ? JSON.stringify({ ...a.dataset }) : a?.id && main.contains(a) ? '#' + a.id : '';
   if (!['edit', 'modif', 'seance', 'sport'].includes(r)) edRet = '';
-  tnOk = false; C.reset(); charts = []; L.setBody(S.meas.filter(m => m.k === 'poids'));
+  tnOk = false; C.reset(); charts = [];
   const chipX = [...main.querySelectorAll('.chips')].map(c => c.scrollLeft);
-  main.innerHTML = SG.tente(f, id); main.className = 'v-' + (r === 'profil' ? 'reglages' : V[r] ? r : 'aujourdhui'); document.body.classList.toggle('inlive', r === 'live' || r === 'guide'); document.body.classList.toggle('inwel', !S.sports && f === vHome);
+  main.innerHTML = SG.tente(() => { L.setBody(S.meas.filter(m => m.k === 'poids')); return f(id); }); main.className = 'v-' + (r === 'profil' ? 'reglages' : V[r] ? r : 'aujourdhui'); document.body.classList.toggle('inlive', r === 'live' || r === 'guide'); document.body.classList.toggle('inwel', !S.sports && f === vHome);
   nav.innerHTML = `<div>${NAV.map(([h, i, n], k) => `<a href="#${h}" ${TAB[r] === k || (!V[r] && !k) ? 'aria-current="page"' : ''}>${ic(i)}<span>${n}</span>${!k && (S.live || S.run) ? '<i></i>' : ''}</a>`).join('')}<button class="addb" data-a="add" aria-label="Commencer ou noter">${ic('plus')}</button></div>`;
   charts.forEach(SG.sur); pics(main);
   if (lastR !== location.hash) { main.querySelectorAll('.chips.scroll').forEach(c => { const b = c.querySelector('[aria-pressed=true]'); if (b && b.offsetLeft - c.offsetLeft + b.offsetWidth > c.clientWidth) c.scrollLeft = b.offsetLeft - c.offsetLeft - 40; }); scrollTo(0, PA.hauteur()); lastR = location.hash; }
