@@ -26,8 +26,9 @@ function frise(js, R) {
 // Toutes les frises dans w sur h au plus, avec les plus grands carreaux qui tiennent. a et b : largeur et hauteur d'une case, e : espace entre deux mois
 export function pave(js, w, h) {
   const ms = []; for (const j of js) { const m = j.d.slice(0, 7); if (ms.at(-1)?.m !== m) ms.push({ m, l: [] }); ms.at(-1).l.push(j); }
-  let p; for (let R = 8; R >= 3; R--) {
-    const n = ms.length, f = ms.map(m => frise(m.l, R)), W = Math.max(10, ...f.map(x => x.n)), c = n * R + (n - 1) * .5, a = Math.min(w / W, h / c / .85), b = Math.min(a * 1.3, h / c); if (p && a * W * b * c <= p.w * p.h + 1) continue;
+  // Un seul mois : peu de cases, donc de grands carreaux dès le premier jour. Plusieurs : la page la mieux remplie
+  const n = ms.length; let p; for (const R of n < 2 ? [3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13] : [...(n < 4 ? [12, 11, 10, 9] : []), 8, 7, 6, 5, 4, 3]) {
+    const f = ms.map(m => frise(m.l, R)), W = Math.max(n < 2 ? Math.ceil(R * w / h * 1.1) : 10, ...f.map(x => x.n)), c = n * R + (n - 1) * .5, a = n < 2 ? w / W : Math.min(w / W, h / c / .85), b = Math.min(a * 1.3, h / c); if (p && a * W * b * c <= p.w * p.h * (n < 2 ? 1.15 : 1) + 1) continue;
     // Le premier mois est entouré de places libres : on voit ce qu'il reste à poser
     if (n < 2) for (let x = f[0].n; x < W; x++) for (let y = 0; y < R; y++) f[0].vides.push([x, y]);
     p = { R, W, a, b, pas: b * (R + .5), w: a * W, h: b * c, ms: ms.map(m => m.m), t: f.flatMap((x, m) => x.t.map(t => ({ ...t, m }))), vides: f.flatMap((x, m) => x.vides.map(v => [...v, m])) };
@@ -35,8 +36,7 @@ export function pave(js, w, h) {
   return p;
 }
 
-const COUL = { nuit: { joint: '#14151c', vide: '#1f212b', fond: '#181a22', ink: '#eeeef2', mut: '#a2a4b2' }, clair: { joint: '#f5f5f2', vide: '#e4e2db', fond: '#edece6', ink: '#1b1d28', mut: '#5c5f6e' } };
-export const FONDS = COUL;
+const COUL = { nuit: { joint: '#14151c', vide: '#1f212b', fond: '#181a22', ink: '#eeeef2', mut: '#a2a4b2', repos: '#72758a' }, clair: { joint: '#f5f5f2', vide: '#e4e2db', fond: '#edece6', ink: '#1b1d28', mut: '#5c5f6e', repos: '#8b8e9c' } };
 // Sols en matrices, une fois par taille : 365 dessins SVG seraient lents
 const mat = {}; const matrice = (id, im, s) => { const k = Math.min(960, Math.max(64, 2 ** Math.ceil(Math.log2(s)))), c = id + k; if (mat[c]) return mat[c]; const cv = document.createElement('canvas'); cv.width = cv.height = k; cv.getContext('2d').drawImage(im, 0, 0, k, k); return mat[c] = cv; };
 
@@ -44,11 +44,11 @@ const mat = {}; const matrice = (id, im, s) => { const k = Math.min(960, Math.ma
 export function dalle(g, p, x, y, k, o) {
   const C = COUL[o.c] || COUL.nuit, a = p.a * k, b = p.b * k, n = o.n ?? p.t.length;
   // Bords au pixel, pour des joints réguliers
-  const px = i => Math.round(x + i * a), py = (i, m) => Math.round(y + m * p.pas * k + i * b), j = Math.max(1, Math.round(a * .08)), box = (i, r, l, h, m) => [px(i), py(r, m), px(i + l) - px(i) - j, py(r + h, m) - py(r, m) - j];
+  const px = i => Math.round(x + i * a), py = (i, m) => Math.round(y + m * p.pas * k + i * b), j = Math.max(1, Math.round(Math.min(a * .12, p.w * k * .009))), box = (i, r, l, h, m) => [px(i), py(r, m), px(i + l) - px(i) - j, py(r + h, m) - py(r, m) - j];
   g.fillStyle = C.fond; p.vides.forEach(([i, r, m]) => g.fillRect(...box(i, r, 1, 1, m)));
   p.t.forEach((t, q) => {
     const [X, Y, l, m] = box(t.x, t.y, t.w, t.h, t.m), vif = !o.vif || o.vif(t); if (q >= n) { g.fillStyle = C.fond; return g.fillRect(X, Y, l, m); }
-    if (!t.j.l.length) { g.fillStyle = o.vif && vif ? C.mut : C.vide; return g.fillRect(X, Y, l, m); }
+    if (!t.j.l.length) { g.fillStyle = o.vif && vif ? C.repos : C.vide; return g.fillRect(X, Y, l, m); }
     // Deux sports le même jour : le carreau est coupé, dans sa longueur
     const s = t.j.l.slice(0, 2), long = l >= m, d = s.length > 1 ? j : 0; s.forEach(([id], z) => {
       const c = s.length > 1 ? (long ? (l - d) / 2 : (m - d) / 2) : 0, bx = c ? long ? [X + z * (c + d), Y, c, m] : [X, Y + z * (c + d), l, c] : [X, Y, l, m], k = Math.max(bx[2], bx[3]), im = o.sol[id], [ax, ay] = vise(id);
@@ -67,7 +67,9 @@ export const FORMATS = { post: [1080, 1350], story: [1080, 1920] };
 export function affiche(cv, js, o) {
   const [W, H] = FORMATS[o.fmt], C = COUL[o.c] || COUL.nuit, g = cv.getContext('2d'), M = 76, st = o.fmt === 'story'; cv.width = W; cv.height = H; g.fillStyle = C.joint; g.fillRect(0, 0, W, H);
   const f = (s, w) => { g.font = `${w} ${s}px ${w < 500 ? SER : SAN}`; try { g.letterSpacing = `${w < 500 ? -s * .028 : 0}px`; } catch {} }, tx = (t, x, y, s, w, c, al = 'left') => { f(s, w); g.textAlign = al; g.fillStyle = c; g.fillText(t, x, y); };
-  const n = js.filter(j => j.l.length).length, bas = st ? H - 190 : H - M, y = bas - (st ? 92 : 66), T = st ? 400 : 230, p = pave(js, W, y - T * .72 - (st ? 100 : 70)); dalle(g, p, 0, 0, 1, o);
-  tx(o.year, M - T * .035, y, T, 400, C.ink); if (st) tx(`${n} ${n < 2 ? 'jour' : 'jours'} de sport`, M, bas, 40, 500, C.ink); else { tx(String(n), W - M, y - 56, 92, 400, C.ink, 'right'); tx(n < 2 ? 'jour de sport' : 'jours de sport', W - M, y, 34, 500, C.mut, 'right'); tx(o.sub || 'Un carreau par jour, une ligne par mois', M, bas, 30, 500, C.mut); }
+  const n = js.filter(j => j.l.length).length, bas = st ? H - 250 : H - M, y = bas - (st ? 92 : 66); f(400, 400);
+  // En story, l'année va d'une marge à l'autre
+  const u = g.measureText(o.year), T = st ? 400 * (W - 2 * M) / (u.actualBoundingBoxLeft + u.actualBoundingBoxRight) : 230, p = pave(js, W, y - T * .72 - (st ? 100 : 70)); dalle(g, p, 0, 0, 1, o);
+  tx(o.year, M + T / 400 * u.actualBoundingBoxLeft, y, T, 400, C.ink); if (st) tx(`${n} ${n < 2 ? 'jour' : 'jours'} de sport`, M, bas, 40, 500, C.ink); else { tx(String(n), W - M, y - 56, 92, 400, C.ink, 'right'); tx(n < 2 ? 'jour de sport' : 'jours de sport', W - M, y, 34, 500, C.mut, 'right'); tx(o.sub || `Un carreau par jour${p.ms.length > 1 ? ', une ligne par mois' : ''}`, M, bas, 30, 500, C.mut); }
   tx('Sportpagnan', W - M, bas, st ? 36 : 30, 500, C.mut, 'right'); if (st && o.sub) tx(o.sub, M, bas + 56, 30, 500, C.mut); return cv;
 }

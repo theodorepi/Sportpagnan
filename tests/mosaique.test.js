@@ -25,3 +25,6 @@ test('mosaïque : une frise par mois, plus longue quand le mois est plus chargé
   assert.equal(p.ms.length, 12); for (const t of p.t) assert.equal(p.ms[t.m], t.j.d.slice(0, 7)); assert.ok([0, 1, 2, 3, 4, 5, 7, 8].every(m => long(m) > long(6)));
   for (const t of p.t) assert.equal(touche(p, (t.x + .5) * p.a, t.m * p.pas + (t.y + .5) * p.b), t); assert.equal(touche(p, -1, 0), null); assert.equal(touche(p, 5, p.b * (p.R + .2)), null);
 });
+test('mosaïque : trois jours remplissent déjà plus de la moitié de la page', () => {
+  for (const [w, h] of [[360, 560], [1080, 1114], [1080, 1175]]) { const p = pave(an(5, i => i % 2 ? null : a(addDays('2026-01-01', i), 'running', 50)), w, h); assert.ok(p.t.filter(t => t.j.l.length).reduce((n, t) => n + t.w * p.a * t.h * p.b, 0) > w * h * .5, `${w} ${h}`); }
+});
