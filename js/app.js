@@ -246,7 +246,7 @@ let W = null;
 // Ouvert par un raccourci ou un lien, l'appli n'est pas passée par l'accueil : les sports se choisissent alors dans les réglages
 const spList = () => S.sports || (document.body.classList.contains('inwel') ? W.on : S.sports = []);
 const spPick = on => Object.entries(FAMS).map(([k, n]) => `<div class="fld">${n}<div class="wrap">${[...SPORTS, ...S.mine].filter(s => (s.f || 'aut') === k).map(s => `<button data-a="spTog" data-v="${s.id}" aria-pressed="${on.includes(s.id)}">${esc(s.name)}</button>`).join('')}</div></div>`).join('') + btn('spNew', 'Ajouter un autre sport', 'soft');
-const vWelcome = () => { W ||= { on: [], me: '' }; return `<section class="welc"><h1>Quels sports tu pratiques ?</h1><p>La muscu et la préparation physique sont déjà incluses.</p></section>
+const vWelcome = () => { W ||= { on: [], me: '' }; return `<section class="welc"><h1>Quels sports tu pratiques ?</h1><p>Un, plusieurs ou aucun : la muscu et la préparation physique sont déjà incluses.</p></section>
   <section class="t wsp">${PS.sports(W.on)}</section>
   <section class="t"><label class="fld">Ton prénom, si tu veux<input id="wme" data-i="wme" value="${esc(W.me)}" autocomplete="given-name"></label><p class="sub">Pas de compte ni de mot de passe : tout reste sur ce téléphone.</p></section>
   ${DU.welcome()}<label class="btn soft" for="imp">J’ai déjà une sauvegarde</label><input type="file" id="imp" class="vh" accept=".json,.txt,application/json,text/plain" data-c="import">${demoLk()}
@@ -1529,7 +1529,7 @@ const A = {
   runSave: () => { A.runLog(); A.bok(); },
   runLog: () => { const v = S.run, s = spOf(v.sp), r = SQ.result(v, s, usualPace(v.sp), Date.now()), ev = S.events.some(e => e.id === v.ev && !L.evDone(e)) ? v.ev : ''; openLog(v.sp, { id: ev, kind: 'entr', wo: v.wo, ty: v.ty, name: v.name, min: r.min, ...((v.km || r.km) && { km: v.km || r.km }), date: dkey(v.start), h: new Date(v.start).toTimeString().slice(0, 5), gr: r.gr, nb: r.nb, laps: r.laps, est: false, guess: r.est && !v.km, run: true }); },
   // sports
-  spTog: d => { const l = spList(), i = l.indexOf(d.v); if (i < 0) l.push(d.v); else l.splice(i, 1); save(); if (sheet.open) drawSheet(); else render(); },
+  spTog: d => { const l = spList(), i = l.indexOf(d.v); if (i < 0) l.push(d.v); else l.splice(i, 1); save(); PS.trouve(); if (sheet.open) drawSheet(); else render(); },
   welOk: () => { S.sports = W.on; if (W.me.trim()) S.set.me = W.me.trim(); W = null; PS.oublie(); save(); render(); scrollTo(0, 0); }, spEdit: () => open(spSheet),
   spNew: () => { N = { name: '', k: 'club' }; open(spNewSheet); }, nk: d => { N.k = d.v; drawSheet(); },
   nok: () => { const name = N.name.trim(); if (!name) return toastIn('Donne un nom à ton sport.'); const s = { id: 'x-' + uid(), name, k: N.k, min: 60, ...(N.k === 'club' && { g: 'Match' }), ...(N.k === 'dist' && { pace: 'h' }) }; S.mine.push(s); spList().push(s.id); save(); if (S.sports) open(spSheet); else close(); },
@@ -1848,7 +1848,7 @@ const PX = { S: () => S, head, btn, seg, esc, chip, ic, open, redraw: drawSheet,
   runSeq: ({ k, q }) => { if (S.live || S.run) return busyGo(); if (k === 'type') { const b = JSON.stringify(q.b), o = S.seqs.find(z => z.sp === q.sp && z.ty === q.ty && !z.pg && JSON.stringify(z.b) === b); if (o) q = o; else S.seqs.push(q = { id: uid(), ...q }); } startRun(q); } };
 Object.assign(A, proposeUI(PX).acts);
 // Premiers écrans : règles dans premiere.js, écrans dans premiere-ui.js
-const PS = premiereUI({ ...PX, chips, qty: SQ.qty, close, render, undoable, go, uid, $, fams: FAMS, nb: SPORTS.length, sp: spOf, mins, types: SQ.typesOf, tot: q => seqTot(q).min, totTy: (s, t) => SQ.total({ b: SQ.build(t.b) }, s, usualPace(s.id)).min, sportsAll: () => [...SPORTS, ...S.mine], choisis: () => W?.on || [],
+const PS = premiereUI({ ...PX, chips, qty: SQ.qty, close, render, undoable, go, uid, $, fams: FAMS, nb: SPORTS.length, sp: spOf, mins, tot: q => seqTot(q).min, sportsAll: () => [...SPORTS, ...S.mine], choisis: () => W?.on || [],
   chercher: (q, l) => { const k = slug(q), a = sportOf(q); return l.map(s => [s, a === s.id ? 0 : k ? L.searchRank(slug(s.name).split('-'), '', k) : -1]).filter(z => z[1] >= 0).sort((a, b) => a[1] - b[1]).map(z => z[0]); } });
 Object.assign(A, PS.acts); Object.assign(I, PS.saisie);
 // Sauvegarde : le fichier est préparé d'abord, pour que le menu de partage du téléphone s'ouvre tout de suite

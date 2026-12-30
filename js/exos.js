@@ -116,7 +116,7 @@ Swing kettlebell|Fessiers|kettlebell|kg|Charnière de hanche explosive, les bras
 Turkish get-up|Épaules|kettlebell|kg/|Bras vertical, regard sur la charge, chaque étape est stable.`,
 cali: `
 Pompes|Pectoraux||pc|Corps gainé, coudes à 45°, poitrine près du sol.
-Pompes inclinées|Pectoraux|banc|rep|Mains surélevées pour alléger le mouvement.
+Pompes inclinées|Pectoraux|banc|rep|Mains sur un mur, une table ou un banc : plus c’est haut, plus c’est facile.
 Pompes déclinées|Pectoraux|banc|pc|Pieds surélevés, bassin aligné.
 Pompes diamant|Triceps||pc|Mains rapprochées sous le sternum.
 Pompes archer|Pectoraux||rep/|Un bras pousse, l'autre reste presque tendu.

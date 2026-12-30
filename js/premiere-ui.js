@@ -44,31 +44,33 @@ export function premiereUI(x) {
     return head(s2 ? 'Ta semaine suivante' : 'Ta première semaine') + (s2 ? seg('psMore', C.more ? '1' : '', [['', 'La même'], ['1', 'Un peu plus']])
       : `<div class="fld">Jours de sport par semaine${seg('psN', String(C.n), [2, 3, 4, 5].map(n => [String(n), n]))}</div><div class="fld">Pour la muscu, tu as${seg('psG', C.g, P.LIEUX)}</div>${cl.length ? jours(cl) : ''}`) +
       (C.l.length ? `<ul class="days psl">${C.l.map(ligne).join('')}</ul>` : '<p class="sub">Aucune séance.</p>') +
-      `${s2 ? '' : '<p class="sub psw">Des séances courtes, d’après les repères de l’OMS et du NHS, mais qu’aucun coach n’a relues. Douleur, maladie, grossesse ou longue pause : demande d’abord un avis médical.</p>'}<div class="bar">${btn('psOk', 'Mettre dans mon calendrier', 'main', C.l.length ? '' : 'disabled')}</div>`;
+      `${s2 ? '' : '<p class="sub psw">Séances simples, d’après des repères de santé publique, non relues par un coach. Douleur, maladie, grossesse ou longue pause&nbsp;: demande d’abord un avis médical.</p>'}<div class="bar">${btn('psOk', 'Mettre dans mon calendrier', 'main', C.l.length ? '' : 'disabled')}</div>`;
   };
   const maj = o => { Object.assign(C, o); refaire(); redraw(); };
 
   // ---------- L'accueil vide : la semaine déjà composée en vignettes, puis trois séances à lancer tout de suite
+  // Le premier sport qui se fait seul, sinon une marche : un sport de club ne se lance pas depuis son salon
+  const seule = () => x.sports().flatMap(P.seuls)[0] || P.seq('marche');
   const vite = () => {
-    const l = [P.force('rien', 0), P.mobilite()], sp = x.sports(), e = sp.flatMap(P.seuls)[0], c = !e && sp.find(s => x.types(s).length), t = c && x.types(c)[0];
+    const l = [P.force('rien', 0), P.mobilite()], e = seule();
     const row = (d, n, sub, a) => `<li class="ag"><button ${a}>${chip(d)}<span><b>${esc(n)}</b><span>${esc(sub)}</span></span></button><button class="icb playb" ${a} aria-label="Commencer ${esc(n)}">${ic('play')}</button></li>`;
-    const tp = (t, k) => row(k ? 'mob' : 'muscu', t.name, dur(x.mins(t)), `data-a="psGo" data-v="${k}"`);
-    return [tp(l[0], 0), e ? row(e.sp, e.name, `${x.sp(e.sp).name} · ${dur(x.tot(e))}`, 'data-a="psGo" data-v="e"') : t ? row(c.id, t.name, `${c.name} · ${dur(x.totTy(c, t))}`, `data-a="tyGo" data-sp="${c.id}" data-v="${t.id}"`) : '', tp(l[1], 1)].join('');
+    const tp = (t, k) => row(k ? 'mob' : 'muscu', t.name, `${dur(x.mins(t))}, sans matériel`, `data-a="psGo" data-v="${k}"`);
+    return [tp(l[0], 0), row(e.sp, e.name, `${x.sp(e.sp).name} · ${dur(x.tot(e))}`, 'data-a="psGo" data-v="e"'), tp(l[1], 1)].join('');
   };
   const accueil = () => {
-    const c = C, cl = P.cours(x.sports()).length; neuf(); const V = C; C = c; // une feuille ouverte garde ses choix
-    return `<section class="now1 frst"><h2 class="lg">Ta première semaine</h2><p>${cl ? 'Des séances simples, placées autour de tes entraînements.' : 'Des séances simples, réparties sur tes jours.'} Tu changes ce que tu veux.</p>
+    const c = C, sp = x.sports(), cl = P.cours(sp).length; neuf(); const V = C; C = c; // une feuille ouverte garde ses choix
+    return `<section class="now1 frst"><h2 class="lg">Ta première semaine</h2><p>Tu débutes ou tu reprends&nbsp;? Des séances simples, ${cl ? 'placées autour de tes entraînements' : 'avec des jours de repos'}.</p>
       <ol class="psv" aria-hidden="true">${[0, 1, 2, 3, 4, 5, 6].map(d => { const r = V.l.find(z => z.d === d); return `<li><span>${LET[kdate(addDays(V.from, d)).getDay()]}</span>${r ? chip(sol(r)) : '<i></i>'}</li>`; }).join('')}</ol>${btn('psNew', 'Préparer ma semaine', 'go')}</section>
-    <section class="pan also psq"><h2>Ou une séance tout de suite</h2><ul>${vite()}</ul><div class="lks"><button class="lk" data-a="ppOpen">Propose-moi une séance</button><button class="lk" data-a="goSeqs">Toutes les séances</button></div></section>`;
+    <section class="pan also psq"><h2>Ou une séance tout de suite</h2><ul>${vite()}</ul><div class="lks"><button class="lk" data-a="ppOpen">Propose-moi une séance</button><button class="lk" ${sp.length > 1 ? 'data-a="add"' : sp.length ? `data-a="log" data-v="${sp[0].id}"` : 'data-a="gym"'}>Noter une séance</button></div></section>`;
   };
   // Sur l'accueil ensuite : la suite quand la semaine est finie, ou un simple lien pour qui avait préféré une séance
   const barre = (k, nx) => {
     const s = S(), b = P.bilan(s, k);
-    if (b) return `<section class="pan"><h2>Et la semaine prochaine ?</h2><p class="sub">${b.n ? `${b.n} ${b.n < 2 ? 'séance faite' : 'séances faites'} sur ${b.of}. Refais la même, ou un peu plus.` : 'La dernière est passée sans séance. Replace-la quand tu veux.'}</p><div class="psb">${btn('psNext', 'Préparer la suite', 'soft')}${btn('psNo', 'Non merci', 'ghost')}</div></section>`;
-    return !s.set.sem && !nx && !s.prog.length && !s.live && !s.run && x.acts().length < 8 ? '<button class="lk" data-a="psNew">Préparer ma semaine</button>' : '';
+    if (b) return `<section class="pan"><h2>Ta semaine suivante</h2><p class="sub">${b.n ? `${b.n} ${b.n < 2 ? 'séance faite' : 'séances faites'} sur ${b.of}. Refais la même, ou un peu plus.` : 'La dernière est passée sans séance. Replace-la quand tu veux.'}</p><div class="psb">${btn('psNext', 'Préparer la suite', 'soft')}${btn('psNo', 'Non merci', 'ghost')}</div></section>`;
+    return !s.set.sem && !nx && !s.prog.length && !s.live && !s.run && x.acts().length < 3 ? '<button class="lk" data-a="psNew">Préparer ma semaine</button>' : '';
   };
 
-  return { sports, accueil, barre, oublie: () => { q = ''; tous = false; }, acts: {
+  return { sports, accueil, barre, trouve: () => { if (q) { q = ''; tous = false; } }, oublie: () => { q = ''; tous = false; }, acts: {
     wsAll: () => { tous = true; x.render(); },
     psNew: () => { const k = JSON.stringify([debut(), S().sports, S().gene]); if (C?.m !== 'neuf' || C.k !== k) { neuf(); C.k = k; } open(sheet); }, psN: d => maj({ n: +d.v }), psG: d => maj({ g: d.v }),
     psSp: d => { C.sp = d.v; redraw(); }, psClub: d => { const l = C.club[d.sp] || [], j = +d.d; maj({ club: { ...C.club, [d.sp]: l.includes(j) ? l.filter(z => z !== j) : [...l, j] } }); },
@@ -87,6 +89,6 @@ export function premiereUI(x) {
         if (c.m === 'neuf') { s.set.prop = { min: 30, sans: c.g === 'rien' }; if (c.g === 'halteres' && !s.set.equip) s.set.equip = ['halteres', 'banc', 'mur']; }
       }); go('aujourdhui'); scrollTo(0, 0);
     },
-    psGo: d => { const s = S(); if (d.v === 'e') return x.runSeq({ k: 'type', q: x.sports().flatMap(P.seuls)[0] }); const t = d.v === '1' ? P.mobilite() : P.force('rien', 0), o = s.tpls.find(z => z.id === t.id) || t; if (o === t) s.tpls.push(t); x.runTpl({ id: o.id, t: o }); },
+    psGo: d => { const s = S(); if (d.v === 'e') return x.runSeq({ k: 'type', q: seule() }); const t = d.v === '1' ? P.mobilite() : P.force('rien', 0), o = s.tpls.find(z => z.id === t.id) || t; if (o === t) s.tpls.push(t); x.runTpl({ id: o.id, t: o }); },
   }, saisie: { wsq: el => { q = el.value.trim(); $('#ws-l').innerHTML = listeSp(x.choisis()); } } };
 }

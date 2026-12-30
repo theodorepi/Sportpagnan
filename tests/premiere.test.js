@@ -21,12 +21,14 @@ test('chaque sport a une séance de débutant valide, ou demande ses jours', () 
 test('le bon nombre de jours, un par séance, jamais deux fois la même chose de suite', () => {
   for (const c of combos) for (const k of [2, 3, 4, 5]) for (let i = 0; i < 7; i++) {
     const l = semaine({ from: addDays(J, i), n: k, g: 'rien', sports: sp(...c) }), d = l.map(r => r.d); assert.equal(l.length, k); assert.equal(new Set(d).size, k); assert.equal(d[0], 0);
-    for (const kind of [r => r.x.name.startsWith('Full'), r => r.x.name === 'Marche et course']) { const o = l.filter(kind).map(r => r.d); o.forEach((x, z) => assert.ok(((o[(z + 1) % o.length] - x + 7) % 7 || 7) > 1, `${c} ${k}`)); }
+    for (const kind of [r => r.x.name.startsWith('Tout'), r => r.x.name === 'Marche et course']) { const o = l.filter(kind).map(r => r.d); o.forEach((x, z) => assert.ok(((o[(z + 1) % o.length] - x + 7) % 7 || 7) > 1, `${c} ${k}`)); }
   }
 });
 test('les entraînements gardent leur jour, le reste se place autour', () => {
   const l = semaine({ from: J, n: 4, g: 'salle', sports: sp('volley'), club: { volley: [2, 4] } }), c = l.filter(r => r.k === 'c');
-  assert.deepEqual(c.map(r => r.d), [1, 6]); assert.equal(l.length, 4); assert.equal(new Set(l.map(r => r.d)).size, 4);
+  assert.deepEqual(c.map(r => r.d), [1, 6]); assert.equal(l.length, 4);
+  assert.deepEqual(semaine({ from: J, n: 3, g: 'rien', sports: sp('volley'), club: { volley: [2, 4] } }).map(r => r.d), [1, 3, 6]); // jamais collé à un entraînement s’il y a mieux
+  assert.equal(new Set(l.map(r => r.d)).size, 4);
   assert.equal(semaine({ from: J, n: 2, g: 'rien', sports: sp('volley'), club: { volley: [0, 1, 2, 3, 4, 5, 6] } }).length, 7);
   assert.equal(bouger(l, 0, 1), l); // un jour de club ne se prend pas
 });
@@ -35,7 +37,8 @@ test('changer de jour échange les séances', () => { const l = semaine({ from: 
 test('placée, annulée, puis la suite au passage du Nouvel An', () => {
   const S = etat(), vide = structuredClone(S); pose(S, semaine({ from: J, n: 4, g: 'rien', sports: sp('running', 'volley'), club: { volley: [2] } }), J);
   assert.equal(S.plan.length + S.events.length, 4); assert.deepEqual(undo(vide, structuredClone(S), S), vide);
-  assert.equal(bilan(S, J), null); assert.equal(bilan(S, '2027-01-04'), null); assert.deepEqual(bilan(S, '2027-01-06'), { n: 0, of: 4 }); assert.equal(bilan(S, '2027-02-10'), null);
+  assert.equal(bilan(S, J), null); assert.equal(bilan(S, '2027-01-04'), null); assert.deepEqual(bilan(S, '2027-01-06'), { n: 0, of: 4 }); assert.equal(bilan(S, '2027-01-13'), null); // sans réponse, plus rien après une semaine
+ 
   S.events.forEach(e => { e.feel = 3; }); S.plan.forEach(p => { p.log = 'x'; }); assert.deepEqual(bilan(S, '2027-01-05'), { n: 4, of: 4 });
   const meme = suite(S, '2027-01-07', false), k = S.seqs.length; assert.equal(meme.length, 4); assert.ok(meme.every(r => r.d >= 0 && r.d < 7));
   pose(S, meme, '2027-01-07'); assert.equal(S.seqs.length, k); assert.equal(S.tpls.length, 1); assert.ok(S.events.some(e => e.sp === 'volley' && e.date === '2027-01-12'));
