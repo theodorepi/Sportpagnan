@@ -16,7 +16,7 @@ export const url = async id => { if (!urls.has(id)) { const b = await get(id).ca
 export const ready = id => urls.get(id) || '';
 
 export const image = src => new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ko(new Error('image')); i.src = src; });
-const bin = (v, t = 'image/jpeg') => { const s = atob(v.slice(v.indexOf(',') + 1)), a = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) a[i] = s.charCodeAt(i); return new Blob([a], { type: t }); };
+export const bin = (v, t = 'image/jpeg') => { const s = atob(v.slice(v.indexOf(',') + 1)), a = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) a[i] = s.charCodeAt(i); return new Blob([a], { type: t }); };
 // Pas de toBlob : Chrome y attend un moment d'inactivité, et ne répond parfois jamais
 export const jpeg = (cv, q) => { const v = cv.toDataURL('image/jpeg', q); if (!v.startsWith('data:image/jpeg;base64,')) throw new Error('image'); return bin(v); };
 export const png = cv => { const v = cv.toDataURL('image/png'); if (!v.startsWith('data:image/png;base64,')) throw new Error('image'); return bin(v, 'image/png'); };
@@ -36,7 +36,7 @@ export async function sweep(used, now = Date.now()) {
   if (old.length) { const s = await store('readwrite'); old.forEach(k => s.delete(k)); } return old.length;
 }
 // Sauvegarde : les photos voyagent en texte dans le même fichier
-const toText = b => new Promise((ok, ko) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = () => ko(r.error); r.readAsDataURL(b); });
+export const toText = b => new Promise((ok, ko) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = () => ko(r.error); r.readAsDataURL(b); });
 export async function dump(ids) { const out = []; for (const id of ids) { const b = await get(id).catch(() => null); if (b) out.push(`${JSON.stringify(id)}:${JSON.stringify(await toText(b))}`); } return out; }
 export const okPhotos = o => o === undefined || (!!o && typeof o === 'object' && Object.entries(o).every(([k, v]) => /^[a-z0-9]+$/.test(k) && typeof v === 'string' && v.startsWith('data:image/jpeg;base64,')));
 export async function restore(o = {}) {
