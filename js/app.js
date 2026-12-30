@@ -179,7 +179,7 @@ function notes(k) {
   const out = [], sv = needSave(k), dn = DU.note(), gn = GU.note(k), ft = BI.fatigue(acts(), k), m = S.events.filter(e => e.kind === 'match' && e.date > k && !L.evDone(e)).sort((a, b) => a.date < b.date ? -1 : 1)[0], j = m && Math.round((kdate(m.date) - kdate(k)) / L.DAY);
   if (dn) out.push(dn); else if (sv) out.push({ ic: `<i class="sp rec">${ic('dl')}</i>`, t: 'Pense à sauvegarder', s: sv, a: 'export', d: '' });
   if (gn) out.push(gn);
-  if (m && j < 8) { const c = clash(addDays(m.date, -1)) || clash(m.date); out.push({ ic: chip(m.sp || 'volley'), t: esc(evName(m)), s: `${j === 1 ? 'Demain' : `Dans ${j} jours`}, ${fdate(m.date, { weekday: 'long' })}${m.h ? ` à ${esc(m.h)}` : ''}${c ? '. Une grosse séance jambes est prévue juste avant' : ''}`, a: 'ev', d: `data-id="${m.id}"` }); }
+  if (m && j < 8) { const w = [addDays(m.date, -1), m.date].find(clash), g = w && S.plan.find(p => p.date === w && legs(p)), s = `${j === 1 ? 'Demain' : `Dans ${j} jours`}, ${fdate(m.date, { weekday: 'long' })}${m.h ? ` à ${esc(m.h)}` : ''}`; out.push(g ? { ic: chip('muscu'), t: `Grosse séance jambes ${clash(w)}`, s: `${esc(evName(m))}, ${low(s)}`, a: 'plan', d: `data-id="${g.id}"` } : { ic: chip(m.sp || 'volley'), t: esc(evName(m)), s, a: 'ev', d: `data-id="${m.id}"`, on: m.date }); }
   if (ft) { const [t, s] = fatTxt(ft); out.push({ ic: `<i class="sp fat">${ic('bat')}</i>`, t, s, a: 'go', d: 'data-to="forme"' }); }
   return out;
 }
@@ -209,10 +209,10 @@ function weekPanel(k) {
 // Accueil : la journée seulement. Ressenti, séance du jour, le reste du jour, puis un message au plus
 const lateL = () => S.events.filter(e => e.date !== today() && L.toRate(e, Date.now())).sort((a, b) => a.date < b.date ? 1 : -1), lateRow = e => agRow({ e, name: evName(e), late: true }, dayTxt(e.date, { weekday: 'long' }));
 const lateSheet = () => head('À confirmer') + (lateL().length ? `<ul class="ags">${lateL().map(lateRow).join('')}</ul>` : '<p class="sub">Tout est à jour.</p>');
-function homeBar(k) {
+function homeBar(k, nx) {
   const maj = majBar(); if (maj) return maj;
   const l = lateL(); if (l.length) return `<section class="pan"><h2>À confirmer</h2><ul>${lateRow(l[0])}</ul>${l.length > 1 ? `<button class="lk" data-a="late">Voir les ${l.length}</button>` : ''}</section>`;
-  const n = notes(k)[0]; return n ? `<section class="pan"><h2 class="vh">À savoir</h2><ul>${noteRow(n)}</ul></section>` : weekCard(k);
+  const n = notes(k).find(x => !x.on || x.on !== nx) /* la suite, juste en dessous, l'annonce déjà */; return n ? `<section class="pan"><h2 class="vh">À savoir</h2><ul>${noteRow(n)}</ul></section>` : weekCard(k);
 }
 // Rien de fait ni de prévu : trois séances à lancer tout de suite, prises dans les sports choisis
 function vFirst(k) {
@@ -242,7 +242,7 @@ function vHome() {
   const nx = [...S.plan.filter(p => p.date > k && !p.log && tpl(p.tpl)).map(p => p.date), ...S.events.filter(e => e.date > k && !L.evDone(e)).map(e => e.date)].sort()[0];
   return hd + (v || r || (its.length && !todo.length) ? '' : FU.home(GU.link())) + `<section class="now1">${h}</section>` +
     `${rest.length ? `<section class="pan also"><h2 class="vh">Aussi aujourd’hui</h2><ul>${rest.map(i => agRow(i)).join('')}</ul></section>` : ''}
-    ${v || r || !its.length ? '' : '<button class="lk" data-a="add">Faire autre chose</button>'}${homeBar(k)}${v || r ? '' : S.defis.some(d => !dOver(d)) ? defiSec(false) : `<button class="lk" data-a="dfNew">${ic('flag')}Défier un ami</button>`}
+    ${v || r || !its.length ? '' : '<button class="lk" data-a="add">Faire autre chose</button>'}${homeBar(k, nx)}${v || r ? '' : S.defis.some(d => !dOver(d)) ? defiSec(false) : `<button class="lk" data-a="dfNew">${ic('flag')}Défier un ami</button>`}
     ${nx ? `<button class="nxt" data-a="go" data-to="planning"><b>${nx === addDays(k, 1) ? 'Demain' : cap(fdate(nx, { weekday: 'long', ...(nx > addDays(k, 6) && { day: 'numeric', month: 'long' }) }))}</b><span>${dayItems(nx).filter(i => !i.done).map(i => esc(i.name)).join(', puis ')}</span></button>` : ''}${demoBar()}`;
 }
 const weeksOf = (es, n, f, wk = monday(today())) => Array.from({ length: n }, (_, i) => { const a = addDays(wk, (i - n + 1) * 7), b = addDays(a, 7); return { t: +kdate(a), v: f(es.filter(e => e.date >= a && e.date < b)) }; });
@@ -676,8 +676,8 @@ function vPlan() {
 }
 // Séance jambes prévue le jour ou la veille d'un match
 const inCirc = o => o.items.map(i => ({ ...i, sets: o.circ.rounds })), allSets = t => t.circ ? inCirc(t) : [...t.items, ...(finOf(t) ? inCirc(t.fin) : [])];
-const clash = d => {
-  if (d < today() || !S.plan.some(p => p.date === d && !p.log && tpl(p.tpl) && L.heavyLegs(allSets(tpl(p.tpl)), exo))) return '';
+const legs = p => !p.log && tpl(p.tpl) && L.heavyLegs(allSets(tpl(p.tpl)), exo), clash = d => {
+  if (d < today() || !S.plan.some(p => p.date === d && legs(p))) return '';
   const m = x => S.events.find(e => e.date === x && e.kind === 'match'), a = m(d), b = m(addDays(d, 1)); return a ? `le jour ${duG(evSp(a), a)}` : b ? `la veille ${duG(evSp(b), b)}` : '';
 };
 const loadBox = (wk, hot) => {
@@ -1485,9 +1485,10 @@ const A = {
   bnot: () => { const id = B.id; B0 = ''; close(); undoable('Retiré du calendrier.', () => { S.events = S.events.filter(e => e.id !== id); }); },
   bok: () => {
     if (B.kind !== 'match' && !(B.min >= 1 / 6)) { toastIn('Indique la durée.'); return $('#bm').focus(); }
-    const s = spOf(B.sp), id = B.auto && B.date !== B.auto ? '' : B.id /* prévu trouvé tout seul, mais noté pour un autre jour */, { sp, kind, km, min, feel, date, h, opp, res, name, url, ty, wo, gr, nb, laps, ph, run } = B, dp = L.num(B.dp); if (!(min > 0) && !(km > 0)) return toastIn('Indique au moins une durée.'); if (s.k === 'dist' && s.id !== 'ski' && !(km > 0)) return toastIn('Indique la distance.');
+    const s = spOf(B.sp), id0 = B.auto && B.date !== B.auto ? '' : B.id /* prévu trouvé tout seul, mais noté pour un autre jour */, pv = id0 || B.run ? [] : S.events.filter(e => e.date === B.date && !L.evDone(e) && (e.sp || 'volley') === B.sp && e.kind === B.kind), id = pv.length === 1 ? pv[0].id : id0 /* ce qui était prévu ce jour-là est noté, au lieu d'être doublé */, { sp, kind, km, min, feel, date, h, opp, res, name, url, ty, wo, gr, nb, laps, ph, run } = B, dp = L.num(B.dp); if (!(min > 0) && !(km > 0)) return toastIn('Indique au moins une durée.'); if (s.k === 'dist' && s.id !== 'ski' && !(km > 0)) return toastIn('Indique la distance.');
     if (odd(L.oddLog(s, B), `b${km}|${min}`)) return;
     const o = { date, kind, min: Math.round(min * 100) / 100, feel, h, ok: true, own: true, ...(ph.length && { ph }), ...(km && { km: Math.round(km * 1000) / 1000 }), ...(dp && { dp }), ...(name.trim() && { name: name.trim() }), ...(url && { url }), ...(kind === 'entr' && { ...(ty && { ty }), ...(wo && { wo }), ...(String(gr).trim() && { gr: String(gr).trim() }), ...(nb > 0 && { nb: +nb }), ...(laps?.length && { laps }) }), ...(kind === 'match' && { opp: opp.trim(), res: CO.duel(s, B) ? res.trim() : '', home: null, place: '', ...(!CO.duel(s, B) && { ...(B.fm && { fm: 't' }), ...(B.rk > 0 && { rk: B.rk }), ...(B.of > 0 && B.of >= B.rk && { of: B.of }), ...(B.cat.trim() && { cat: B.cat.trim() }), ...(s.k !== 'dist' && String(gr).trim() && { gr: String(gr).trim() }) }) }) };
+    if (id !== id0) for (const f of ['h', 'opp', 'res']) if (!o[f]) delete o[f];
     const nid = S.events.some(e => e.id === id) ? id : uid(), fait = run ? S.run?.laps.map(x => x.n) : null;
     B0 = ''; setDraft(null); close(); undoable(`${esc(evName({ ...o, ...spF(sp) }))} : ${B.ed ? 'modifié' : 'noté'}.`, () => { const e = S.events.find(x => x.id === id); if (e) { ['fm', 'rk', 'of', 'cat'].forEach(k => { delete e[k]; }); if (B.ed) ['ph', 'dp', 'ty', 'wo', 'name', 'gr', 'nb', 'laps', 'km', 'url'].forEach(k => { delete e[k]; }); const { home, place } = e; Object.assign(e, o, home !== undefined && { home, place }); } else S.events.push({ id: nid, ...spF(sp), ...o }); S.sports ||= []; if (sp !== 'muscu' && !S.sports.includes(sp)) S.sports.push(sp); if (run) S.run = null; }); if (run) { FI.debut('e-' + nid, fait); location.replace('#fin-e-' + nid); }
   },
@@ -1705,8 +1706,8 @@ const A = {
   rest: d => { const v = S.live; v.restEnd += d.d * 1000; v.restDur = Math.max(1, v.restDur + +d.d); save(); tick(); }, skip: () => { S.live.restEnd = 0; if (S.live.auto) autoNext(S.live, 5); save(); render(); },
   liveMenu: () => open(liveMenu), geant: () => { audio(); GE.entrer(); }, geantOff: () => GE.sortir(),
   liveAdd: () => picker({ title: 'Ajouter un exercice', multi: true, ss: true, cb: ids => { const v = S.live, was = v.items.length; v.items.push(...ids.map(x => mkItem(defItem(x)))); if (P.link && ids.length > 1) L.superset(v.items, ids.map((_, k) => was + k)); if (!was || curSet(v.items[v.cur]) < 0) v.cur = was; } }),
-  liveSwap: () => { const v = S.live, o = v.items[v.cur], e = exo(o.ex); picker({ title: 'Remplacer', gx: o.ex, not: o.ex, cat: e.cat, group: e.group, cb: ([id]) => { const same = isSec(exo(id).type) === isSec(e.type), d = defItem(id), n = mkItem({ ...o, ex: id, sets: Math.max(1, o.sets.filter(s => !s.ok && !s.re).length || o.sets.length), lo: same ? o.lo : d.lo, hi: same ? o.hi : d.hi }); const done = faites(o), k = v.items.indexOf(o); /* pendant le choix, l'enchaînement automatique a pu passer à un autre exercice */ if (k < 0) return; if (done.length) { o.sets = done; o.part = 1; n.ss = o.ss; o.ss = false; v.items.splice(k + 1, 0, n); if (v.cur > k) v.cur++; else if (v.cur === k) { v.cur++; relance(v); } } else { v.items[k] = n; if (v.cur === k) relance(v); } } }); },
-  liveLater: () => { const v = S.live, i = L.removeItem(v.items, v.cur); i.ss = false; v.items.push(i); relance(v); save(); close(); render(); },
+  liveSwap: () => { const v = S.live, o = v.items[v.cur], e = exo(o.ex); picker({ title: 'Remplacer', gx: o.ex, not: o.ex, has: v.items.map(x => x.ex), cat: e.cat, group: e.group, cb: ([id]) => { const same = isSec(exo(id).type) === isSec(e.type), d = defItem(id), n = mkItem({ ...o, ex: id, sets: Math.max(1, o.sets.filter(s => !s.ok && !s.re).length || o.sets.length), lo: same ? o.lo : d.lo, hi: same ? o.hi : d.hi }); const done = faites(o), k = v.items.indexOf(o); /* pendant le choix, l'enchaînement automatique a pu passer à un autre exercice */ if (k < 0) return; if (done.length) { o.sets = done; o.part = 1; n.ss = o.ss; o.ss = false; v.items.splice(k + 1, 0, n); if (v.cur > k) v.cur++; else if (v.cur === k) { v.cur++; relance(v); } } else { v.items[k] = n; if (v.cur === k) relance(v); } } }); },
+  liveLater: () => { const v = S.live, i = L.removeItem(v.items, v.cur); i.ss = false; i.sets.forEach(s => { delete s.ask; }); v.items.push(i); relance(v); save(); close(); render(); },
   liveDel: () => { close(); undoable('Exercice retiré.', () => { const v = S.live; L.removeItem(v.items, v.cur); v.restEnd = 0; v.cur = Math.max(0, Math.min(v.cur, v.items.length - 1)); relance(v); }); },
   finish: () => S.live.items.length && !S.live.fin && S.live.items.every(i => curSet(i) < 0) ? finish() : open(finSheet), finishOk: finish,
   abandon: () => { close(); location.replace('#aujourdhui'); undoable('Séance abandonnée.', () => { S.live = null; }); },
