@@ -254,3 +254,262 @@ jambes|back-squat
 quadri|back-squat
 étirement ischio|etirement-des-ischios-a-l-elastique
 étirement pecs|etirement-des-pectoraux-a-la-porte
+# Écrites sans regarder la recherche, pour la mesurer : 80 % de réussite du premier coup, puis corrigées
+dévelopé couché|developpe-couche-barre
+devellope coucher|developpe-couche-barre
+pec couché haltère|developpe-couche-halteres
+dc haltères incliné|developpe-incline-halteres
+couché incliné|developpe-incline-barre
+haut des pecs|developpe-incline-barre, developpe-incline-halteres
+bas des pecs|developpe-decline-barre
+pectoraux machine|pec-deck, developpe-machine-convergente
+papillon machine|pec-deck
+cable crossover|ecarte-poulie-vis-a-vis
+écarté haltère|ecarte-couche-halteres
+pushup|pompes
+pompe diamant|pompes-diamant
+pompe serrée|pompes-diamant
+pompes mains surélevées|pompes-inclinees
+pompes pieds surélevés|pompes-declinees, pompes-piquees-pieds-sureleves
+pompe une main|pompes-a-un-bras
+pike push up|pompes-piquees
+atr|equilibre-libre
+dips banc|dips
+triceps poulie haute|extension-triceps-a-la-poulie
+deadlift roumain|souleve-de-terre-roumain
+soulevé terre haltère|souleve-de-terre-roumain-halteres
+souleve de terre une jambe|souleve-de-terre-jambes-tendues-sur-une-jambe
+tirage nuque|tirage-vertical-prise-large
+bucheron|rowing-haltere-a-un-bras
+row haltere|rowing-haltere-a-un-bras
+barre T|rowing-t-bar
+traction supi|tractions-supination
+tractions élastique|tractions-assistees-a-l-elastique
+hausse épaules|shrugs-halteres
+pont fessiers|pont-fessier
+adducteur machine|adduction-machine
+fessier poulie|pull-through-a-la-poulie
+kettle swing|swing-kettlebell
+ischio machine|leg-curl-allonge, leg-curl-assis
+hacksquat|hack-squat
+squat bulgar|squat-bulgare-halteres
+mollet machine|mollets-debout, mollets-assis
+developpé militaire|developpe-militaire-barre
+dvp épaules haltères|developpe-epaules-halteres
+biceps haltère|curl-halteres
+curl marto|curl-marteau
+relevé de jambe barre|releve-de-jambes-suspendu
+gainage côté|gainage-lateral
+chaise romaine|releve-de-genoux-suspendu
+saut sur caisse|box-jump
+developpé couche halteres|developpe-couche-halteres
+barre couché|developpe-couche-barre
+bench haltères|developpe-couche-halteres
+couché décliné|developpe-decline-barre
+incliné haltères|developpe-incline-halteres
+incline bench|developpe-incline-barre
+pec machine|pec-deck, developpe-machine-convergente
+pecs poulie|ecarte-poulie-vis-a-vis, ecarte-poulie-basse
+poulie pectoraux|ecarte-poulie-vis-a-vis
+ecarter couché|ecarte-couche-halteres
+pompes genoux|pompes-inclinees, pompes
+pompe déclinée|pompes-declinees
+pompes explosives|pompes-claquees
+pompes écartées|pompes
+pompes anneaux|pompes-aux-anneaux
+dips parallèles|dips
+dips élastique|dips-assistes-a-l-elastique
+triceps haltère|kickback-haltere
+kick back triceps|kickback-haltere
+triceps au dessus tête|extension-triceps-au-dessus-de-la-tete
+souleve de ter|souleve-de-terre
+soulevé de terre trap bar|souleve-de-terre
+terre roumain|souleve-de-terre-roumain
+romanian deadlift dumbbell|souleve-de-terre-roumain-halteres
+rowing penché|rowing-barre
+bent over row|rowing-barre
+seated row|rowing-assis-a-la-poulie
+rowing poulie|rowing-assis-a-la-poulie
+tirage serré|tirage-vertical-prise-neutre
+tirage une main|tirage-vertical-a-un-bras
+rowing un bras|rowing-haltere-a-un-bras
+t bar row|rowing-t-bar
+tractions larges|tractions-pronation
+tractions serrées|tractions-supination, tractions-prise-neutre
+traction neutre|tractions-prise-neutre
+traction assistée|tractions-assistees-a-l-elastique
+tractions négatives|tractions-negatives
+muscle-up|muscle-up-barre
+muscleup anneaux|muscle-up-aux-anneaux
+front lever tuck|front-lever-groupe
+dead hang|suspension-a-la-barre
+pendre à la barre|suspension-a-la-barre
+grip|suspension-a-la-barre, marche-du-fermier
+avant bras|curl-poignets
+dos machine|rowing-machine
+bas du dos|extension-lombaire-au-banc
+fessiers machine|abduction-machine
+hip thrust haltère|hip-thrust-barre
+pont une jambe|hip-thrust-sur-une-jambe
+glute bridge|pont-fessier
+ouverture de hanches machine|abduction-machine
+kettlebell swing|swing-kettlebell
+turkish get up|turkish-get-up
+ischio allongé|leg-curl-allonge
+ischios assis|leg-curl-assis
+quadriceps machine|leg-extension
+squat haltères|goblet-squat, squat-bulgare-halteres
+squat libre|back-squat
+squat poids de corps|squat-au-poids-du-corps
+squat sauté|squat-jump
+split squat|squat-bulgare-halteres
+fentes sautées|fentes-sautees
+wall sit|chaise-au-mur
+developpe epaule machine|developpe-epaules-machine
+élévations frontales haltères|elevations-frontales
+oiseaux poulie|oiseau-halteres, oiseau-machine
+reverse fly|oiseau-halteres, oiseau-machine
+curl haltère assis|curl-halteres
+biceps poulie|curl-a-la-poulie
+biceps marteau|curl-marteau
+hammer|curl-marteau
+curl prise marteau|curl-marteau
+curl concentration|curl-concentre
+crunch machine|crunch-a-la-poulie, crunch-au-sol
+abdos suspendu|releve-de-jambes-suspendu, releve-de-genoux-suspendu
+levée de jambes|releve-de-jambes-suspendu
+sauts à la corde|corde-a-sauter
+bench press haltere|developpe-couche-halteres
+dévelloppé haltères|developpe-couche-halteres, developpe-epaules-halteres
+pecs haltères|developpe-couche-halteres, ecarte-couche-halteres
+pecs maison|pompes
+développé couché serré|developpe-couche-prise-serree
+incline dumbbell press|developpe-incline-halteres
+dumbbell press|developpe-couche-halteres
+machine à pecs|pec-deck, developpe-machine-convergente
+écarté incliné|ecarte-couche-halteres
+écartés poulie basse|ecarte-poulie-basse
+fly machine|pec-deck
+pompe surélevée|pompes-declinees, pompes-inclinees
+pompes archers|pompes-archer
+pseudo planche|pompes-pseudo-planche
+dips machine|dips-machine
+dips anneaux|dips-aux-anneaux
+dips assisté|dips-assistes-a-l-elastique
+extension triceps haltère|extension-triceps-au-dessus-de-la-tete
+barre au font|barre-au-front
+soulevé sumo|souleve-de-terre-sumo
+jambes tendues|souleve-de-terre-roumain
+soulevé de terre kettlebell|souleve-de-terre
+rowing halteres|rowing-haltere-a-un-bras
+rowing à la barre|rowing-barre
+rowing allongé|rowing-buste-appuye
+tirage triangle|tirage-vertical-prise-neutre, rowing-assis-a-la-poulie
+tirage pronation|tirage-vertical-prise-large
+poulie basse|rowing-assis-a-la-poulie
+tirage bras tendu|pull-over-a-la-poulie
+tractions assistées machine|tractions-assistees-a-l-elastique
+tractions supination lestées|tractions-supination
+tractions anneaux|tractions-aux-anneaux
+scapular pull up|tractions-scapulaires
+front row|rowing-front-lever-groupe
+extension lombaires|extension-lombaire-au-banc
+back extension|extension-lombaire-au-banc
+hip trust une jambe|hip-thrust-sur-une-jambe
+machine fessiers|abduction-machine
+écarteurs|abduction-machine
+swing|swing-kettlebell
+leg curl debout|leg-curl-allonge, leg-curl-assis
+nordic hamstring|nordic-curl
+extension de jambes|leg-extension
+leg extention|leg-extension
+presse incliné|presse-a-cuisses
+hack|hack-squat
+squat complet|back-squat
+squat kettlebell|goblet-squat
+squat sumo|squat-cosaque, goblet-squat
+bulgarian|squat-bulgare-halteres
+fente barre|fente-avant-halteres, fentes-marchees
+fente laterale|fente-laterale-dynamique
+monté sur banc|montee-sur-box-halteres
+mollets assis machine|mollets-assis
+mollet debout|mollets-debout
+extension mollet une jambe|mollets-sur-une-jambe
+shoulder press haltères|developpe-epaules-halteres
+militaire assis|developpe-epaules-halteres
+dev militaire|developpe-militaire-barre
+épaule haltère|developpe-epaules-halteres, elevations-laterales-halteres
+épaule machine|developpe-epaules-machine
+lateral raises poulie|elevations-laterales-poulie
+latérales haltères|elevations-laterales-halteres
+deltoide postérieur|oiseau-halteres, oiseau-machine
+face pull corde|face-pull
+curl barre droite|curl-barre
+curl alterné|curl-halteres
+curl prise inversée|curl-barre
+curl poulie basse|curl-a-la-poulie
+spider curl|curl-pupitre
+biceps barre|curl-barre
+flexion poignet|curl-poignets
+crunch poulie|crunch-a-la-poulie
+relevé jambes chaise romaine|releve-de-jambes-suspendu, releve-de-genoux-suspendu
+leg raise|releve-de-jambes-au-sol, releve-de-jambes-suspendu
+relevé de buste|sit-up-decline
+rouleau abdominaux|roue-abdominale
+russian twists|russian-twist
+planche côté|gainage-lateral
+farmer|marche-du-fermier
+saut en longueur|saut-en-longueur-sans-elan
+double under|corde-a-sauter-double-tour
+développé barre|developpe-couche-barre, developpe-militaire-barre
+coucher haltère|developpe-couche-halteres
+decline bench|developpe-decline-barre
+pecs élastique|pompes
+cable fly|ecarte-poulie-vis-a-vis
+pompes prise large|pompes
+pompes pieds sur banc|pompes-declinees
+dips chaise|dips
+extension triceps barre|barre-au-front
+triceps corde poulie|extension-triceps-a-la-poulie
+triceps unilatéral|kickback-haltere, extension-triceps-a-la-poulie
+soulevé de terre unilatéral|souleve-de-terre-jambes-tendues-sur-une-jambe
+stiff leg|souleve-de-terre-roumain
+yates|rowing-barre
+dos haltère|rowing-haltere-a-un-bras
+dos poulie|tirage-vertical-prise-large, rowing-assis-a-la-poulie
+tirage devant|tirage-vertical-prise-large
+lat pull down|tirage-vertical-prise-large
+traction barre|tractions-pronation
+chinups|tractions-supination
+traction excentrique|tractions-negatives
+relevé de hanches|hip-thrust-barre
+relevé fessier|pont-fessier, hip-thrust-barre
+hyper extension|extension-lombaire-au-banc
+curl jambe|leg-curl-allonge
+machine ischios|leg-curl-allonge, leg-curl-assis
+cuisses machine|leg-extension, presse-a-cuisses
+front squat barre|front-squat
+squat bulgare barre|squat-bulgare-halteres
+squat une jambe assisté|pistol-squat-assiste
+fentes marchées haltères|fentes-marchees
+fentes alternées|fente-avant-halteres, fentes-marchees
+squat mur|chaise-au-mur
+montée de marche|montee-sur-box-halteres
+mollets haltère|mollets-debout
+mollets presse|mollets-debout
+développé nuque|developpe-militaire-barre
+elevation lateral|elevations-laterales-halteres
+élévation machine|elevations-laterales-halteres
+epaule poulie|elevations-laterales-poulie, face-pull
+upright row|tirage-menton-prise-large
+haussement épaule haltère|shrugs-halteres
+curl halteres incliné|curl-incline-halteres
+preacher curl|curl-pupitre
+curl corde|curl-marteau
+curl debout|curl-barre, curl-halteres
+abdo poulie|crunch-a-la-poulie
+bicyclette abdos|crunch-au-sol
+gainage lateral|gainage-lateral
+side plank|gainage-lateral
+hollow|hollow-hold
+montée de genoux|releve-de-genoux-suspendu

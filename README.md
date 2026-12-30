@@ -30,7 +30,7 @@ Lancer : `npx http-server`. Tester : `npm test`. Après chaque modification : `n
 
 ## Recherche d'un exercice
 
-`js/recherche.js` sert partout où on choisit un exercice (bibliothèque, onglet Séances, ajout, remplacement, objectif, défi). `DIT` donne les autres noms entendus à la salle, `ABR` les abréviations, `ABSENT` les mouvements que la bibliothèque n'a pas et ce qui s'en rapproche. À égalité : déjà fait ou favori, puis courant (`TOP`, `SUITE`), puis alphabet. `tests/recherches.txt` garde plus de 250 recherches réelles avec le résultat attendu dans les trois premiers : y ajouter toute recherche ratée. Un nouvel exercice courant doit entrer dans `SUITE`.
+`js/recherche.js` sert partout où on choisit un exercice (bibliothèque, onglet Séances, ajout, remplacement, objectif, défi). `DIT` donne les autres noms entendus à la salle, `ABR` les abréviations, `SENS` les mots de même sens (saut, jump), `ABSENT` les mouvements que la bibliothèque n'a pas et ce qui s'en rapproche. À égalité : déjà fait ou favori, puis courant (`TOP`, `SUITE`), puis alphabet. `tests/recherches.txt` garde plus de 500 recherches avec le résultat attendu dans les trois premiers : y ajouter toute recherche ratée. Ce fichier a servi au réglage, il ne mesure donc rien : pour mesurer, en écrire de nouvelles sans regarder le code (8 sur 10 du premier coup en décembre 2026). Un nouvel exercice courant doit entrer dans `SUITE`.
 
 ## Sports et sorties
 

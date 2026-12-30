@@ -19,21 +19,33 @@ leg-curl-allonge|leg curl couché / curl ischios / flexion jambes
 leg-curl-assis|curl ischios assis
 fentes-marchees|fente haltères
 fente-avant-halteres|fente haltères
-montee-sur-box-halteres|montée sur banc / montée sur caisse
+montee-sur-box-halteres|montée sur banc / montée sur caisse / montée de marche
 mollets-debout|extension mollets / machine mollets
 mollets-assis|soléaire
+mollets-sur-une-jambe|extension mollet sur une jambe
+curl-poignets|flexion des poignets
 hip-thrust-barre|relevé de bassin / poussée de hanche
 pont-fessier|relevé de bassin
+hip-thrust-sur-une-jambe|pont sur une jambe
 adduction-machine|adducteurs / intérieur des cuisses
 planche-copenhague|adducteurs
-abduction-machine|abducteurs / extérieur des cuisses / moyen fessier
+abduction-machine|abducteurs / extérieur des cuisses / moyen fessier / ouverture de hanches / écarteurs
 clamshell|abducteurs / moyen fessier
 marche-laterale-a-l-elastique|abducteurs / moyen fessier
 souleve-de-terre|soulevé de terre classique / soulevé de terre conventionnel
-souleve-de-terre-roumain|soulevé de terre jambes tendues
-extension-lombaire-au-banc|lombaires / banc à lombaires / chaise romaine
-superman|lombaires
+souleve-de-terre-roumain|soulevé de terre jambes tendues / stiff leg deadlift
+extension-lombaire-au-banc|lombaires / bas du dos / banc à lombaires / chaise romaine
+superman|lombaires / bas du dos
+suspension-a-la-barre|se pendre à la barre / grip
+squat-jump|squat sauté
 developpe-couche-prise-serree|couché serré
+developpe-incline-barre|couché incliné / haut des pecs
+developpe-incline-halteres|couché incliné / haut des pecs
+developpe-decline-barre|couché décliné / bas des pecs
+pompes-inclinees|pompes mains surélevées
+pompes-declinees|pompes pieds surélevés
+pompes-diamant|pompes serrées
+pompes-a-un-bras|pompes une main
 developpe-machine-convergente|chest press / presse pectoraux / développé assis
 developpe-au-sol-halteres|floor press
 ecarte-couche-halteres|pec fly / chest fly
@@ -43,35 +55,35 @@ pull-over-a-la-poulie|pull over poulie haute / tirage bras tendus
 developpe-militaire-barre|développé épaules barre / développé debout
 developpe-epaules-halteres|développé militaire haltères / développé assis haltères
 developpe-epaules-machine|développé militaire machine / presse épaules
-oiseau-halteres|arrière d'épaule / épaule arrière / deltoïde postérieur
-oiseau-machine|arrière d'épaule / épaule arrière / butterfly inversé
+oiseau-halteres|arrière d'épaule / épaule arrière / deltoïde postérieur / reverse fly
+oiseau-machine|deltoïde postérieur / reverse fly / arrière d'épaule / épaule arrière / butterfly inversé
 face-pull|tirage visage / arrière d'épaule
 elevations-frontales|avant d'épaule
 tirage-menton-prise-large|rowing menton / rowing debout / trapèzes
 shrugs-halteres|trapèzes / haussement d'épaules
-rowing-barre|rowing buste penché
+rowing-barre|rowing buste penché / rowing yates
 rowing-haltere-a-un-bras|rowing unilatéral / rowing bûcheron
-rowing-buste-appuye|rowing banc incliné / seal row
-rowing-t-bar|tbar / rowing T / landmine row
-rowing-assis-a-la-poulie|tirage horizontal / tirage poulie basse / tirage bas / rowing poulie basse / rowing horizontal / tirage assis
+rowing-buste-appuye|rowing banc incliné / rowing allongé / seal row
+rowing-t-bar|tbar / rowing T / barre T / landmine row
+rowing-assis-a-la-poulie|tirage horizontal / tirage poulie basse / tirage bas / rowing poulie basse / rowing horizontal / tirage assis / tirage triangle
 rowing-machine|tirage horizontal machine
 tirage-vertical-prise-large|tirage poulie haute / tirage haut / tirage poitrine / tirage dos / tirage nuque / lat machine
 tirage-vertical-prise-neutre|tirage prise serrée / tirage poulie haute triangle
-tractions-pronation|traction classique / traction prise large
+tractions-pronation|traction barre / traction barre fixe / traction classique / traction prise large
 tractions-supination|traction biceps / traction prise serrée
-tractions-prise-neutre|traction prise marteau
+tractions-prise-neutre|traction prise serrée / traction prise marteau
 tractions-australiennes|traction inversée / rowing inversé
 curl-pupitre|larry scott / banc scott
 curl-barre-ez|barre EZ
-curl-marteau|brachial
+curl-marteau|brachial / curl corde
 extension-triceps-a-la-poulie|triceps corde / extension triceps corde / barre triceps / poulie haute triceps
 extension-triceps-au-dessus-de-la-tete|extension nuque / triceps nuque / extension verticale triceps
 barre-au-front|extension triceps couché / triceps barre
 dips|répulsion
-marche-du-fermier|farmer walk / farmer carry / trapèzes
+marche-du-fermier|grip / farmer walk / farmer carry / trapèzes
 crunch-au-sol|abdominaux
 releve-de-jambes-suspendu|abdominaux / relevé de jambes barre / chaise romaine
-releve-de-genoux-suspendu|relevé de genoux barre / chaise romaine
+releve-de-genoux-suspendu|relevé de genoux barre / montée de genoux / chaise romaine
 roue-abdominale|roulette / roulette abdos / rouleau abdos / abdominaux
 sit-up-decline|sit up / relevé de buste
 pieds-a-la-barre|toes to bar
@@ -81,8 +93,8 @@ russian-twist|obliques / rotation russe
 essuie-glaces|obliques
 bucheron-a-la-poulie|obliques
 rotation-a-la-poulie|obliques
-chaise-au-mur|chaise
-equilibre-libre|handstand / poirier
+chaise-au-mur|chaise / squat mur
+equilibre-libre|handstand / poirier / ATR
 equilibre-ventre-au-mur|poirier au mur
 equilibre-dos-au-mur|poirier au mur
 pompes-en-equilibre-au-mur|pompes en poirier
@@ -108,6 +120,7 @@ const ABSENT = [
   ['smith', 'back-squat developpe-couche-barre developpe-militaire-barre'], ['barre guidee', 'back-squat developpe-couche-barre developpe-militaire-barre'], ['cadre guide', 'back-squat developpe-couche-barre developpe-militaire-barre'],
   ['mountain climber', 'gainage-planche marche-de-l-ours'], ['thruster', 'front-squat push-press'], ['wall ball', 'goblet-squat lancer-de-medecine-ball-au-dessus-de-la-tete'], ['rack pull', 'souleve-de-terre shrugs-halteres'],
   ['box squat', 'back-squat goblet-squat'], ['trap bar', 'souleve-de-terre squat-saute-barre-hexagonale'], ['barre hexagonale', 'souleve-de-terre squat-saute-barre-hexagonale'], ['presse mollet', 'mollets-debout mollets-assis'], ['pompe genou', 'pompes-inclinees pompes'],
+  ['squat sumo', 'goblet-squat squat-cosaque'], ['curl inverse', 'curl-barre extension-des-poignets'], ['hex bar', 'souleve-de-terre squat-saute-barre-hexagonale'], ['spider', 'curl-pupitre curl-concentre'], ['araignee', 'curl-pupitre curl-concentre'],
   ['jumping jack', 'corde-a-sauter pogo-jumps'], ['donkey kick', 'pont-fessier hip-thrust-sur-une-jambe'], ['kickback fessier', 'pont-fessier hip-thrust-sur-une-jambe pull-through-a-la-poulie'],
 ];
 // Ordre des mouvements courants après TOP
@@ -117,10 +130,15 @@ const RANG = new Map([...TOP, ...SUITE].map((id, i) => [id, i]));
 // « l » et « d » ne sont vides que devant une voyelle : « à l’élastique », mais « L-sit » et « tractions en L »
 const plein = (w, i, l) => w && !VIDE.has(w) && !(/^[ld]$/.test(w) && /^[aeiouyh]/.test(l[i + 1] || ''));
 const mots = s => s.split('-').filter(plein);
-const lit = s => mots(slug(s));
+// « une main », « un bras », « one arm » : un seul côté
+const cote = s => s.replace(/(^|-)(?:un|une|1|one|single)-(?:(bras|mains?|arm)|(?:jambes?|leg|pied))(?=-|$)/g, (_, a, b) => a + (b ? 'unbras' : 'unejambe'));
+const lit = s => mots(cote(slug(s)));
 // Sans la marque du pluriel ou du féminin : « lestées » trouve « lesté », « haltères » trouve « haltère »
-const court = w => w.length > 3 ? w.replace(/(ees?|es|[esx])$/, '') : w;
-const tient = (w, t) => t.startsWith(w) || court(w).length > 2 && t.startsWith(court(w)) && t.length - court(w).length < 4 && /^(e|s|x|es|ee|ees)?$/.test(t.slice(court(w).length));
+const COURT = new Map(), court = w => { let c = COURT.get(w); if (c === undefined) { if (COURT.size > 9999) COURT.clear(); COURT.set(w, c = w.length > 3 ? w.replace(/(ees?|ers?|es|[esx])$/, '') : w); } return c; };
+// Mots de même sens, français et anglais : un seul suffit dans le nom
+const SENS = new Map(['saut saute jump', 'releve leve raise', 'ecarte fly', 'large wide', 'explosive explosif claque plyo', 'inverse reverse', 'negatif negative excentrique', 'assiste assisted', 'etirement stretch', 'fente lunge', 'extension pushdown', 'pompe pushup', 'epaule shoulder', 'poignet wrist', 'cheville ankle', 'hanche hip', 'genou knee'].flatMap(l => { const a = l.split(' ').map(x => court(x)); return a.map(x => [x, a]); }));
+const suit = (w, t) => t.startsWith(w) || court(w).length > 2 && t.startsWith(court(w)) && t.length - court(w).length < 4 && /^(e|s|x|es|ee|ees|er)?$/.test(t.slice(court(w).length));
+const tient = (w, t) => suit(w, t) || w.length > 3 && !!SENS.get(court(w))?.includes(court(t));
 const pareil = (a, b) => a.length === b.length && a.every((w, i) => court(w) === court(b[i]));
 // Écrit comme ça se prononce, pour les fautes
 const son = w => w.replace(/ph/g, 'f').replace(/qu|q|c(?![eiyh])|ck/g, 'k').replace(/h/g, '').replace(/y/g, 'i').replace(/(.)\1/g, '$1');
@@ -129,22 +147,23 @@ const ecart = (w, t) => { if (w.length < 4) return t.startsWith(w) ? 0 : 9; cons
 
 // La demande, abréviations développées. Vide quand il n'y a rien à chercher
 // « épaulé » n'est pas « épaule » : l'accent les sépare, avant que slug() ne l'enlève
-export const demande = q => { const l = slug(q.normalize('NFC').replace(/[eé]paulé(?![a-zé])/gi, 'clean')).split('-').flatMap(w => Object.hasOwn(ABR, w) ? ABR[w].split(' ') : [w]).filter(Boolean), u = l.filter(plein); return u.length ? u : l; };
+export const demande = q => { const l = cote(slug(q.normalize('NFC').replace(/[eé]paulé(?![a-zé])/gi, 'clean'))).split('-').flatMap(w => Object.hasOwn(ABR, w) ? ABR[w].split(' ') : [w]).filter(Boolean), u = l.filter(plein); return u.length ? u : l; };
 
 const cache = new WeakMap();
 const fiche = e => {
   const k = `${e.name}|${e.en}|${e.group}`, was = cache.get(e); if (was?.k === k) return was; // un exercice perso peut changer de nom
   const noms = [e.name, ...(e.alt || e.en || '').split(' / '), ...(DIT.get(e.id) || '').split(' / ')].filter(Boolean).map(lit).filter(l => l.length);
   const g = slug(e.group || ''), plus = [...mots(g), ...(ZONE[g] || '').split(' ').filter(Boolean), ...(['pc', 'secl'].includes(e.type) ? ['leste', 'weighted'] : []), ...(e.uni ? ['unilateral'] : [])];
-  const f = { k, noms, sens: [...new Set([...noms.flat(), ...plus])], mat: (e.equip || []).flatMap(q => (MAT[q] || '').split(' ')).filter(Boolean), colle: noms.flatMap(n => n.map((_, i) => n.slice(i).join(''))) };
+  const f = { k, noms, sens: [...new Set([...noms.flat(), ...plus, ...(noms.flat().includes('unbras') ? ['bras', 'arm'] : []), ...(noms.flat().includes('unejambe') ? ['jambe', 'leg'] : [])])], mat: (e.equip || []).flatMap(q => (MAT[q] || '').split(' ')).filter(Boolean), colle: noms.flatMap(n => n.map((_, i) => n.slice(i).join(''))) };
   cache.set(e, f); return f;
 };
-// 0 nom exact, 1 tous les mots, 2 seulement le matériel, 3 et un peu plus selon les fautes de frappe, -1 rien
+// 0 nom exact, 1 tous les mots entiers, jusqu'à 1,9 quand certains ne sont que commencés, 2 seulement le matériel, 3 et un peu plus selon les fautes de frappe, -1 rien
 // connu : les mots de la demande qui existent dans la bibliothèque, donc sans faute à chercher
 export function rang(e, w, connu = []) {
   const f = fiche(e); if (f.noms.some(n => pareil(n, w))) return 0;
   const dit = (x, i) => f.sens.some(t => x.length < 2 && i < w.length - 1 ? t === x : tient(x, t)), mat = x => f.mat.some(t => tient(x, t)), un = w.join('');
-  if (w.every((x, i) => dit(x, i) || mat(x))) return w.some(dit) ? 1 : 2;
+  const net = x => f.sens.some(t => court(t) === court(x)) || f.mat.some(t => court(t) === court(x));
+  if (w.every((x, i) => dit(x, i) || mat(x))) return w.some(dit) ? 1 + .9 * w.filter(x => !net(x)).length / w.length : 2;
   if (un.length > 3 && f.colle.some(n => n.startsWith(court(un)))) return 1;
   const tout = [...f.sens, ...f.mat].filter(t => t.length > 2);
   if (un.length < 4) return -1; const n = w.reduce((s, x, i) => s + (connu[i] ? dit(x, i) || mat(x) ? 0 : 9 : Math.min(...tout.map(t => ecart(x, t)), 9)), 0);
@@ -161,14 +180,24 @@ export function trouve(q, exos, { fait = {}, ok = () => true } = {}) {
   const parGout = tri(fait);
   const connu = w.map(x => exos.some(e => { const f = fiche(e); return [...f.sens, ...f.mat].some(t => tient(x, t)); }));
   const notes = new Map(exos.map(e => [e, rang(e, w, connu)])), prend = (l, a, b) => l.filter(e => notes.get(e) >= a && notes.get(e) <= b).sort((x, y) => notes.get(x) - notes.get(y) || parGout(x, y));
-  const ici = exos.filter(ok), l = prend(ici, 0, 2); if (l.length) return { l };
-  const hors = prend(exos, 0, 1); if (hors.length) return { l: hors.slice(0, 6), hors: true };
+  const ici = exos.filter(ok), l = prend(ici, 0, 2);
+  // Un ou deux résultats, sans que ce soit un nom exact : ses voisins suivent. « traction barre » ne cache pas les tractions
+  if (l.length) return { l: l.length < 3 && w.length > 1 && notes.get(l[0]) ? [...l, ...proches().filter(e => !l.includes(e)).slice(0, 3)] : l };
+  const hors = prend(exos, 0, 1.9); if (hors.length) return { l: hors.slice(0, 6), hors: true };
+  // « kick back » pour « kickback » : deux mots voisins écrits à part
+  for (let i = 1; i < w.length; i++) { const c = w[i - 1] + w[i]; if (c.length > 4 && exos.some(e => fiche(e).sens.includes(c))) { const x = trouve([...w.slice(0, i - 1), c, ...w.slice(i + 1)].join(' '), exos, { fait, ok }); if (!x.far && !x.flou) return x; } }
   // Rien : les plus proches, d'abord ce qu'on sait remplacer, sinon les exercices qui partagent le plus de mots
   const s = w.map(court), abs = ABSENT.find(([n]) => n.split(' ').every(x => s.includes(court(x)))), reste = abs ? w.filter(x => !abs[0].split(' ').map(court).includes(court(x))) : w;
   if (abs && !reste.length) return { l: abs[1].split(' ').map(id => ici.find(e => e.id === id)).filter(Boolean), far: true };
-  if (abs) { const r = trouve(reste.join(' '), exos, { fait, ok }); return { l: r.hors ? [] : r.l.slice(0, 6), far: true }; }
+  if (abs) { const r = trouve(reste.join(' '), exos, { fait, ok }); const m = abs[1].split(' ').map(id => ici.find(e => e.id === id)).filter(Boolean), l = r.hors ? [] : r.l, deux = m.filter(e => l.includes(e)); return { l: [...new Set([...(deux.length ? deux : m), ...l])].slice(0, 6), far: true }; }
   const faute = prend(ici, 3, 4); if (faute.length) return { l: faute.slice(0, 12), flou: true };
-  const poids = w.map((x, i) => { const n = exos.filter(e => fiche(e).sens.some(t => tient(x, t))).length; return n && x.length > 2 ? (i ? 1 : 1.5) / n ** .5 : 0; }); // le premier mot dit souvent le mouvement
-  const part = ici.map(e => { const f = fiche(e); return [e, w.reduce((s, x, i) => s + (f.sens.some(t => tient(x, t)) ? poids[i] + .1 : f.mat.some(t => tient(x, t)) ? .05 : 0), 0)]; }).filter(x => x[1] > .1);
-  const haut = Math.max(...part.map(x => x[1])); return { l: part.filter(x => x[1] > haut * .6).sort((a, b) => b[1] - a[1] || parGout(a[0], b[0])).slice(0, 6).map(x => x[0]), far: true };
+  return { l: proches(), far: true };
+
+  function proches() {
+    const a = (e, x) => fiche(e).sens.some(t => tient(x, t)), poids = w.map((x, i) => { const n = exos.filter(e => a(e, x)).length; return n && x.length > 2 ? (i ? 1 : 1.5) / n ** .5 : 0; }); // le premier mot dit souvent le mouvement
+    // Le mouvement demandé ne se perd pas : « pompes lentes » ne donne que des pompes
+    const geste = w.find(x => x.length > 3 && exos.filter(e => tient(x, fiche(e).noms[0]?.[0] || '')).length > 2);
+    const part = ici.filter(e => !geste || a(e, geste)).map(e => [e, w.reduce((s, x, i) => s + (a(e, x) ? poids[i] + .1 : fiche(e).mat.some(t => tient(x, t)) ? .05 : 0), 0)]).filter(x => x[1] > .1);
+    const haut = Math.max(...part.map(x => x[1])); return part.filter(x => x[1] > haut * .6).sort((a, b) => b[1] - a[1] || parGout(a[0], b[0])).slice(0, 6).map(x => x[0]);
+  }
 }
