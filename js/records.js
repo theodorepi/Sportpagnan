@@ -71,6 +71,9 @@ export function escalier(r, today) {
   return s.map(x => ({ x: t1 > t0 ? (+kdate(x.d) - t0) / (t1 - t0) : 0, y: hi > lo ? (r.low ? hi - x.v : x.v - lo) / (hi - lo) : 1 }));
 }
 
+// Trop de marches dans une petite carte : les plus petites se fondent dans la suivante
+export function simple(p, n) { p = [...p]; while (p.length > n) { let k = 1; for (let i = 2; i < p.length - 1; i++) if (p[i + 1].y - p[i - 1].y < p[k + 1].y - p[k - 1].y) k = i; p.splice(k, 1); } return p; }
+
 // ---------- La prochaine marche : petite, ronde, et seulement si elle a un sens. pas : plus petit écart de charge
 const GR = ['', 'a', 'a+', 'b', 'b+', 'c', 'c+'], T_PAS = { t1: 5, t5: 15, t10: 30, 't21.0975': 60, 't42.195': 120, mark: 60 };
 const plusBas = (v, p) => { let n = Math.floor(v / p) * p; while (v - n < v * .004) n -= p; return n; };

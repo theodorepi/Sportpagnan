@@ -1,5 +1,5 @@
 // Les sept styles d'image à partager. draw(canvas, o, p) dessine tout ; rien d'autre ne sort d'ici.
-// o : contenu { sols, sol (images des sols), kick, title, sub, stats [[valeur, nom]], rows [[nom, valeur, part?]], log, parts, el, sets, balls, score, bars, min, plan, pas (marches d'un record, de 0 à 1) }
+// o : contenu { sols, sol (images des sols), kick, title, sub, stats [[valeur, nom]], rows [[nom, valeur, part?]], log, parts, el, sets, balls, score, bars, min, plan, pas (marches d'un record, de 0 à 1), nuit (sol presque noir, à éclaircir) }
 // p : réglages { s style, fmt, c couleur, det, hero rang du chiffre en avant, photo, cad cadrage de 0 à 1 }
 import { place } from './traces.js';
 const SER = 'Newsreader, Georgia, serif', SAN = '"Instrument Sans", system-ui, sans-serif', BL = '#ffffff';
@@ -54,6 +54,16 @@ export function draw(cv, o, p) {
   const combien = (l, max) => l.length > max ? [...l.slice(0, max - 1), [`et ${l.length - max + 1} autres`, '']] : l;
   // Lignes du détail, séparées par un filet, la dernière posée en yb. Rend le haut du bloc
   const lignes = (l, x, yb, w, pas, s, A) => { if (!l.length) return yb; l.forEach(([n, v], i) => { const y = yb - (l.length - 1 - i) * pas, vs = tient(v || '', s, 600, w * .6), vw = v ? larg(v, vs, 600) : 0; if (v) tx(v, x + w, y, vs, 600, A.tac, 'right'); lig(n, x, y, s, 500, v ? A.ink : A.mut, w - vw - 30, s - 6); if (i) rect(A.lo, x, y - pas + pas * .36, w, 2); }); return yb - (l.length - 1) * pas - s; };
+  // Un record : le chiffre en très grand, et dessous chaque fois où il a été battu, une marche dans la matière du sol
+  const escalier = () => {
+    const [v, n] = st[0], [, a, u = ''] = v.match(/^(.*\d)\s(\D+)$/) || [0, v], zones = []; let y = top + 58, s = story ? 400 : 360; rect(C.bg, 0, 0, W, H); lig(title, M, y, 78, 400, C.ink, LW - 240, 44); marque(W - M, y, C.mut, 'right');
+    const lu = () => u ? larg(u, s * .3, 400) + s * .09 : 0; while (s > 90 && larg(a, s, 400) + lu() > LW) s -= 4; y += 72 + s * .72; const w = larg(a, s, 400); tx(a, M - s * .03, y, s, 400, C.ink); if (u) tx(u, M + w + s * .06, y, s * .3, 400, C.mut); const sol0 = y + 56;
+    y += /,/.test(a) ? 74 + s * .1 : 74; const l1 = n && n !== 'Record' ? `${n}, ${date[0].toLowerCase()}${date.slice(1)}` : date; lig(l1, M, y, 36, 500, C.mut, LW); zones.push([M + larg(l1, 36, 500), y]);
+    if (p.det && st.length > 1) { let x = M; y += 128; st.slice(1).forEach(([v, n]) => { tx(v, x - 2, y, 80, 400, C.ink); tx(n, x, y + 48, 30, 500, C.mut); x += Math.max(larg(v, 80, 400), larg(n, 30, 500)) + 64; }); zones.push([x - 64, y + 48]); }
+    // L'escalier monte aussi haut que le texte le laisse passer
+    const pied = story ? 330 : 120, q = o.pas; let h0 = sol0; const Y = v => h0 + (H - pied - h0) * (1 - v); while (h0 < H - pied - 160 && zones.some(([x, b]) => q.some(m => m.x * W < x + 40 && Y(m.y) < b + 56))) h0 += 10;
+    g.save(); g.beginPath(); g.moveTo(0, H); g.lineTo(0, Y(q[0].y)); q.slice(1).forEach((m, i) => { g.lineTo(m.x * W, Y(q[i].y)); g.lineTo(m.x * W, Y(m.y)); }); g.lineTo(W, Y(q.at(-1).y)); g.lineTo(W, H); g.closePath(); g.clip(); sols(0, h0, W, H - h0); if (o.nuit) { g.globalCompositeOperation = 'lighten'; rect('#474b57', 0, h0, W, H - h0); } g.restore();
+  };
   const S = {
     // Le sol du sport en grand, une étiquette dessous
     terrain() {
@@ -77,11 +87,9 @@ export function draw(cv, o, p) {
     },
     // La séance devient le dessin
     dessin() {
+      if (o.pas?.length) return escalier();
       rect(C.bg, 0, 0, W, H); const E = C.ac, y = titre(M, top, LW, story ? 150 : 128, C.ink, 2) + 64, y1 = bas - 70; lig(date, M, y, 34, 500, C.mut, LW - 210); marque(W - M, y, C.mut, 'right');
-      if (o.pas?.length) {
-        // Un record : chaque marche est une fois où il a été battu, dans la matière du sol
-        chif(p.det ? st : st.slice(0, 1), M, y + (story ? 330 : 290), LW, p.det ? 132 : 230, C.ink, C.mut); const h0 = y + (story ? 330 : 290) + 90, h = H - h0 - (story ? 330 : 130), Y = v => h0 + h * (1 - v); g.save(); g.beginPath(); g.moveTo(0, H); g.lineTo(0, Y(o.pas[0].y)); o.pas.slice(1).forEach((q, i) => { g.lineTo(q.x * W, Y(o.pas[i].y)); g.lineTo(q.x * W, Y(q.y)); }); g.lineTo(W, Y(o.pas.at(-1).y)); g.lineTo(W, H); g.closePath(); g.clip(); sols(0, h0, W, H - h0); g.restore();
-      } else if (map || o.el?.length > 1) {
+      if (map || o.el?.length > 1) {
         const el = o.el?.length > 1 ? o.el : null, pied = story ? 700 : 480, d = E === BL ? C.ink : C.bg; let fin = bas - 230;
         if (el) { const h = map ? story ? 330 : 230 : H - pied - y - 90, lo = Math.min(...el), k = h / (Math.max(...el) - lo || 1), hb = H - pied; g.beginPath(); g.moveTo(0, H); el.forEach((v, i) => g.lineTo(i * W / (el.length - 1), hb - (v - lo) * k)); g.lineTo(W, H); g.closePath(); g.fillStyle = E; g.fill(); fin = hb - h; }
         trait(M + 70, y + 50, LW - 140, fin - y - 70, C.ink, 9); chif(p.det ? st : st.slice(0, 1), M, bas, LW, p.det ? 112 : 200, el ? d : C.ink, el ? d : C.mut);

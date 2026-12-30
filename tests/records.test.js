@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { battu, chemin, escalier, marche, marches, monte, note, ofExo, ofSport, ofTest, phares } from '../js/records.js';
+import { battu, chemin, escalier, marche, marches, monte, note, ofExo, ofSport, ofTest, phares, simple } from '../js/records.js';
 import { demo } from '../js/demo.js';
 import { EXOS } from '../js/exos.js';
 import { SPORTS } from '../js/sports.js';
@@ -44,3 +44,6 @@ test('l’escalier monte toujours, même pour un temps qui baisse', () => {
   assert.deepEqual(escalier({ steps: [{ v: 5, d: T }] }, T), [{ x: 0, y: 1 }]); assert.deepEqual(marches([]), []);
 });
 test('tests physiques et sport sans activité', () => { assert.equal(ofTest({ k: 'detente', name: 'D', unit: 'cm', d: 0 }, [], T), null); assert.deepEqual(ofSport([], sp('running'), T), []); });
+test('records : une petite carte garde les plus grandes marches, la première et la dernière', () => {
+  const p = [0, .1, .12, .5, .55, .9, 1].map((y, i) => ({ x: i / 6, y })); const s = simple(p, 4); assert.equal(s.length, 4); assert.equal(s[0], p[0]); assert.equal(s.at(-1), p.at(-1)); assert.ok(s.every((q, i) => !i || q.y > s[i - 1].y)); assert.equal(p.length, 7); assert.deepEqual(simple(p.slice(0, 1), 4), p.slice(0, 1));
+});
