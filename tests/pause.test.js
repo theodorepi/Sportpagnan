@@ -30,6 +30,7 @@ test('pause : programme de la personne, une pause courte saute la séance, une l
   assert.deepEqual(go('2027-01-12', '2027-01-15'), [['01-06', '01-20', '01-27'], ['01-10', '01-24', '01-31'], '01-11', []]);
   assert.deepEqual(go('2027-01-11', '2027-01-20'), [['01-06', '01-27'], ['01-10', '01-24', '01-31'], '01-11', ['i1']]); // dix jours : une semaine, et le mercredi encore pris est sauté
   assert.deepEqual(go('2027-01-11', '2027-01-17', '2027-01-21'), [['01-06', '01-27'], ['01-10', '01-24', '01-31'], '01-11', ['i1']]); // après coup, rien dans le passé
+  { const s = perso(); s.events[0].feel = 3; s.events = s.events.filter(e => e.id[0] === 'i'); const o = snap(s); P.declare(s, { id: 'p', from: '2027-01-14', to: '2027-01-19' }, ctx('2027-01-14')); assert.equal(snap(s), o); } // six jours entre deux mercredis : rien n'est manqué, rien ne bouge
   const s = perso(); P.declare(s, { id: 'p', from: '2027-01-06', to: '2027-01-07' }, ctx('2027-01-05')); assert.deepEqual([of(s, 'i')[0], of(s, 'l')[0], s.events.length], ['01-13', '01-17', 6]); // pas commencé : il attend
 });
 test('pause : retirée des jours plus tard, après des séances notées', () => {
@@ -71,6 +72,10 @@ test('pause : deux pauses qui se touchent n’en font qu’une, dans les deux se
   }
   const s = force(), was = snap(s), c = ctx('2027-01-04'); P.declare(s, { id: 'a', from: '2027-01-05', to: '2027-01-07' }, c); P.declare(s, { id: 'b', from: '2027-01-20', to: '2027-01-22' }, c); assert.equal(s.paus.length, 2);
   P.declare(s, { id: 'a' }, c); assert.deepEqual(s.paus.map(p => p.id), ['b']); P.declare(s, { id: 'b' }, c); assert.equal(snap(s), was);
+});
+test('pause : oubliée puis notée pendant une autre pause, rien ne retombe dans celle en cours', () => {
+  const s = perso(), c = ctx('2027-01-22'); P.declare(s, { id: 'a', from: '2027-01-21', to: '2027-01-25' }, ctx('2027-01-19')); P.declare(s, { id: 'b', from: '2027-01-17', to: '2027-01-17' }, c);
+  assert.deepEqual(s.paus.map(p => p.id), ['b', 'a']); assert.ok(!s.events.some(e => e.date >= c.today && P.on(s.paus, e.date)));
 });
 test('pause : programme ajouté ou séance commencée pendant la pause', () => {
   const s = st({ paus: [{ id: 'p', from: '2027-01-04', to: '2027-01-08', pl: [], ev: [], mv: [], pf: {} }] }), f = force(); s.plan = f.plan; s.prog = f.prog; s.plan[3].x = 1;

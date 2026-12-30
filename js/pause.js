@@ -18,13 +18,13 @@ const asc = (a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : 0, back = (p,
 const shift = (o, p, n) => { if (n > 0) { o.from = addDays(o.from, 7 * n); p.pf[o.id] = (p.pf[o.id] || 0) + n; } };
 /* Modèle tout prêt : les séances se suivent, chacune prend la place de la suivante et la fin recule d'autant.
    Programme de la personne : la semaine type ne se défait pas. Il recule d'un nombre entier de semaines, au plus près de la durée de la pause : aucune en dessous de quatre jours, une de quatre à dix.
-   Ce qui tombe encore dans la pause est sauté. Un programme pas encore commencé attend la reprise, sans rien sauter. Rend les séances sautées. */
+   Aucune séance dans la pause : rien ne bouge. Ce qui tombe encore dans la pause est sauté. Un programme pas encore commencé attend la reprise, sans rien sauter. Rend les séances sautées. */
 function slide(s, p, c) {
   const min = back(p, c), all = todo(s, c, p.from).filter(x => x.pg).sort(asc), skip = new Set();
   for (const o of s.prog) {
     const f = all.filter(x => x.pg === o.id); if (!f.length) continue;
     if (!o.days.length) {
-      const neuf = ![...s.plan, ...s.events].some(x => x.pg === o.id && c.done(x)), n = neuf ? Math.max(0, Math.ceil(span(f[0].date, min) / 7)) : Math.round((span(p.from, p.to) + 1) / 7);
+      const neuf = ![...s.plan, ...s.events].some(x => x.pg === o.id && c.done(x)), n = neuf ? Math.max(0, Math.ceil(span(f[0].date, min) / 7)) : f.some(x => x.date >= p.from && x.date <= p.to) ? Math.round((span(p.from, p.to) + 1) / 7) : 0;
       for (const x of f) { const d = addDays(x.date, 7 * n); if (d >= min) add(p, x, d); else if (n || d <= p.to) skip.add(x); }
       shift(o, p, n); continue;
     }
@@ -56,13 +56,13 @@ export const forget = (s, o) => { const ids = new Set([...s.plan, ...s.events].f
 const touch = (a, b) => a.from <= addDays(b.to, 1) && b.from <= addDays(a.to, 1);
 /* Déclare une pause (n : { id, from, to, keep }), ou change celle qui a cet id. Deux pauses qui se touchent n'en font qu'une. n.to vide : la pause disparaît.
    Pause retirée après son début : les séances de programme qui restaient à faire repartent d'aujourd'hui, elles ne retombent pas dans le passé.
-   Les pauses posées après sont levées puis remises, pour que chacune parte du bon planning. Rend la pause obtenue. */
+   Les pauses qui suivent sont levées puis remises dans l'ordre des dates, pour que chacune parte du bon planning. Rend la pause obtenue. */
 export function declare(s, n, c) {
   const old = s.paus.find(p => p.id === n.id), z = n.to && { id: n.id, from: n.from, to: n.to, ...(n.keep && { keep: 1 }) }, gone = new Set(old ? [old] : []);
   if (z) for (let again = true; again;) { again = false; for (const p of s.paus) if (!gone.has(p) && touch(p, z)) { gone.add(p); again = true; if (p.from < z.from) z.from = p.from; if (p.to > z.to) z.to = p.to; } }
-  const i = s.paus.findIndex(p => gone.has(p)), tail = i < 0 ? [] : s.paus.slice(i); [...tail].reverse().forEach(p => lift(s, p, c));
-  tail.filter(p => !gone.has(p)).forEach(p => put(s, p, c)); if (z) put(s, z, c);
+  const i = s.paus.findIndex(p => gone.has(p) || z && p.from > z.from), tail = i < 0 ? [] : s.paus.slice(i); [...tail].reverse().forEach(p => lift(s, p, c));
   if (!z && old && old.from < c.today) slide(s, { from: old.from, to: old.to < c.today ? old.to : addDays(c.today, -1), mv: [], pf: {} }, c);
+  [...tail.filter(p => !gone.has(p)), ...(z ? [z] : [])].sort((a, b) => a.from < b.from ? -1 : 1).forEach(p => put(s, p, c));
   return z || null;
 }
 // Programme ajouté ou refait pendant une pause, ou avant : ses séances glissent aussi
