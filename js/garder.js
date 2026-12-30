@@ -53,9 +53,10 @@ const ok = g => !!g && id(g.l) && id(g.t) && its(g.de) && its(g.a) && Array.isAr
 export const etat = (g, l, t) => !ok(g) || g.l !== l || !t || g.t !== t.id ? '' : j(t.items) === j(g.de) ? 'a' : j(t.items) === j(g.a) ? 'g' : '';
 export const bascule = (g, l, t) => { const e = etat(g, l, t); if (e) t.items = cp(e === 'a' ? g.a : g.de); return e; };
 
-export function bloc(g, l, t, { nom, btn, pl }) {
+// Une seule ligne sous les chiffres. Collée au bas de l'écran tant que des records la poussent dessous (style.css)
+export function bloc(g, l, t, { nom, pl }, max = 2) {
   const e = etat(g, l, t); if (!e) return '';
-  const ligne = ([k, x, y, z]) => k === 'r' ? [nom(x), `à la place de ${nom(y)}${z ? `, ${pl(z, 'série')}` : ''}`] : k === 'n' ? [nom(x), `${pl(y, 'série')} au lieu de ${z}`] : [nom(x), `en plus, ${pl(y, 'série')}`];
-  return `<section class="gard"><h2>${e === 'a' ? 'Garder ces changements ?' : 'Gardé pour la prochaine fois'}</h2><ul>${g.r.map(x => x[0] === 's' ? [x.slice(1).map(nom).join(' + '), 'en superset'] : ligne(x)).map(([a, b]) => `<li><b>${a}</b><span>${b}</span></li>`).join('')}</ul>
-    ${e === 'a' ? btn('garder', 'Garder pour la prochaine fois', 'soft') : `<div class="two">${btn('garder', 'Annuler', 'soft')}${btn('go', 'Voir la séance', 'soft', `data-to="seance-${t.id}"`)}</div>`}</section>`;
+  const ser = k => pl(k, 'série').replace(' ', '\u00a0'), txt = ([k, x, ...y]) => k === 's' ? `${[x, ...y].map(nom).join(' + ')} en superset` : k === 'r' ? `${nom(x)} à la place de ${nom(y[0])}${y[1] ? `, ${ser(y[1])}` : ''}` : k === 'n' ? `${nom(x)} : ${ser(y[0])} au lieu de ${y[1]}` : `${nom(x)} en plus, ${ser(y[0])}`;
+  const n = g.r.length > max + 1 ? max : g.r.length, reste = g.r.length - n;
+  return `<section class="gard"><div><h2>${e === 'a' ? 'La prochaine fois aussi ?' : 'Gardé pour la prochaine fois'}</h2>${g.r.slice(0, n).map(x => `<p>${txt(x)}</p>`).join('')}${reste ? `<p>Et ${reste} autres changements</p>` : ''}</div><button data-a="garder">${e === 'a' ? 'Garder' : 'Annuler'}</button></section>`;
 }

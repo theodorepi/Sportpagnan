@@ -51,3 +51,7 @@ test('garder : proposer, garder, annuler ; rien si la séance type a changé ou 
   K.bascule(g, 'l1', t); assert.deepEqual(t.items, a0); t.items[0].rest = 1; assert.equal(K.etat(g, 'l1', t), ''); assert.equal(K.bascule(g, 'l1', t), '');
   for (const f of [undefined, null, 3, { ...g, a: [{ ex: '<b>' }] }, { ...g, r: [['r', '<img>']] }]) assert.equal(K.etat(f, 'l1', { ...t, items: a0 }), '');
 });
+test('garder : la ligne de fin tient en deux changements, le reste est compté', () => {
+  const t = { id: 'push', items: [] }, x = n => ({ l: 'l1', t: 'push', de: [], a: [], r: Array.from({ length: n }, (_, k) => ['a', 'dips', k + 1]) }), b = (g, l = 'l1') => K.bloc(g, l, t, { nom: i => i, pl: (n, w) => `${n} ${w}` });
+  assert.equal(b(x(1), 'l2'), ''); assert.equal(b(x(3)).match(/<p>/g).length, 3); assert.match(b(x(5)), /Et 3 autres changements/); assert.match(b(x(1)), /dips en plus, 1\u00a0série/);
+});
