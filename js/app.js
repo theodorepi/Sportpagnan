@@ -209,7 +209,7 @@ function weekPanel(k) {
   return rows && `<section class="pan"><button class="ph2" data-a="go" data-to="semaine-${wk}"><h2>Cette semaine</h2><span>${tot ? L.dur(tot) : '0 min'}</span></button><ul class="wk3">${rows}</ul></section>`;
 }
 // Accueil : la journée seulement. Ressenti, séance du jour, le reste du jour, puis un message au plus
-const XP = expressUI({ S: () => S, spOf, today, agRow: (...a) => agRow(...a), evName, dayTxt, feelBar: (...a) => feelBar(...a), btn, esc, head, pl, dur: L.dur, save, render: () => render(), open, close, draw: () => drawSheet(), undoable, toast, sans: id => evSans(id), log: d => openLog(S.events.find(e => e.id === d.id).sp || 'volley', { id: d.id }) });
+const XP = expressUI({ S: () => S, spOf, today, agRow: (...a) => agRow(...a), evName, dayTxt, feelBar: (...a) => feelBar(...a), btn, esc, head, pl, dur: L.dur, save, render: () => render(), open, close, draw: () => drawSheet(), undoable, toast, sans: id => evSans(id), ed: d => A.evEd(d), log: d => openLog(S.events.find(e => e.id === d.id).sp || 'volley', { id: d.id }) });
 function homeBar(k, nx) {
   const maj = majBar(); if (maj) return maj;
   const l = XP.barre(); if (l) return l; // un oubli de plus de deux jours attend derrière le reste
@@ -234,7 +234,7 @@ function vHome() {
   let h;
   if (v) h = box('muscu', esc(v.name), `En cours, ${v.circ ? circTxt(v.circ) : pl(v.items.flatMap(i => i.sets).filter(s => s.ok).length, 'série validée', 'séries validées')}`, `<div class="ha">${btn('go', `${ic('play')}Reprendre`, 'go', 'data-to="live"')}</div>`);
   else if (r) h = box(r.sp, esc(r.name), `En cours, ${r.done ? 'terminée, à noter' : `étape ${Math.min(r.n + 1, SQ.flat(r).length)} sur ${SQ.flat(r).length}`}`, `<div class="ha">${btn('go', `${ic('play')}Reprendre`, 'go', 'data-to="guide"')}</div>`);
-  else if (one?.done) h = box(one.e.sp || 'volley', esc(one.name), `C’est noté · ${evDur(one.e)}`, XP.suite(one.e));
+  else if (one?.done) h = box(one.e.sp || 'volley', esc(one.name), `C’est noté · ${evDur(one.e)}`, XP.suite(one.e, 1));
   else if (one?.p) {
     const t = tpl(one.p.tpl);
     h = box('muscu', esc(t.name), [one.p.h, summary(t).replace(/ · (environ )?/, ', ')].filter(Boolean).join(' · '), `<ul class="xo">${t.items.slice(0, 3).map(i => `<li><span>${esc(exo(i.ex).name)}</span><span>${itemTxt(t, i, exo(i.ex)).split(' · ')[0].replace(/(\d) à (\d)/, '$1-$2')}</span></li>`).join('')}</ul>${t.items.length > 3 ? `<p class="mr">${t.items.length > 4 ? `et ${t.items.length - 3} autres` : 'et un autre'}</p>` : ''}<div class="ha">${btn('start', `${ic('play')}Commencer`, 'go', `data-id="${t.id}" data-plan="${one.p.id}"`)}${btn('plan', 'Voir', 'ghost', `data-id="${one.p.id}"`)}</div>`);

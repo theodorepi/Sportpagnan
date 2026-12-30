@@ -21,7 +21,7 @@ export function couper(ms, k) {
   return { av, no: no.reverse(), pa: l.filter(m => !av.includes(m) && !no.includes(m)).reverse() };
 }
 
-// u : S(), spOf, today, agRow, evName, dayTxt, feelBar, btn, esc, head, pl, dur, save, render, open, close, draw, undoable, toast, sans(id) retire du calendrier, log(d) le formulaire
+// u : S(), spOf, today, agRow, evName, dayTxt, feelBar, btn, esc, head, pl, dur, save, render, open, close, draw, undoable, toast, sans(id) retire du calendrier, log(d) le formulaire, ed(d) pour modifier
 export function expressUI(u) {
   let X = null, non = new Set(), feuille = null; // X : { id, own avant l'appui, big carte du jour } ; non : séances décochées
   addEventListener('hashchange', () => { X = null; });
@@ -40,8 +40,8 @@ export function expressUI(u) {
   return {
     rapide: e => rapide(e, sp(e)), couper, ouvrir, la,
     big: its => X?.big && its.find(i => la(i.e)),
-    // Sous la ligne qui vient d'être confirmée
-    suite: e => la(e) ? `<div class="xf"><p>Comment c’était ?<button class="lk" data-a="xfNo">Annuler</button></p>${u.feelBar('xfFeel', e.feel)}</div>` : '',
+    // Sous la ligne qui vient d'être confirmée. big : la carte du jour ne s'ouvre pas, « Préciser » mène au formulaire (type, durée, photos)
+    suite: (e, big) => la(e) ? `<div class="xf"><p>Comment c’était ?<span>${big ? `<button class="lk" data-a="xfEd" data-id="${e.id}">Préciser</button>` : ''}<button class="lk" data-a="xfNo">Annuler</button></span></p>${u.feelBar('xfFeel', e.feel)}</div>` : '',
     // Noté par erreur et vu trop tard : une séance prévue, sans ressenti ni photo, peut redevenir à faire
     remet: e => !!e.ok && !e.feel && !e.ph?.length && !e.hr && !!(e.auto || e.serie || e.pg) && rapide(e, sp(e)) && e.date >= addDays(u.today(), -JOURS_OUBLI),
     // vieux : aussi quand le dernier oubli a plus de deux jours
@@ -51,11 +51,12 @@ export function expressUI(u) {
       return `<section class="pan"><h2>${ici ? 'C’est noté' : n > 1 ? `${n} ${motDe(l, u.spOf)} à confirmer` : 'À confirmer'}</h2><ul>${rang(ici || l[0])}</ul>${ici ? n ? `<div class="lks">${lk('late', `Encore ${n} à confirmer`)}</div>` : '' : n > 1 ? `<div class="lks">${l.every(e => rapide(e, sp(e))) ? lk('xfAll', 'Tout est fait') : ''}${lk('late', `Voir les ${n}`)}</div>` : rapide(l[0], sp(l[0])) ? `<div class="lks">${lk('evNo', 'Pas fait', `data-id="${l[0].id}"`)}</div>` : ''}</section>`;
     },
     A: {
-      logEv: d => { const e = ev(d.id); if (!e || !rapide(e, sp(e)) || tropTot(e, Date.now())) return u.log(d); X = { id: e.id, own: e.own, big: !!d.b, t: performance.now() }; e.ok = true; e.own = true; u.save(); u.close(); u.render(); if (!document.querySelector('main .xf')) u.toast('C’est noté.', '<button data-a="xfNo">Annuler</button>'); },
+      logEv: d => { const e = ev(d.id); if (!e) /* retirée depuis dans une autre fenêtre */ return u.render(); if (!rapide(e, sp(e)) || tropTot(e, Date.now())) return u.log(d); X = { id: e.id, own: e.own, big: !!d.b, t: performance.now() }; e.ok = true; e.own = true; u.save(); u.close(); u.render(); if (!document.querySelector('main .xf')) u.toast('C’est noté.', '<button data-a="xfNo">Annuler</button>'); },
       xfFeel: d => { if (X && performance.now() - X.t < 400) return; /* double appui sur « C'est fait » */ const e = X && ev(X.id); X = null; if (e) { e.feel = +d.v; u.save(); } u.render(); },
       xfNo: () => { const e = X && ev(X.id), vu = document.querySelector('main .xf'); if (e) defait(e, X.own); X = null; u.save(); u.render(); if (!vu) u.toast('Annulé.'); },
+      xfEd: d => { X = null; u.render(); u.ed(d); },
       evNo: d => { u.close(); u.undoable('Retiré du calendrier.', () => u.sans(d.id)); },
-      xfRe: d => { u.close(); u.undoable('Remise à faire.', () => defait(ev(d.id))); },
+      xfRe: d => { const e = ev(d.id); u.close(); if (e) u.undoable('Remise à faire.', () => defait(e, true)); },
       xfAll: () => { const l = liste().filter(e => rapide(e, sp(e))); u.undoable(`${u.pl(l.length, 'séance notée', 'séances notées')}.`, () => l.forEach(e => { e.ok = true; e.own = true; })); },
       xfOk: () => { const l = liste().filter(e => rapide(e, sp(e))), oui = l.filter(e => !non.has(e.id)).map(e => e.id), no = l.filter(e => non.has(e.id)).map(e => e.id); u.close(); u.undoable([oui.length && u.pl(oui.length, 'séance notée', 'séances notées'), no.length && u.pl(no.length, 'retirée du calendrier', 'retirées du calendrier')].filter(Boolean).join(', ') + '.', () => { oui.forEach(i => { const e = ev(i); if (e) e.ok = e.own = true; }); no.forEach(u.sans); }); },
     },
