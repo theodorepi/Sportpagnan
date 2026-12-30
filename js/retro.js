@@ -24,7 +24,7 @@ const recTxt = (m, v) => `${nf(v, METRICS[m].d ?? 1)} ${METRICS[m].unit}`;
 export function build(all, year, today, x, opt = {}) {
   const b = bounds('year', year), src = reels(all), demo = src.some(a => (a.l || a.e).demo), r = recap(src.filter(a => a.date <= today), b.from, b.to); if (!r.n) return null;
   const list = [...r.list].sort((p, q) => p.date < q.date ? -1 : p.date > q.date ? 1 : p.o - q.o), sp = span(list, year, today), court = sp.days <= 120, sols = r.by.slice(0, 5).map(o => x.sol(o.sp)), t = temps(r.min), out = [], add = (k, alt, o) => out.push({ k, alt, ...o });
-  const sport = o => ({ sp: x.sol(o.sp), name: x.name(o.sp), c: x.tint(o.sp) }), run = weekRuns(list.map(a => a.date), sp.to).best;
+  const sport = o => ({ sp: x.sol(o.sp), name: x.name(o.sp), c: x.tint(o.sp) }), run = weekRuns(list.map(a => a.date), sp.to, x.off).best;
   const kick = court ? 'Mon sport en' : 'Mon année de sport', sub = demo ? 'Données d’exemple' : sp.txt;
   add('une', `${kick} ${year}. ${sub}.`, { year, kick, sub, sols });
   if (r.min) add('temps', `${t.join(' ')}, ${s(r.n, 'activité')}, ${s(r.days, 'jour actif', 'jours actifs')}.`, { sp: sols[0], v: t[0], u: t[1], stats: [[nf(r.n, 0), r.n < 2 ? 'activité' : 'activités'], [nf(r.days, 0), r.days < 2 ? 'jour actif' : 'jours actifs'], ...(r.long.min && r.n > 2 ? [[dur(r.long.min), 'la plus longue']] : [])] });

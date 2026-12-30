@@ -8,6 +8,7 @@ import { PROGS, okProg } from './programmes.js';
 import { okPlan } from './plans.js';
 import { okHr } from './cardio.js';
 import { okObj } from './bilans.js';
+import { okPause } from './pause.js';
 import { okDefi } from './defis.js';
 import { okMat } from './forme.js';
 import { ZONES, okGene } from './gene.js';
@@ -25,6 +26,7 @@ const fresh = () => ({
   defis: [], // défis entre amis, voir defis.js
   mat: [], // sommeil, courbatures et énergie du jour, voir forme.js
   gene: [], // gênes et blessures signalées, voir gene.js : ne quitte jamais le téléphone hors sauvegarde
+  paus: [], // pauses déclarées et ce qu'elles ont retiré du planning, voir pause.js
   goals: [], tv: 2, // version des séances modèles
   set: { sound: true, vib: true, step: 2.5, equip: null, bar: 20, plates: [25, 20, 15, 10, 5, 2.5, 1.25], reach: 0, team: '', rir: true, voice: false, vol: 1, fcm: 0, bg: 'mix' }, saved: 0,
 });
@@ -46,6 +48,7 @@ export function mend(s) {
   if (!obj(s.run) || !Array.isArray(s.run.b)) s.run = null;
   if (!obj(s.season) || !obj(s.season.days)) s.season = null;
   keep('logs', l => typeof l.t === 'number'); keep('plan', p => jour(p.date)); keep('events', e => jour(e.date)); keep('meas', m => jour(m.d) && typeof m.v === 'number');
+  keep('paus', p => (p.pl ??= [], p.ev ??= [], p.mv ??= [], p.pf ??= {}, okPause(p))); s.paus.forEach(p => p.ev.forEach(e => fill(e, DEF.events)));
   for (const k in DEF) s[k].forEach(x => fill(x, DEF[k]));
   keep('seqs', q => Array.isArray(q.b) && q.b.every(b => obj(b) && Array.isArray(b.st) && b.st.every(obj))); keep('obj', okObj); keep('gene', g => Object.hasOwn(ZONES, g.z) && jour(g.d)); keep('mat', m => jour(m.d));
   keep('goals', g => text(g.key) && jour(g.by) && (g.kind === 'meas' ? TESTS.some(q => q.k === g.key) : Object.hasOwn(METRICS, g.m))); keep('prog', x => jour(x.from) && [...PROGS, ...s.pgs].some(p => p.id === x.p));
@@ -115,12 +118,12 @@ export const isBackup = o => {
   const circ = c => c === undefined || (!!c && Object.hasOwn(CIRC, c.m) && [c.rounds, c.on, c.off, c.pause].every(n => Number.isInteger(n) && n >= 0 && n <= 600) && c.rounds > 0 && c.on > 0);
   const its = l => arr(l) && l.every(i => id(i.ex) && [i.sets, i.lo, i.hi, i.rest].every(num) && (i.ef === undefined || okEf(i.ef)));
   const fin = f => f === undefined || (!!f && !!f.circ && circ(f.circ) && its(f.items));
-  return !!o && o.v === 1 && arr(o.tpls) && arr(o.logs) && arr(o.plan) && arr(o.custom) &&
+  return !!o && o.v === 1 && (o.paus === undefined || (arr(o.paus) && o.paus.every(okPause))) && arr(o.tpls) && arr(o.logs) && arr(o.plan) && arr(o.custom) &&
     o.tpls.every(t => id(t.id) && circ(t.circ) && str(t.name) && its(t.items) && fin(t.fin)) &&
     o.logs.every(l => id(l.id) && circ(l.circ) && circ(l.fin) && str(l.name) && typeof l.t === 'number' && arr(l.items) && l.items.every(i => id(i.ex) && (i.ef === undefined || okEf(i.ef)) && arr(i.sets) && i.sets.every(set))) &&
-    o.plan.every(p => id(p.id) && /^\d{4}-\d\d-\d\d$/.test(p.date) && (p.h === undefined || /^(\d\d:\d\d)?$/.test(p.h))) &&
+    [...o.plan, ...(o.paus ?? []).flatMap(p => p.pl)].every(p => id(p.id) && /^\d{4}-\d\d-\d\d$/.test(p.date) && (p.h === undefined || /^(\d\d:\d\d)?$/.test(p.h))) &&
     o.custom.every(e => id(e.id) && str(e.name) && str(e.group) && arr(e.equip) && e.equip.every(id) && ['kg', 'pc', 'rep', 'sec', 'secl', 'cm', 'cht'].includes(e.type)) &&
-    (o.events ?? []).every(e => id(e.id) && day(e.date) && ['entr', 'match'].includes(e.kind) && typeof e.min === 'number' && typeof e.feel === 'number' &&
+    [...(o.events ?? []), ...(o.paus ?? []).flatMap(p => p.ev)].every(e => id(e.id) && day(e.date) && ['entr', 'match'].includes(e.kind) && typeof e.min === 'number' && typeof e.feel === 'number' &&
       (e.sp === undefined || e.sp === '' || id(e.sp)) && [e.km, e.dp, e.src, e.rk, e.of].every(n => n === undefined || num(n)) && [e.name, e.wo, e.ty, e.gr, e.cat, e.aim, e.fm].every(x => x === undefined || str(x)) && (e.nb === undefined || num(e.nb)) && (e.laps === undefined || (arr(e.laps) && e.laps.every(x => !!x && str(x.t) && [x.s, x.ok, x.ko].every(n => n === undefined || num(n))))) && (e.hr === undefined || okHr(e.hr)) && (e.tr === undefined || okTr(e.tr)) && (e.el === undefined || (arr(e.el) && e.el.length > 1 && e.el.length <= 80 && e.el.every(num))) && (e.url === undefined || /^https:\/\//.test(e.url))) &&
     (!o.sports || (arr(o.sports) && o.sports.every(x => x === '' || id(x)))) && (o.mine ?? []).every(x => id(x.id) && str(x.name) && ['club', 'dist', 'temps'].includes(x.k)) &&
     [o.season, ...Object.values(o.seasons ?? {})].every(z => !z || (day(z.from) && day(z.to) && arr(z.off) && z.off.every(x => day(x.from) && day(x.to)) && Object.entries(z.days).every(([k, v]) => /^[0-6]$/.test(k) && typeof v.min === 'number' && str(v.h)))) && Object.keys(o.seasons ?? {}).every(x => x === '' || id(x)) &&

@@ -1,0 +1,76 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import * as P from '../js/pause.js';
+import { addDays, kdate } from '../js/logic.js';
+import { PROGS, make } from '../js/programmes.js';
+import { progress, weekRuns } from '../js/bilans.js';
+import { isBackup, mend } from '../js/store.js';
+
+let n = 0; const uid = () => 'x' + n++;
+const ctx = (today, o = {}) => ({ today, done: x => x.tpl ? !!x.log : !!(x.feel || x.ok), busy: () => false, club: e => !e.tpl && e.kind === 'entr' && e.sp === 'volley', back: () => true, ...o });
+const st = o => ({ plan: [], events: [], prog: [], paus: [], ...o });
+const ev = (id, date, o = {}) => ({ id, date, sp: 'running', kind: 'entr', min: 60, feel: 0, ...o }), pl = (id, date, o = {}) => ({ id, date, tpl: 't', ...o });
+const dates = (s, k = 'plan') => s[k].map(x => x.date).sort(), snap = s => JSON.stringify([[...s.plan].sort((a, b) => a.id < b.id ? -1 : 1), [...s.events].sort((a, b) => a.id < b.id ? -1 : 1), s.prog]);
+// Programme prêt : lundi, mercredi, vendredi, dès le lundi 4 janvier 2027
+const force = () => { const o = make(PROGS.find(p => p.id === 'force'), '2027-01-04', [1, 3, 5], uid); return st({ plan: o.plan, prog: [o.prog] }); };
+
+test('pause : un programme garde son ordre, ses jours et toutes ses séances', () => {
+  const s = force(), was = [...s.plan], order = s.plan.map(x => x.id), c = ctx('2027-01-12'); s.plan.forEach(x => { if (x.date < c.today) x.log = 'l'; });
+  P.declare(s, { id: 'p', from: '2027-01-12', to: '2027-01-14' }, c); // mardi à jeudi : le mercredi saute
+  assert.deepEqual([...s.plan].sort((a, b) => a.date < b.date ? -1 : 1).map(x => x.id), order);
+  assert.equal(new Set(dates(s)).size, was.length); assert.ok(s.plan.every(x => [1, 3, 5].includes(kdate(x.date).getDay()))); assert.ok(!s.plan.some(x => x.date >= '2027-01-12' && x.date < '2027-01-15'));
+  assert.equal(dates(s)[4], '2027-01-15'); assert.equal(dates(s).at(-1), '2027-03-01');
+});
+test('pause : programme de la personne, chaque jour garde sa séance', () => {
+  const s = st({ prog: [{ id: 'g', p: 'q', from: '2027-01-04', days: [] }], events: [0, 7, 14].flatMap(k => [ev('i' + k, addDays('2027-01-06', k), { pg: 'g', pw: k / 7 }), ev('l' + k, addDays('2027-01-10', k), { pg: 'g', pw: k / 7 })]) });
+  P.declare(s, { id: 'p', from: '2027-01-05', to: '2027-01-07' }, ctx('2027-01-05'));
+  assert.deepEqual(s.events.filter(e => e.id[0] === 'i').map(e => e.date), ['2027-01-13', '2027-01-20', '2027-01-27']); assert.deepEqual(s.events.filter(e => e.id[0] === 'l').map(e => e.date), ['2027-01-10', '2027-01-17', '2027-01-24']);
+  assert.equal(s.prog[0].from, '2027-01-04'); P.declare(s, { id: 'p', from: '2027-01-05', to: '2027-01-11' }, ctx('2027-01-05')); assert.equal(s.prog[0].from, '2027-01-11');
+});
+test('pause : retirées, absents, matchs, et tout revient à la suppression', () => {
+  const s = force(); s.events = [ev('a', '2027-01-12'), ev('v', '2027-01-13', { sp: 'volley', auto: '2027-01-13' }), ev('m', '2027-01-16', { kind: 'match', sp: 'volley' }), ev('f', '2027-01-12', { feel: 3 })]; const c = ctx('2027-01-12'), was = snap(s);
+  const p = P.declare(s, { id: 'p', from: '2027-01-12', to: '2027-01-18' }, c);
+  assert.deepEqual(s.events.map(e => e.id), ['m', 'f']); assert.deepEqual(p.ev.map(e => e.id), ['a', 'v']); assert.ok(P.okPause(p));
+  P.declare(s, { id: 'p' }, c); assert.equal(snap(s), was); assert.deepEqual(s.paus, []);
+  P.declare(s, { id: 'p', from: '2027-01-12', to: '2027-01-20', keep: 1 }, c); assert.equal(s.events.find(e => e.id === 'a').date, '2027-01-26');
+});
+test('pause : reprise plus tôt, comme si la pause avait été plus courte', () => {
+  const a = force(), b = structuredClone(a), run = ev('a', '2027-01-15'); a.events = [run]; b.events = [{ ...run }];
+  P.declare(a, { id: 'p', from: '2027-01-11', to: '2027-01-24' }, ctx('2027-01-11')); P.declare(a, { id: 'p', from: '2027-01-11', to: '2027-01-13' }, ctx('2027-01-14'));
+  P.declare(b, { id: 'p', from: '2027-01-11', to: '2027-01-13' }, ctx('2027-01-14')); assert.equal(snap(a), snap(b)); assert.equal(a.events.length, 1);
+});
+test('pause : après coup, rien ne se place dans le passé et ce qui est fait ne bouge pas', () => {
+  const s = force(), c = ctx('2027-01-20'); s.plan.forEach(x => { if (x.date < '2027-01-11') x.log = 'l'; }); s.plan.find(x => x.date === '2027-01-13').log = 'l';
+  P.declare(s, { id: 'p', from: '2027-01-11', to: '2027-01-17' }, c);
+  assert.ok(s.plan.every(x => x.log || x.date >= c.today)); assert.equal(s.plan.filter(x => x.date === '2027-01-13').length, 1); assert.equal(new Set(dates(s)).size, 24);
+});
+test('pause : deux pauses qui se touchent n’en font qu’une, dans les deux sens, au Nouvel An et au changement d’heure', () => {
+  for (const [a, b, z] of [[['2026-12-28', '2026-12-31'], ['2027-01-01', '2027-01-05'], ['2026-12-28', '2027-01-05']], [['2027-03-27', '2027-03-30'], ['2027-03-20', '2027-03-26'], ['2027-03-20', '2027-03-30']]]) {
+    const s = force(), t = structuredClone(s), was = snap(s), c = ctx(z[0]); P.declare(s, { id: 'a', from: a[0], to: a[1] }, c); const p = P.declare(s, { id: 'b', from: b[0], to: b[1] }, c); P.declare(t, { id: 'c', from: z[0], to: z[1] }, c);
+    assert.deepEqual([p.from, p.to, s.paus.length], [...z, 1]); assert.equal(snap(s), snap(t)); P.declare(s, { id: 'b' }, c); assert.equal(snap(s), was);
+  }
+  const s = force(), was = snap(s), c = ctx('2027-01-04'); P.declare(s, { id: 'a', from: '2027-01-05', to: '2027-01-07' }, c); P.declare(s, { id: 'b', from: '2027-01-20', to: '2027-01-22' }, c); assert.equal(s.paus.length, 2);
+  P.declare(s, { id: 'a' }, c); assert.deepEqual(s.paus.map(p => p.id), ['b']); P.declare(s, { id: 'b' }, c); assert.equal(snap(s), was);
+});
+test('pause : programme ajouté ou séance commencée pendant la pause', () => {
+  const s = st({ paus: [{ id: 'p', from: '2027-01-04', to: '2027-01-08', pl: [], ev: [], mv: [], pf: {} }] }), f = force(); s.plan = f.plan; s.prog = f.prog; s.plan[3].x = 1;
+  P.refit(s, ctx('2027-01-04')); assert.equal(dates(s)[0], '2027-01-11'); assert.ok(P.okPause(s.paus[0]));
+  const o = st({ events: [ev('a', '2027-01-04')] }); P.declare(o, { id: 'p', from: '2027-01-04', to: '2027-01-04' }, ctx('2027-01-04', { busy: x => x.id === 'a' })); assert.equal(o.events.length, 1);
+});
+test('pause : aperçu fidèle, sans toucher au planning', () => {
+  const s = force(); s.events = [ev('a', '2027-01-05'), ev('m', '2027-01-09', { kind: 'match' })]; const was = JSON.stringify(s), c = ctx('2027-01-04'), b = P.copy(s), p = P.declare(b, { id: 'p', from: '2027-01-04', to: '2027-01-10' }, c), d = P.compare(s, b, p, c);
+  assert.equal(JSON.stringify(s), was); assert.equal(d.prog[0].next.date, '2027-01-11'); assert.equal(d.prog[0].end, addDays(d.prog[0].was, 7)); assert.deepEqual([d.out.map(x => x.id), d.stay.map(x => x.id)], [['a'], ['m']]);
+});
+test('pause : séries de semaines et objectifs', () => {
+  const l = [{ from: '2027-01-14', to: '2027-01-24' }], off = P.spare(l), d = ['2027-01-05', '2027-01-12', '2027-01-26'];
+  assert.equal(P.count(l, '2027-01-11', '2027-01-18'), 4); assert.deepEqual(weekRuns(d, '2027-01-27', off), { cur: 3, best: 3 }); assert.deepEqual(weekRuns(d, '2027-01-27'), { cur: 1, best: 2 });
+  assert.equal(weekRuns(['2027-01-05'], '2027-01-27', P.spare([{ from: '2027-01-11', to: '2027-01-13' }])).cur, 0); // trois jours n'excusent pas une semaine
+  const as = d.concat('2027-01-06', '2027-01-27').map(date => ({ date, sp: 'running', min: 60 })), o = { sp: '', m: 'n', per: 'week', v: 2 }, c = (a, b) => P.count(l, a, b);
+  assert.equal(progress(as, o, '2027-01-27', c).run, 2); assert.equal(progress(as, o, '2027-01-27').run, 1); assert.equal(progress(as.filter(a => a.date !== '2027-01-12'), o, '2027-01-27', c).run, 1); // rythme pas tenu avant la pause
+});
+test('pause : contrôlée dans une sauvegarde', () => {
+  const s = { v: 1, tpls: [], logs: [], plan: [], custom: [] }, p = { id: 'p', from: '2027-01-04', to: '2027-01-08', pl: [pl('a', '2027-01-05')], ev: [ev('b', '2027-01-05')], mv: [['c', '2027-01-04', '2027-01-11']], pf: { g: 1 } };
+  assert.ok(isBackup(s)); assert.ok(isBackup({ ...s, paus: [p] }));
+  for (const o of [{ from: '2027-02-01' }, { to: 'x' }, { ev: [{ ...p.ev[0], sp: '"><b' }] }, { ev: [{ id: 'z' }] }, { mv: [['c', 1, 2]] }, { pf: null }, { pl: 3 }]) assert.ok(!isBackup({ ...s, paus: [{ ...p, ...o }] }), JSON.stringify(o));
+  const m = { ...s, paus: [{ id: 'q', from: '2027-01-04', to: '2027-01-05' }, { id: 'r', from: 'x', to: 'y' }] }; mend(m); assert.equal(m.paus.length, 1);
+});

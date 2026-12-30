@@ -74,6 +74,13 @@ Lancer : `npx http-server`. Tester : `npm test`. Après chaque modification : `n
 - Pour proposer une séance ou un exercice ailleurs dans l'appli : `hits(exo, S.gene)` non vide veut dire « à éviter ». `spHits(sport, S.gene)` fait de même pour un sport.
 - `S.gene` est une donnée de santé : elle ne va que dans les sauvegardes, jamais dans un lien, une image ou un fichier de montre. Repères non relus par un professionnel : ne pas les présenter comme un soin.
 
+## Un imprévu : la pause
+
+- `js/pause.js` (calculs) et `js/pause-ui.js` (écrans). Une pause est dans `S.paus` avec tout ce qu'elle a changé (`pl` et `ev` retirés, `mv` déplacés, `pf` départ des programmes), pour pouvoir tout remettre des semaines plus tard. Ne jamais changer ses dates à la main : passer par `declare`, qui lève la pause et la repose. Deux pauses qui se touchent n'en font qu'une.
+- Les séances d'un programme gardent leur ordre et leurs jours (`slide`). Un entraînement de club est retiré et affiché « Absent » sur la ligne de la pause. Un match reste. Rien ne se place avant aujourd'hui.
+- Séries de semaines : une semaine sans activité est sautée si la pause en prend au moins quatre jours, sans être comptée. Objectifs : la série tient si le rythme a été suivi sur les jours restants. La page Forme et les bilans ne changent pas : l'arrêt s'y voit.
+- `S.season.off` reste pour les coupures du club, connues d'avance et par sport. Aucune raison n'est demandée pour une pause, et elle ne va dans aucun lien ni aucune image.
+
 ## Propose-moi une séance
 
 - `js/propose.js` choisit une séance avec des règles fixes, sans accès à l'écran : temps et matériel du jour, gênes, muscles travaillés hier ou prévus demain, fatigue (`shape`, `ready`, `fatigue`), puis ce qui est délaissé. Chaque proposition porte ses raisons dans `why`. `js/propose-ui.js` contient l'écran, et le dernier choix est gardé dans `S.set.prop`.
