@@ -54,13 +54,14 @@ export function balance(as, today, fcm) {
 export const RACES = [[5, '5 km'], [10, '10 km'], [21.0975, 'Semi-marathon'], [42.195, 'Marathon']];
 const EXP = 1.07, FAR = 4.4; // au-delà de 4,4 fois la distance courue, on ne prédit rien
 export const riegel = (min, km, to) => min * (to / km) ** EXP;
-export function races(as, today) {
+// dist : autres distances que les quatre habituelles, voir course.js
+export function races(as, today, dist = RACES) {
   const l = as.filter(a => a.sp === 'running' && a.date <= today && a.date > addDays(today, -90) && a.e?.km >= 3 && a.min / a.e.km >= 2.75 && a.min / a.e.km < 12);
   if (!l.length) return null;
-  const list = RACES.map(([km, name]) => {
+  const list = dist.map(([km, name]) => {
     const b = l.filter(a => km / a.e.km <= FAR).map(a => ({ a, t: riegel(a.min, a.e.km, km) })).sort((p, q) => p.t - q.t)[0];
     // Sur marathon, la formule est trop rapide d'au moins 10 minutes pour la moitié des coureurs amateurs. Rien à corriger si la sortie était déjà de cette longueur.
-    const t = b && b.t + (km > 42 && b.a.e.km < 35 ? 10 : 0), step = km < 6 ? 1 / 6 : km < 11 ? .5 : 1;
+    const t = b && b.t + (km > 41 && b.a.e.km < 35 ? 10 : 0), step = km < 6 ? 1 / 6 : km < 11 ? .5 : 1;
     return { km, name, t: b ? Math.round(t / step) * step : 0, from: b?.a || null, need: Math.ceil(km / FAR) };
   });
   return { list, hard: list.filter(r => r.from).every(r => r.from.e.kind === 'match' || r.from.e.feel >= 4) };

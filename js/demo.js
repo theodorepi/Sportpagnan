@@ -67,8 +67,8 @@ export function demo(now = Date.now()) {
   }
   // Hier : un footing, pour que la semaine en cours ne soit pas vide
   const hier = addDays(today, -1); if (!s.events.some(e => e.date === hier) && !trip(hier)) run(hier, 6.4, 5.75, 2, { ty: 'recup', h: '07:15' }, [132, 0]);
-  run(race10, 10.05, 4.98, 5, { kind: 'match', h: '10:00', opp: '10 km des Quais', rk: 214, of: 1250, cat: 'Senior', ph: ['demopiste'] }, [164, 0]);
-  run(semi, 21.12, 5.17, 5, { kind: 'match', h: '09:30', opp: 'Semi du Vieux Pont', rk: 486, of: 2130, cat: 'Senior', ph: ['demopont'] }, [160, 0]);
+  run(race10, 10.05, 4.98, 5, { kind: 'match', h: '10:00', opp: '10 km des Quais', but: { t: 51, km: 10 }, rk: 214, of: 1250, cat: 'Senior', ph: ['demopiste'] }, [164, 0]);
+  run(semi, 21.12, 5.17, 5, { kind: 'match', h: '09:30', opp: 'Semi du Vieux Pont', but: { t: 110, km: 21.1 }, rk: 486, of: 2130, cat: 'Senior', ph: ['demopont'] }, [160, 0]);
   const y = today.slice(5) > '08-20' ? today.slice(0, 4) : String(today.slice(0, 4) - 1);
   [['10', 13.4, 760, 'demomont'], ['13', 17.8, 1140, 'demolac'], ['17', 11.2, 520, ''], ['20', 19.6, 1310, 'demosoir']].forEach(([j, km, dp, ph], i) => s.events.push({ id: id(), sp: 'rando', date: `${y}-08-${j}`, h: '08:30', kind: 'entr', min: Math.round(km * 19), km, dp, feel: i % 2 ? 4 : 3, ok: true, name: ['Tour des crêtes', 'Le grand lac', 'Bois et cascades', 'Refuge et retour'][i], ...trace(km, 9), ...(ph && { ph: [ph] }) }));
 
@@ -108,7 +108,7 @@ export function demo(now = Date.now()) {
     if (l > today) s.events.push({ id: id(), sp: 'running', date: l, h: '09:30', kind: 'entr', min: 78, km: 14 - w, feel: 0, ...(!s.events.some(e => e.rv) && { rv: { id: 'rdvdemo', r: [{ p: 'pbiquette', n: 'Biquette', y: 1, d: l, h: '09:30', at: now }] } }) });
     if (w % 2 && c > today) ev('escalade', c, 105, '14:30', 0, { wo: bloc.id, name: bloc.name, ty: 'bloc' });
   }
-  s.events.push({ id: id(), sp: 'running', date: next, h: '09:30', kind: 'match', min: 105, km: 21.1, feel: 0, opp: 'Semi des Trois Moulins', home: null, place: '', res: '' });
+  s.events.push({ id: id(), sp: 'running', date: next, h: '09:30', kind: 'match', min: 105, km: 21.1, but: { t: 105, km: 21.1 }, feel: 0, opp: 'Semi des Trois Moulins', home: null, place: '', res: '' });
 
   // ---------- Mensurations, tests, ressenti du matin
   const meas = (key, a, b, gap, d = 1, amp = 0) => { for (let x = WEEKS * 7 - 6; x >= 0; x -= gap) { const day = addDays(today, -x), p = prgr(day); s.meas.push({ id: id(), k: key, d: day, v: Math.round((a + (b - a) * p + Math.sin(p * 17) * amp + (rnd() - .5) * amp) * 10 ** d) / 10 ** d }); } };
