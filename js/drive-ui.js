@@ -21,7 +21,7 @@ export function driveUI(x) {
   const wipeSheet = () => head('Effacer de Google Drive ?') + `<p>Toutes les sauvegardes Sportpagnan de ce compte seront effacées, y compris celles de tes autres appareils. Ce qui est sur ce téléphone ne bouge pas.</p><p class="sub" id="zn"></p><div class="bar">${btn('drMg', 'Annuler', 'soft')}${btn('drWipeOk', 'Tout effacer', 'main')}</div>`;
 
   async function send(loud) {
-    if (!DR.live()) { if (loud) DR.login({ back: 'reglages' }); return; }
+    if (!DR.live()) { if (loud) DR.login({ back: 'reglages-donnees' }); return; }
     if (!x.ready()) return;
     err = ''; if (!DR.state().mail) DR.who().catch(() => {}); const p = DR.sync({ txt: x.pack(), n: x.count(), day: x.day(), nom: nomOf(), ids: x.photoIds(), read: x.photo, write: x.putPhoto }); paint();
     try { const r = await p; if (loud) toast('Sauvegardé dans Google Drive.'); if (r.got) x.render(); } catch (e) { err = say(e); if (loud) toast(err); }
@@ -43,16 +43,16 @@ export function driveUI(x) {
       DR.who().catch(() => {}).then(paint);
       if (!x.ready()) return load(); // premier lancement : on vient chercher ses données
       let l = []; try { if (land.first) l = DR.saves(await DR.files()); } catch {}
-      if (!x.count() && l.length) { list = l; wait = false; open(listSheet); } else { await send(true); if (!err && l.some(s => !s.mine)) toast('Connecté. Tes sauvegardes d’avant sont dans Réglages, Google Drive.'); }
+      if (!x.count() && l.length) { list = l; wait = false; open(listSheet); } else { await send(true); if (!err && l.some(s => !s.mine)) toast('Connecté. Tes sauvegardes d’avant sont dans Réglages, Tes données.'); }
     } else if (land?.ok) send(); else if (DR.live()) later(4000); else quiet();
     let hid = 0; document.addEventListener('visibilitychange', () => { if (document.hidden) { hid = Date.now(); if (x.calm() && DR.live() && DR.dirty(x.pack())) send(); } else if (Date.now() - hid > 18e5) quiet(); });
   }
   const acts = {
-    drAsk: () => open(askSheet), drMg: () => open(mgSheet), drOn: () => navigator.onLine ? DR.login({ back: x.ready() ? 'reglages' : '' }) : toastIn(ERR.net),
-    drNow: () => navigator.onLine ? send(true) : toastIn(ERR.net), drGo: () => send(true), drList: () => DR.live() ? load() : navigator.onLine ? DR.login({ back: 'reglages' }) : toastIn(ERR.net),
+    drAsk: () => open(askSheet), drMg: () => open(mgSheet), drOn: () => navigator.onLine ? DR.login({ back: x.ready() ? 'reglages-donnees' : '' }) : toastIn(ERR.net),
+    drNow: () => navigator.onLine ? send(true) : toastIn(ERR.net), drGo: () => send(true), drList: () => DR.live() ? load() : navigator.onLine ? DR.login({ back: 'reglages-donnees' }) : toastIn(ERR.net),
     drPick: async d => { const s = list[+d.i]; toastIn('Téléchargement…'); let o; try { o = JSON.parse(await DR.text(s.id)); } catch (e) { return toastIn(e.code ? say(e) : 'Cette sauvegarde est illisible.'); } x.restore(o, `la sauvegarde du ${when(s.t)}`); },
     drOff: async () => { await DR.off(); err = ''; close(); x.render(); toast('Google Drive déconnecté. Tes sauvegardes y restent.'); },
-    drWipe: () => DR.live() ? open(wipeSheet) : navigator.onLine ? DR.login({ back: 'reglages' }) : toastIn(ERR.net),
+    drWipe: () => DR.live() ? open(wipeSheet) : navigator.onLine ? DR.login({ back: 'reglages-donnees' }) : toastIn(ERR.net),
     drWipeOk: async () => { toastIn('Effacement…'); try { await DR.wipe(); await DR.off(); close(); x.render(); toast('Sauvegardes effacées de Google Drive, et compte déconnecté.'); } catch (e) { toastIn(say(e)); } },
   };
   // Accueil : seulement quand l'envoi automatique est bloqué depuis une semaine

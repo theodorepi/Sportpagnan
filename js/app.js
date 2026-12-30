@@ -32,6 +32,7 @@ import { expressUI } from './express.js';
 import { veilleUI } from './veille.js';
 import { formeUI } from './forme-ui.js';
 import { rdvUI } from './rdv-ui.js';
+import { reglagesUI } from './reglages.js';
 import * as FI from './fin.js'; import * as OR from './ordre.js'; import { seul } from './propose.js';
 import { agendaUI } from './agenda.js'; import { agendaSync } from './agenda-sync.js';
 import * as GE from './geant.js';
@@ -52,7 +53,7 @@ const pl = (n, w, ws = w + 's') => `${nf(n, 0)} ${n < 2 ? w : ws}`;
 const go = h => { if (location.hash === '#' + h) render(); else location.hash = h; };
 
 const PATHS = { user: 'M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM4.500 20.500c.8-4 3.700-6 7.500-6s6.700 2 7.500 6',
-  dl: 'M12 4v11M7 11l5 5 5-5M4 20h16', home: 'M4 11 12 4l8 7v9h-5v-6H9v6H4z', list: 'M5 5h6v6H5zM13 5h6v6h-6zM5 13h6v6H5zM13 13h6v6h-6z', cal: 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4',
+  poids: 'M8 12h8M8 6v12M4.500 9v6M16 6v12M19.500 9v6', dl: 'M12 4v11M7 11l5 5 5-5M4 20h16', home: 'M4 11 12 4l8 7v9h-5v-6H9v6H4z', list: 'M5 5h6v6H5zM13 5h6v6h-6zM5 13h6v6H5zM13 13h6v6h-6z', cal: 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4',
   watch: 'M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10zM9 7.500l.500-4.500h5l.500 4.500M9 16.500l.500 4.500h5l.500-4.500M12 9.800V12l1.500 1', flag: 'M6 21V4M6 4.5h11l-2.5 4 2.5 4H6', chart: 'M4 20V10M10 20V4M16 20v-7M21 20H3', gear: 'M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4', plus: 'M12 5v14M5 12h14', minus: 'M5 12h14', left: 'm15 5-7 7 7 7', right: 'm9 5 7 7-7 7',
   grand: 'M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5', down: 'm5 9 7 7 7-7', up: 'm5 15 7-7 7 7', check: 'm5 12.5 4.5 4.5L19 7', search: 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-4-4', swap: 'M4 8h14l-4-4M20 16H6l4 4',
   star: 'm12 4 2.4 5.1 5.6.7-4.1 3.9 1 5.6L12 16.6l-4.9 2.7 1-5.6L4 9.8l5.6-.7z', play: 'M8 5v14l11-7z', pause: 'M8 5v14M16 5v14', prev: 'M18 6 9 12l9 6zM6 6v12', nextp: 'M6 6l9 6-9 6zM18 6v12', grip: 'M5 9h14M5 15h14',
@@ -736,7 +737,7 @@ const evViz = (e, s) => e.tr ? `<figure class="viz c${spN(s.id)}">${TR.mapSvg(e.
 // Cardio d'une sortie : moyenne, maximum, courbe et temps par zone
 const fcMax = () => Math.max(S.set.fcm || 0, 0) || H8.topOf(S.events) || 190, fcTxt = () => S.set.fcm ? `Zones calculées sur ta fréquence maximale, ${S.set.fcm}.` : `Zones calculées sur ${fcMax()} battements, le plus haut relevé dans tes sorties.`;
 const zoneRows = z => { const t = z.reduce((a, b) => a + b, 0) || 1, lim = H8.bounds(fcMax()); return `<ul class="zns">${z.map((s, i) => `<li><span><b>${H8.ZN[i]}</b><span>${i ? i < 4 ? `${lim[i]} à ${lim[i + 1] - 1}` : `${lim[4]} et plus` : `moins de ${lim[1]}`}</span></span><i><u class="z${i}" style="width:${s / t * 100}%"></u></i><em>${s ? s < 60 ? `${s} s` : L.dur(s / 60) : '0 min'}</em></li>`).reverse().join('')}</ul>`; };
-const fcLink = () => `<p class="sub">${fcTxt()} <button class="lk in" data-a="go" data-to="reglages">Modifier</button></p>`;
+const fcLink = () => `<p class="sub">${fcTxt()} <button class="lk in" data-a="go" data-to="reglages-toi">Modifier</button></p>`;
 const evHr = e => e.hr ? `<div class="fld">Fréquence cardiaque<div class="hrb"><p><b>${e.hr.a}</b> en moyenne, <b>${e.hr.x}</b> au maximum</p>${e.hr.c ? TR.altSvg(e.hr.c) : ''}${e.hr.b ? zoneRows(H8.zones(e.hr, fcMax())) + fcLink() : ''}</div></div>` : '';
 const evRec = (e, s) => { const r = BI.beaten(spEvs(s.id), e, s); return r.length ? `<section class="recs"><h2>${r.length > 1 ? `${r.length} records battus` : 'Record battu'}</h2><ul>${r.map(b => `<li><b>${b.name}</b><span>${recV(b.from, s)} → <strong>${recV(b, s)}</strong></span></li>`).join('')}</ul></section>` : ''; };
 // Activité faite : on la lit ici, et on la modifie dans le même formulaire que pour la noter
@@ -980,7 +981,7 @@ function vLive() {
   const nx = v.items[v.cur + 1], all = v.items.every(i => curSet(i) < 0);
   return headr + `<div class="segs">${v.items.map((i, n) => `<button data-a="jump" data-n="${n}" aria-label="${esc(exo(i.ex).name)}" ${n === v.cur ? 'aria-current="true"' : ''}><i><u style="width:${i.sets.filter(s => s.ok).length / i.sets.length * 100}%"></u></i></button>`).join('')}</div>
     ${(g => g.length > 1 ? `<p class="sst">${ic('link')}Superset, exercice ${g.indexOf(it) + 1} sur ${g.length}<button data-a="ssOff" data-n="${v.cur}" class="lk">Séparer</button></p>` : '')(L.groups(v.items).find(g => g.includes(it)))}<p class="nex">Exercice ${v.cur + 1} sur ${v.items.length}${GE.entree()}</p><div class="ttl"><h2 class="${e.name.length > 26 ? 'lg' : ''}">${esc(e.name)}</h2>${ico('liveMenu', 'dots', 'Actions sur l’exercice')}</div>
-    ${e.bar && c >= 0 ? `<div class="brr" id="plates">${platesTxt(it.ex, it.sets[c].a)}</div>` : ''}
+    ${e.bar && c >= 0 ? `<button class="brr" id="plates" data-a="barre">${platesTxt(it.ex, it.sets[c].a)}</button>` : ''}
     <div class="goal"><p>Objectif ${fmtTarget(t, it)}${e.uni ? ' par côté' : ''}${it.ss && nx ? `, puis ${esc(exo(nx.ex).name)}` : ''}</p><button class="lk" data-a="cue" aria-expanded="${cueOn}">Consigne ${ic(cueOn ? 'up' : 'down')}</button></div>
     ${it.ef ? `<button class="efl" data-a="effLive">${ic('body')}<span>${cap(L.effTxt(it.ef))}</span>${ic('right')}</button>` : ''}${cueOn ? `<p class="cue">${enName(e) ? `<span lang="en">${enName(e)}</span>` : ''}${esc(e.cue) || 'Pas de consigne pour cet exercice.'}</p>${G3.GESTES.has(it.ex) ? `<button class="adv" data-a="geste" data-id="${it.ex}"><span>Voir le geste en 3D</span>${ic('right')}</button>` : ''}` : ''}
     ${xs(it.ex).note ? `<button class="mynote" data-a="exNote">${ic('edit')}<span>${esc(xs(it.ex).note)}</span></button>` : ''}
@@ -1343,24 +1344,12 @@ let hf = '';
 const vHist = () => { const all = acts(), ids = [...new Set(all.map(a => a.sp))], ls = all.filter(a => !hf || a.sp === hf), by = {}; if (hf && !ids.includes(hf)) hf = ''; ls.slice(0, 200).forEach(a => (by[a.date.slice(0, 7)] ||= []).push(a)); return top('Journal', '', 'hist') + (ids.length > 1 ? `<div class="chips scroll ico">${['', ...ids].map(id => `<button data-a="hf" data-v="${id}" aria-pressed="${id === hf}">${id ? chip(id, 'xs') + esc(spName(id)) : 'Tout'}</button>`).join('')}</div>` : '') + (ls.length ? Object.entries(by).map(([m, l]) => `<section class="pan"><div class="ph2"><h2>${cap(fdate(m + '-01', { month: 'long', year: 'numeric' }))}</h2><span>${l.length} fois, ${L.dur(l.reduce((n, a) => n + a.min, 0) || 0)}</span></div><ul class="feed">${l.map(actCard).join('')}</ul></section>`).join('') + (ls.length > 200 ? '<p class="sub">Les 200 plus récentes.</p>' : '') : empty('Aucune activité', 'Tout ce que tu fais apparaîtra ici.', btn('add', 'Noter une activité', 'main'))); };
 
 // ---------- Réglages
-const vSet = () => { const as = acts(); return top('Profil et réglages', '', 'hist') +
-  `<section class="pid"><i class="ava">${ava()}</i><div><h2>${S.set.me ? esc(S.set.me) : 'Ton profil'}</h2><p class="sub">${as.length ? `${pl(as.length, 'activité')}, ${L.dur(as.reduce((n, a) => n + a.min, 0))} depuis ${fdate(as.at(-1).date, { month: 'long', year: 'numeric' })}` : 'Tout reste sur ce téléphone.'}</p></div></section>${GU.box()}
-  <section><h2>Pendant la séance</h2><label class="sw"><span>Sons du repos et des circuits</span><input type="checkbox" data-c="set" data-f="sound" ${S.set.sound ? 'checked' : ''}></label><label class="sw"><span>Vibrations du repos et des circuits</span><input type="checkbox" data-c="set" data-f="vib" ${S.set.vib ? 'checked' : ''}></label>
-  <label class="sw"><span>Voix pendant la séance</span><input type="checkbox" data-c="voiceS" ${S.set.voice ? 'checked' : ''}></label>${volRow()}
-  <div class="fld">Continuer écran verrouillé${seg('bgM', S.set.bg, FD.MODES)}</div><p class="sub">${BGT[S.set.bg]}</p>${S.set.bg === 'off' ? '' : btn('bgT', 'Tester sur ce téléphone', 'soft')}
-  <label class="sw"><span>Demander la marge après chaque série</span><input type="checkbox" data-c="set" data-f="rir" ${S.set.rir ? 'checked' : ''}></label>
-  <div class="fld">Pas de réglage des charges${seg('stepkg', String(S.set.step), [['1', '1 kg'], ['1.25', '1,25 kg'], ['2.5', '2,5 kg'], ['5', '5 kg']])}</div>
-  <div class="fld">Poids de ta barre${chips('setBar', String(S.set.bar), BARS)}</div>
-  <div class="fld">Disques disponibles (kg)<div class="wrap">${[25, 20, 15, 10, 5, 2.5, 2, 1.25, 1, .5].map(p => `<button data-a="plate" data-v="${p}" aria-pressed="${S.set.plates.includes(p)}">${nf(p, 2)}</button>`).join('')}</div></div></section>
-  <section><h2>Tes sports</h2><p>${mySp().map(x => esc(x.name)).join(', ') || 'Muscu et préparation physique seulement'}</p><div class="two">${btn('spEdit', 'Choisir mes sports', 'soft')}${btn('sorImp', 'Importer des sorties', 'soft')}</div><label class="fld">Ton prénom<input id="sme" data-i="sme" value="${esc(S.set.me)}" autocomplete="given-name"></label><label class="fld">Ta fréquence cardiaque maximale<input id="fcm" inputmode="numeric" data-i="fcm" value="${S.set.fcm || ''}" placeholder="${H8.topOf(S.events) ? `${H8.topOf(S.events)}, relevée dans tes sorties` : 'Par exemple 190'}" autocomplete="off"></label><p class="sub">Elle sert à calculer tes zones. Laisse vide si tu ne la connais pas.</p></section>
-  <section><h2>Matériel</h2><p class="sub">${S.set.equip ? 'Seuls les exercices faisables avec ton matériel sont proposés.' : 'Tous les exercices sont proposés.'}</p>${btn('gear', 'Choisir mon matériel', 'soft')}</section>
-  ${MO.DEMO ? `<section><h2>Mode démo</h2><p class="sub">Tout ce que tu vois est inventé. Tes vraies données sont à part, et rien de ce que tu fais ici ne les change. Si tu fermes l’appli, elle rouvre sur tes données.</p>${btn('demoFin', 'Quitter la démo', 'main')}</section>` : `<section><h2>Tes données</h2><p class="sub">Tout est gardé sur ce téléphone. ${S.saved ? `Dernière sauvegarde le ${fdate(dkey(S.saved), { day: 'numeric', month: 'long' })}.` : DU.last() ? '' : 'Pense à faire une sauvegarde de temps en temps.'}${store.photoIds().length ? ` Tes ${pl(store.photoIds().length, 'photo')} sont dans la sauvegarde.`.replace('Tes 1 photo sont', 'Ta photo est') : ''}</p>
-  <div class="two">${btn('export', 'Sauvegarder', 'main')}<label class="btn soft" for="imp">Restaurer</label></div>${btn('copies', 'Copies sur ce téléphone', 'soft')}${DU.box()}${GA.box()}<input type="file" id="imp" class="vh" accept=".json,.txt,application/json,text/plain" data-c="import">
-  ${store.hasDemo() ? btn('demoOff', 'Effacer les données d’exemple', 'soft') : ''}</section>
-  <section><h2>Mode démo</h2><p class="sub">Parcours l’appli remplie d’un an de sport inventé. Tes données restent à part, et tu les retrouves en quittant.</p>${btn('demo', 'Voir la démo', 'soft')}</section>`}
-  <section><h2>Aide</h2><div class="two"><a class="btn soft" href="aide.html">Mode d’emploi</a>${btn('appSh', 'Partager l’appli', 'soft')}</div><p class="sub"><a href="legal.html">Mentions légales et confidentialité</a></p></section>
-  <section><h2>Version</h2><p class="sub">${verTxt()}</p>${btn('majFind', 'Chercher une mise à jour', 'soft')}</section>
-  ${installEv ? `<section><h2>Application</h2>${btn('install', 'Installer sur l’écran d’accueil', 'main')}</section>` : RQ.iphone()}`; };
+const RG = reglagesUI({ S: () => S, DEMO: MO.DEMO, btn, ic, esc, seg, chips, chip, top, dur: L.dur, MODES: FD.MODES, sw: (n, f, c = 'set') => `<label class="sw"><span>${n}</span><input type="checkbox" data-c="${c}" data-f="${f}" ${S.set[f] ? 'checked' : ''}></label>`,
+  save: () => { const at = Math.max(S.saved || 0, DU.last()), l = acts(); return { at, total: l.length, n: at ? l.filter(a => a.date > dkey(at) || a.l?.t > at).length : l.length, autre: [S.meas, S.plan, S.seqs, S.pgs, S.custom, S.gene, S.obj, S.defis].some(x => x.length) || S.tpls.some(t => !TEMPLATES.some(x => x.id === t.id)), photos: store.photoIds().length, nuage: DU.last() > (S.saved || 0) }; }, durable: () => store.durable, stats: () => { const l = acts(); return { n: l.length, min: l.reduce((n, a) => n + a.min, 0), since: l.length ? fdate(l.at(-1).date, { month: 'long', year: 'numeric' }) : '' }; },
+  sports: () => rang().filter(x => x !== 'muscu').map(spOf), ava: () => ava(), gene: () => GU.box(), canInstall: () => !!installEv, iosTab: () => IOS && !matchMedia('(display-mode:standalone)').matches && !navigator.standalone, fcTop: () => H8.topOf(S.events), volume: () => volRow(), bgTxt: () => BGT[S.set.bg], get BARS() { return BARS; }, drive: () => DU.box(), agenda: () => GA.box(), oldDemo: store.hasDemo, version: () => verTxt() });
+const vSet = id => RG.view(id);
+// Barre et disques, au moment où on charge la barre
+const barreSheet = () => { const v = S.live, it = v?.items[v.cur]; if (!it) return head('Barre et disques'); const s = it.sets[curSet(it)] || it.sets.at(-1); return head('Barre et disques') + `<div class="brr">${platesTxt(it.ex, s.a)}</div><div class="fld">Barre pour cet exercice${chips('exBar', String(barOf(it.ex)), BARS)}</div>${RG.disques()}${RG.pas()}<div class="bar">${btn('gearDone', 'Terminé', 'main')}</div>`; };
 const gearSheet = () => head('Mon matériel') + `<label class="sw"><span>Tout proposer</span><input type="checkbox" data-c="eqAll" ${S.set.equip ? '' : 'checked'}></label>${S.set.equip ? Object.entries(EQUIP).map(([k, n]) => `<label class="sw"><span>${n}</span><input type="checkbox" data-c="eq" data-k="${k}" ${S.set.equip.includes(k) ? 'checked' : ''}></label>`).join('') : ''}<div class="bar">${btn('gearOk', 'Terminé', 'main')}</div>`;
 let X = null;
 const TYPES = [['kg', 'Charge et reps'], ['pc', 'Reps, lest possible'], ['rep', 'Reps seules'], ['sec', 'Durée'], ['secl', 'Durée et charge'], ['cm', 'Hauteur ou distance'], ['cht', 'Chrono, le plus court possible']];
@@ -1667,7 +1656,7 @@ const A = {
   measAdd: d => { const v = L.num($('#mval').value), day = $('#mday').value; if (!(v > 0) || !day) { toast('Indique une valeur.'); return $('#mval').focus(); } if (odd(L.oddMeas(TQ(d.k), v, measPts(TQ(d.k)).at(-1)?.v) && `${nf(v, 1)} ${TQ(d.k).unit}, c’est bien ça ?`, `n${d.k}${v}`, toast)) return; S.meas = S.meas.filter(m => !(m.k === d.k && m.d === day && isBody(d.k))); S.meas.push({ id: uid(), k: d.k, d: day, v }); save(); render(); toast('Noté.'); },
   measDel: d => undoable('Mesure supprimée.', () => { S.meas = S.meas.filter(m => m.id !== d.id); }),
   setBar: d => { S.set.bar = +d.v; save(); render(); }, exBar: d => { setX(S.live.items[S.live.cur].ex, { bar: +d.v }); save(); drawSheet(); },
-  plate: d => { const v = +d.v, p = S.set.plates; S.set.plates = p.includes(v) ? p.filter(x => x !== v) : [...p, v]; save(); render(); },
+  barre: () => open(barreSheet), plate: d => { const v = +d.v, p = S.set.plates; S.set.plates = p.includes(v) ? p.filter(x => x !== v) : [...p, v]; save(); render(); if (sheet.open) drawSheet(); },
   exNote: () => open(noteSheet(S.live.items[S.live.cur].ex)),
   addWarm: () => { const it = S.live.items[S.live.cur]; it.sets.unshift(...warmFor(it).map(s => ({ ...s, a0: s.a, ok: false, k: 'w' }))); save(); render(); },
   season: () => { const k = today(), y = +k.slice(0, 4) + (k.slice(5) > '06-30'); Z = seaOf(sea) ? structuredClone(seaOf(sea)) : { from: k, to: `${y}-06-30`, days: {}, off: [], skip: [] }; open(seasonSheet); },
@@ -1771,7 +1760,7 @@ const A = {
   objOk: () => { if (!(T.x > 0)) return toastIn('Indique une valeur.'); const o = { id: T.id || uid(), sp: T.sp, m: T.m, per: T.per, v: T.m === 'min' ? T.x * 60 : T.m === 'km' && obSp(T).m ? T.x / 1000 : T.m === 'n' ? Math.ceil(T.x) : T.x }, same = x => x.id === o.id || (x.sp === o.sp && x.m === o.m && x.per === o.per); close(); undoable('Objectif enregistré.', () => { const i = S.obj.findIndex(same); S.obj = S.obj.filter(x => !same(x)); S.obj.splice(i < 0 ? S.obj.length : i, 0, o); }); },
   objDel: () => { const id = T.id; close(); undoable('Objectif supprimé.', () => { S.obj = S.obj.filter(x => x.id !== id); }); },
   // réglages
-  stepkg: d => { S.set.step = +d.v; save(); render(); },
+  stepkg: d => { S.set.step = +d.v; save(); render(); if (sheet.open) drawSheet(); },
   demo: () => { if (S.live || S.run) return toast('Termine d’abord ta séance.'); keepDraft(); save(); if (!store.durable || !MO.enter()) toast('Ce navigateur ne peut pas garder la démo à part de tes données. Elle n’a pas été ouverte.'); }, demoFin: () => MO.leave(), demoOff: () => undoable('Exemple effacé.', store.clearDemo),
   export: exportData, svGo: async () => { try { await navigator.share({ files: [SV.file] }); svOk(); } catch (e) { if (e.name !== 'AbortError') toastIn('Le partage n’a pas marché. Utilise les téléchargements.'); } }, svDl: async () => { try { await saveBlob(SV.blob, `sportpagnan-${today()}.json`); svOk(); } catch { toastIn('L’enregistrement n’a pas marché ici.'); } }, backOk: () => backDo(), install: async () => { installEv.prompt(); await installEv.userChoice; installEv = null; render(); },
   bgM: d => { S.set.bg = d.v; btRes = ''; save(); FD.stop(); if (sheet.open) drawSheet(); else render(); }, bgT: () => { btRes = ''; if (S.set.bg === 'off') S.set.bg = 'mix'; open(testSheet); }, bgStop: () => { BT = null; bg(); drawSheet(); },
@@ -2033,7 +2022,7 @@ store.onSaveFail(() => setTimeout(() => { if (sheet.open || Date.now() - failAt 
 // Changements faits dans une autre fenêtre de l'appli
 const joinIn = () => { if (!document.hidden && store.join() && !sheet.open && !document.activeElement?.matches?.('input,textarea,select')) render(); };
 addEventListener('storage', e => { if (e.key === 'elan.v1') joinIn(); }); document.addEventListener('visibilitychange', joinIn);
-addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEv = e; if (['reglages', 'fin'].includes(route()[0]) || RQ.attend()) render(); });
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEv = e; if (['reglages', 'profil', 'fin'].includes(route()[0]) || RQ.attend()) render(); });
 Object.assign(A, DU.acts, GA.acts); store.onSave(() => { DU.later(); GA.later(); });
 Object.assign(A, RU.acts); Object.assign(K, RU.chg);
 GE.init({ A, get S() { return S; }, exo, sport: spOf, esc, ic, route, go, render, audio, toast });

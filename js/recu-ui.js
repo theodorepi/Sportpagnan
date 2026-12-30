@@ -58,7 +58,7 @@ export function recuUI(x) {
   addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'dme' && e.target.closest('main')) x.act('dfYes', {}); });
   addEventListener('hashchange', () => { if (lie && !location.hash.endsWith(lie)) lie = ''; if (vient && !location.hash.endsWith(vient)) vient = ''; });
 
-  return { page, tete, sports, premier, carte, rangs: () => rangs(liste().slice(0, 1)), seance, lanceur, garder, iphone: () => x.ios && !seule ? `<section><h2>Sur l’écran d’accueil</h2><p class="sub">L’appli installée démarre vide. Pour y retrouver tes données :</p>${etapes}</section>` : '',
+  return { page, tete, sports, premier, carte, rangs: () => rangs(liste().slice(0, 1)), seance, lanceur, garder,
     releve: id => { vient = id; }, attend: () => !!vient && !document.activeElement?.matches?.('input,textarea'), vient: id => vient === id ? garder(id) : '',
     acts: {
       rcGarde: () => { const o = prend(); x.accueil(); x.toast(o.k === 'p' ? 'Programme gardé dans Activité.' : 'Séance gardée dans Activité.'); }, rcVoir: () => { const o = prend(); location.replace(`#${o.k === 'p' ? 'programme' : o.k === 's' ? 'sport' : 'seance'}-${o.id}`); },
