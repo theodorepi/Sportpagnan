@@ -55,7 +55,7 @@ export function recordsUI(d) {
   const grille = (l, fin = '') => l.length || fin ? `<ul class="rgr">${l.map(petit).join('')}${fin}</ul>` : '';
   const avide = () => d.myTests().filter(q => !test(q)).map(q => `<li><button data-a="go" data-to="mesure-${q.k}"><span>${q.name}</span><b>${ic('plus')}</b><small>À mesurer</small></button></li>`).join('');
 
-  const vide = () => `<div class="rvd" aria-hidden="true">${[...new Set(['muscu', ...d.allSp().map(s => s.id), 'cali', 'running', 'explo', 'escalade'])].slice(0, 5).map((s, i) => `<i style="height:${20 + i * 20}%">${chip(s)}</i>`).join('')}</div><h2 class="rvt">Ta première marche</h2><p>Note une séance : chaque record battu en ajoute une, tous sports confondus.</p>${btn('add', 'Commencer ou noter', 'main')}${btn('rtab', 'Faire un test physique', 'soft', 'data-v="tests"')}`;
+  const vide = () => `<div class="rcz0" aria-hidden="true">${[...new Set(['muscu', ...d.allSp().map(s => s.id), 'cali', 'running', 'explo', 'escalade'])].slice(0, 5).map((s, i) => `<i style="height:${20 + i * 20}%">${chip(s)}</i>`).join('')}</div><h2 class="rvt">Ta première marche</h2><p>Note une séance : chaque record battu en ajoute une, tous sports confondus.</p>${btn('add', 'Commencer ou noter', 'main')}${btn('rtab', 'Faire un test physique', 'soft', 'data-v="tests"')}`;
   function liste() {
     const ds = tous(), ok = ds.filter(x => x.l.length), tout = ok.flatMap(x => x.l), t = today(), tete = top('Records', '', 'hist~progres') + d.demoBar();
     if (!ds.some(x => x.id === tab)) tab = 'now';

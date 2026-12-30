@@ -64,3 +64,8 @@ test('première semaine : pauses, matchs et veilles restent libres', async () =>
   const t = { id: 't', name: 'T', cat: 'muscu', items: [] }, S = { set: { sem: { f: '2027-01-04' } }, tpls: [t], seqs: [], plan: [{ id: 'a', date: '2027-01-04', tpl: 't', ps: '2027-01-04' }], events: [{ id: 'b', sp: 'volley', date: '2027-01-06', min: 60, ps: '2027-01-04' }] };
   assert.deepEqual(suite(S, '2027-01-11', false, [0, 2], []).map(r => r.d), [1, 2]); assert.deepEqual(suite(S, '2027-01-11', false, [0, 2], [0, 2]).map(r => r.d), [1]);
 });
+test('un cours déjà donné par la saison du club n’est pas ajouté une deuxième fois', () => {
+  const S = etat(); S.events.push({ id: 'a', date: addDays(J, 1), kind: 'entr', auto: addDays(J, 1), h: '20:00', min: 120, feel: 0 }, { id: 'm', date: addDays(J, 2), kind: 'match', min: 90, feel: 0 });
+  const c = d => ({ k: 'c', sp: 'volley', min: 90, d }); pose(S, [c(1), c(2)], J);
+  assert.equal(S.events.length, 3); assert.equal(S.events[0].ps, J); assert.equal(S.events[0].h, '20:00'); assert.equal(S.events[1].ps, undefined);
+});

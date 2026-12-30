@@ -86,7 +86,7 @@ export function prepaUI(x) {
     return Array.from({ length: p.n }, (_, k) => { const from = addDays(o.from, 7 * k), f = p.ov[k]?.f ?? 100, l = (p.ov[k]?.l || p.wk).filter(z => f && z.sp === 'running' && z.k === 's').map(z => { const q = s.seqs.find(y => y.id === z.ref); return q && { r: roleDe[q.ty] || 'f', name: q.name, b0: q.b, km: total(q, run, pace).km * f / 100, date: jourDans(from, z.d) }; }).filter(Boolean).sort((a, b) => a.date < b.date ? -1 : 1); return { from, l, km: Math.round(l.reduce((n, z) => n + z.km, 0) * 10) / 10 }; });
   }
   function page(p, o) {
-    const e = course(p.co.e) || { km: p.co.km, sp: 'running', date: p.co.d }, W = relu(p, o), now = x.semaine(o), k = Math.min(vue[p.id] ?? now, p.n - 1), d = `data-id="${p.id}"`, b = CR.but(e, run), al = b && CR.allure(run, b.km || e.km, b.t), fin = e.date < today() || (e.id && evDone(e));
+    const c = course(p.co.e), e = c ? { ...c, km: c.km || p.co.km } /* distance effacée depuis : le plan garde la sienne */ : { km: p.co.km, sp: 'running', date: p.co.d }, W = relu(p, o), now = x.semaine(o), k = Math.min(vue[p.id] ?? now, p.n - 1), d = `data-id="${p.id}"`, b = CR.but(e, run), al = b && CR.allure(run, b.km || e.km, b.t), fin = e.date < today() || (e.id && evDone(e));
     return x.top(esc(p.name), ico('pgLien', 'share', 'Envoyer à un ami', d) + ico('pgMenu', 'dots', 'Plus d’actions', d), 'programmes') + (e.id && autre(e, p) && loin(e) ? alerte('<b>La date ou la distance de la course a changé.</b> Recalcule le plan pour qu’il lui corresponde.') : '') + (e.id ? '' : alerte('<b>Cette course n’est plus dans ton calendrier.</b> Tu peux garder le plan ou l’arrêter.')) + x.suivi(p, o) +
       `<section class="pan"><h2>${fin ? 'Ton plan' : 'Jusqu’à la course'}</h2>${colonnes([], W, e, k, 'pcVoir', d)}${navSem(W[k], k, p.n, 'pcVoir', d)}${k === now && !x.fini(o) ? '' : seances(W[k].l, al, x.allure('running'))}<div class="lks"><button class="lk" data-a="go" data-to="etape-${p.id}-${k}">Modifier cette semaine</button>${e.id ? `<button class="lk" data-a="ev" data-id="${e.id}">Voir la course</button>` : ''}</div></section>
       <section class="pan"><details class="crp pcd"><summary>D’où ça vient${ic('down')}</summary>${sources(P.distOf(e.km))}</details></section>${x.warn}
@@ -117,7 +117,7 @@ export function prepaUI(x) {
       pcJour: d => { const j = +d.d; Q.jours = Q.jours.includes(j) ? Q.jours.filter(y => y !== j) : Q.jours.length > 5 ? Q.jours : ORDRE.filter(y => y === j || Q.jours.includes(y)); x.redraw(); },
       pcOk: () => {
         const e = course(Q.e); if (!e || !loin(e)) return x.redraw(); const { plan } = calcul(); if (!plan) return; const vieux = planDe(e)?.id; let id = '';
-        x.close(); x.undoable(`Plan ajouté : ${pl(plan.sem.reduce((n, w) => n + w.l.length, 0), 'séance')}.`, () => {
+        x.close(); x.undoable('Plan ajouté à ton calendrier.' /* sans compte : une pause a pu en sauter */, () => {
           const s = S(); if (vieux) oublie(vieux, plan.from); if (!Q.garde) { const l = new Set(P.prevues(s.events, plan.from, e.date)); s.events = s.events.filter(y => !l.has(y)); }
           const { p, seqs } = P.ranger(plan, e, uid); p.co.j = [...Q.jours]; s.pgs.push(p); s.seqs.push(...seqs); id = p.id; vue = {}; x.lance(p, plan.from);
         }); x.go('programme-' + id);

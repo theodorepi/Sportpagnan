@@ -42,6 +42,12 @@ const obj = x => !!x && typeof x === 'object' && !Array.isArray(x), text = x => 
 const DEF = { tpls: { name: 'Séance' }, logs: { name: 'Séance', min: 0 }, events: { kind: 'entr', min: 0, feel: 0 }, custom: { name: 'Exercice', group: 'Autre', type: 'kg', cat: 'muscu', cue: '', equip: [] }, seqs: { name: 'Séance' }, mine: { name: 'Sport', k: 'temps' }, pgs: { name: 'Mon programme', n: 8, wk: [], up: 0, light: 0, cut: 40, ov: {} }, defis: { sp: '', to: '', r: [] } };
 const fill = (x, d) => { for (const f in d) if (typeof x[f] !== typeof d[f] || x[f] === null) x[f] = structuredClone(d[f]); };
 const work = l => (Array.isArray(l) ? l : []).filter(i => obj(i) && text(i.ex));
+// Séance de muscu en cours, ou mise de côté pendant l'échauffement : de quoi l'afficher et la finir, même abîmée
+const enCours = v => {
+  v.items = work(v.items).filter(i => Array.isArray(i.sets)); if (!Number.isFinite(v.start)) v.start = Date.now();
+  if (!Number.isInteger(v.cur) || v.cur < 0 || v.cur >= v.items.length) v.cur = 0; ['restEnd', 'restDur', 'hold', 'last'].forEach(k => { if (!Number.isFinite(v[k])) v[k] = 0; });
+  v.items.forEach(i => { fill(i, { lo: 8, hi: 12, rest: 90 }); if (i.p !== undefined && !Array.isArray(i.p)) { delete i.p; delete i.w; } i.sets = i.sets.filter(obj); [...i.sets, ...(i.p || [])].forEach(x => obj(x) && fill(x, { a: 0, b: 0 })); });
+};
 export function mend(s) {
   const d = fresh(); let lost = 0;
   const keep = (k, ok) => { const l = s[k].filter(ok); lost += s[k].length - l.length; s[k] = l; };
@@ -50,17 +56,17 @@ export function mend(s) {
     else if (obj(d[k]) && !obj(s[k])) { lost++; s[k] = d[k]; }
   }
   for (const k in d.set) if (d.set[k] !== null && typeof s.set[k] !== typeof d.set[k] || Array.isArray(d.set[k]) && !Array.isArray(s.set[k])) s.set[k] = d.set[k];
-  if (!obj(s.live) || !Array.isArray(s.live.items)) s.live = null; else s.live.items = work(s.live.items).filter(i => Array.isArray(i.sets));
+  if (!obj(s.live) || !Array.isArray(s.live.items)) s.live = null; else enCours(s.live);
   if (s.live && !okLive(s.live)) { lost++; seule(s.live); } keep('duos', okAmi);
-  if (!obj(s.run) || !Array.isArray(s.run.b)) s.run = null; else if (s.run.ech) { const v = s.run.suite; if (obj(v) && Array.isArray(v.items)) { v.items = work(v.items).filter(i => Array.isArray(i.sets)); if (!okLive(v)) { lost++; seule(v); } } else if (!obj(v) || !Array.isArray(v.b)) s.run = null; } // échauffement en cours : la séance attend dedans
+  if (!obj(s.run) || !Array.isArray(s.run.b)) s.run = null; else if (s.run.ech) { const v = s.run.suite; if (obj(v) && Array.isArray(v.items)) { enCours(v); if (!okLive(v)) { lost++; seule(v); } } else if (!obj(v) || !Array.isArray(v.b)) s.run = null; } if (s.run) { const r = s.run, t = Date.now(); if (!Number.isInteger(r.n) || r.n < 0) r.n = 0; for (const [k, v] of [['from', t], ['start', t], ['lost', 0], ['pausedAt', 0]]) if (!Number.isFinite(r[k])) r[k] = v; if (!Array.isArray(r.laps)) r.laps = []; } // échauffement en cours : la séance attend dedans
   if (!obj(s.season) || !obj(s.season.days)) s.season = null;
   keep('logs', l => typeof l.t === 'number'); keep('plan', p => jour(p.date)); keep('events', e => jour(e.date)); keep('meas', m => jour(m.d) && typeof m.v === 'number');
   keep('paus', p => (p.pl ??= [], p.ev ??= [], p.mv ??= [], p.pf ??= {}, okPause(p))); s.paus.forEach(p => p.ev.forEach(e => fill(e, DEF.events)));
   for (const k in DEF) s[k].forEach(x => fill(x, DEF[k]));
-  s.events.forEach(e => { if (e.but !== undefined && !okBut(e.but)) delete e.but; });
+  s.events.forEach(e => { if (e.but !== undefined && !okBut(e.but)) delete e.but; ['km', 'dp', 'rk', 'of', 'nb'].forEach(k => { if (e[k] !== undefined && !Number.isFinite(e[k])) delete e[k]; }); }); if (s.set.me !== undefined && !text(s.set.me)) delete s.set.me; if (!Array.isArray(s.set.equip)) s.set.equip = null;
   [...s.plan, ...s.events].forEach(x => { if (x.rv !== undefined && !okRdv(x.rv)) delete x.rv; }); if (s.garde !== undefined && !(obj(s.garde) && [s.garde.de, s.garde.a, s.garde.r].every(Array.isArray))) delete s.garde;
-  keep('seqs', q => Array.isArray(q.b) && q.b.every(b => obj(b) && Array.isArray(b.st) && b.st.every(obj))); keep('obj', okObj); keep('rc', okRc); keep('gene', g => Object.hasOwn(ZONES, g.z) && jour(g.d)); keep('mat', m => jour(m.d));
-  keep('goals', g => text(g.key) && jour(g.by) && (g.kind === 'meas' ? TESTS.some(q => q.k === g.key) : Object.hasOwn(METRICS, g.m))); keep('prog', x => jour(x.from) && [...PROGS, ...s.pgs].some(p => p.id === x.p));
+  keep('seqs', q => Array.isArray(q.b) && q.b.every(b => obj(b) && Array.isArray(b.st) && b.st.every(obj))); keep('obj', okObj); keep('rc', okRc); keep('defis', okDefi); keep('gene', g => Object.hasOwn(ZONES, g.z) && jour(g.d)); keep('mat', m => jour(m.d));
+  keep('goals', g => text(g.key) && jour(g.by) && Number.isFinite(g.v) && (g.v0 === null || g.v0 === undefined || Number.isFinite(g.v0)) && (g.kind === 'meas' ? TESTS.some(q => q.k === g.key) : Object.hasOwn(METRICS, g.m))); keep('prog', x => jour(x.from) && [...PROGS, ...s.pgs].some(p => p.id === x.p));
   s.logs.forEach(l => { l.items = work(l.items); l.items.forEach(i => { i.sets = (Array.isArray(i.sets) ? i.sets : []).filter(obj); i.sets.forEach(x => fill(x, { a: 0, b: 0 })); }); });
   s.tpls.forEach(t => { t.items = work(t.items); t.items.forEach(i => fill(i, { sets: 3, lo: 8, hi: 12, rest: 90 })); if (t.fin) t.fin.items = work(t.fin.items); });
   s.pgs.forEach(p => { if (!okCo(p.co)) delete p.co; const ok = l => (Array.isArray(l) ? l : []).filter(x => obj(x) && text(x.k) && text(x.sp)); p.wk = ok(p.wk); Object.values(p.ov).forEach(o => { if (o?.l) o.l = ok(o.l); }); });

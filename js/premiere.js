@@ -105,11 +105,13 @@ export function suite(S, from, more, bloc = [], hors = []) {
   l.filter(r => r.k !== 'c' && bloc.includes(r.d)).forEach(r => { const d = libres().sort((a, b) => Math.abs(a - r.d) - Math.abs(b - r.d))[0]; if (d === undefined) l.splice(l.indexOf(r), 1); else r.d = d; });
   return ranger(more ? l.map(r => { const p = plus(r); return p ? { ...p, up: 1 } : r; }) : l);
 }
+// Le cours de ce sport déjà au calendrier ce jour-là : la saison du club et la première semaine peuvent donner les mêmes jours
+export const cours1 = (S, sp, date) => S.events.find(e => e.date === date && e.kind === 'entr' && !e.wo && (e.sp || 'volley') === sp);
 // Range les séances dans l'état : une séance déjà là est reprise, mise à jour seulement si elle a grandi
 export function poser(S, l, from, uid, min) {
   for (const r of l) {
     const date = addDays(from, r.d), ps = from;
-    if (r.k === 'c') { S.events.push({ id: uid(), sp: r.sp, date, kind: 'entr', feel: 0, h: r.h || '', min: r.min, ...(r.place && { place: r.place }), ps }); continue; }
+    if (r.k === 'c') { const o = cours1(S, r.sp, date); if (o) { o.ps = ps; continue; } S.events.push({ id: uid(), sp: r.sp, date, kind: 'entr', feel: 0, h: r.h || '', min: r.min, ...(r.place && { place: r.place }), ps }); continue; }
     if (r.k === 't') { const o = S.tpls.find(t => t.id === r.x.id); if (!o) S.tpls.push(structuredClone(r.x)); else if (r.up) o.items = structuredClone(r.x.items); S.plan.push({ id: uid(), date, tpl: r.x.id, ps }); continue; }
     const b = JSON.stringify(r.x.b); let q = S.seqs.find(q => r.x.id ? q.id === r.x.id : !q.pg && q.sp === r.sp && q.name === r.x.name && JSON.stringify(q.b) === b); if (!q) S.seqs.push(q = { ...structuredClone(r.x), id: r.x.id || uid() }); else if (r.up) q.b = structuredClone(r.x.b);
     S.events.push({ id: uid(), sp: r.sp, date, kind: 'entr', feel: 0, h: '', min: min(r), wo: q.id, name: q.name, ps });

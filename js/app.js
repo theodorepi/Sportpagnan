@@ -25,7 +25,7 @@ import { driveUI } from './drive-ui.js';
 import { geneUI } from './gene-ui.js'; import { pauseUI } from './pause-ui.js';
 import { retroUI } from './retro-ui.js';
 import { mosaiqueUI } from './mosaique-ui.js'; import { suiviUI } from './suivi-ui.js';
-import { proposeUI } from './propose-ui.js'; import { premiereUI } from './premiere-ui.js';
+import { proposeUI } from './propose-ui.js'; import { premiereUI } from './premiere-ui.js'; import * as PM from './premiere.js';
 import { recuUI } from './recu-ui.js'; import { textePlan, texteDefi, texteSeance } from './recu.js';
 import { echUI } from './echauffement-ui.js';
 import * as MT from './montre.js';
@@ -779,7 +779,7 @@ const own = id => S.pgs.find(p => p.id === id), PG = id => PRG.PROGS.find(p => p
 const pgFeel = x => x.tpl ? S.logs.find(l => l.id === x.log)?.feel : x.feel, pgName = x => x.tpl ? tpl(x.tpl)?.name || 'Séance' : evName(x);
 const pgLen = p => p.wk ? p.n : PRG.weeks(p), perOf = (o, w) => o.c ? o.c[w] || 0 : PG(o.p)?.per || 0, pgSp = p => p.wk ? [...new Set([p.wk, ...Object.values(p.ov).map(v => v.l || [])].flat().map(s => s.sp))] : [p.sp];
 // l : séances, nx : prochaine, w : semaine en cours, end : programme fini. Sans séance à venir, on reprend après la dernière faite
-const pgNow = o => { const l = pgList(o), nx = l.find(x => !pgDone(x) && x.date >= today()), d = l.map(pgDone).lastIndexOf(true), end = !nx && d === l.length - 1; return { l, nx, end, w: (nx || l[Math.min(d + 1, l.length - 1)])?.pw ?? 0, n: l.filter(pgDone).length }; };
+const pgNow = o => { const l = pgList(o), nx = l.find(x => !pgDone(x) && x.date >= today()), d = l.map(pgDone).lastIndexOf(true), rc = PG(o.p)?.co, end = !nx && (d === l.length - 1 || !!rc && (S.events.find(e => e.id === rc.e)?.date || rc.d) <= today()) /* un plan de course finit avec la course, même s’il manque des séances */; return { l, nx, end, w: (nx || l[Math.min(d + 1, l.length - 1)])?.pw ?? 0, n: l.filter(pgDone).length }; };
 // Une semaine à refaire : deux séances manquées, ou deux séances épuisantes
 const pgHard = o => { const { l, w, nx } = pgNow(o); if (nx) for (const k of [w, w - 1]) if (PRG.last(l, o.id, k, perOf(o, k)).filter(x => (!pgDone(x) && x.date < today()) || pgFeel(x) === 5).length > 1) return k; return -1; };
 const WARN = `<div class="alrt">${ic('info')}<p><b>Programmes en phase de test.</b> Les résultats ne sont pas garantis et aucun coach ne les a relus. Ils s’adressent à des adultes en bonne santé. En cas de douleur, de maladie, de grossesse ou de reprise après une blessure, demande d’abord un avis médical.</p></div>`;
@@ -1698,7 +1698,7 @@ const A = {
   zok: () => {
     if (Z.from > Z.to || Z.off.some(o => o.from > o.to)) return toastIn('Une date de fin est avant son début.'); if (!Object.keys(Z.days).length) return toastIn('Choisis au moins un jour.');
     close(); const ds = zDates();
-    undoable(`${pl(ds.length, 'date')} au calendrier.`, () => { setSea(sea, Z); S.events = S.events.filter(e => !auto(e)); const kept = new Set(S.events.filter(e => (e.sp || 'volley') === sea).map(e => e.auto)); ds.filter(x => !kept.has(x.date)).forEach(x => S.events.push({ id: uid(), ...spF(sea), kind: 'entr', feel: 0, auto: x.date, ...x })); });
+    undoable(`${pl(ds.length, 'date')} au calendrier.`, () => { setSea(sea, Z); S.events = S.events.filter(e => !auto(e)); const kept = new Set(S.events.filter(e => (e.sp || 'volley') === sea).map(e => e.auto)); ds.filter(x => !kept.has(x.date)).forEach(x => { const o = PM.cours1(S, sea, x.date); /* déjà placé par la première semaine : le même cours, pas un deuxième */ if (o?.ps) Object.assign(o, { auto: x.date }, !L.evDone(o) && x); else S.events.push({ id: uid(), ...spF(sea), kind: 'entr', feel: 0, auto: x.date, ...x }); }); });
   },
   zoff: () => { close(); undoable('Entraînements à venir retirés.', () => { S.events = S.events.filter(e => !auto(e)); setSea(sea, null); }); },
   imp: () => { G = { txt: '', err: '', no: [] }; open(impSheet); }, mread: () => readCal(G.txt), mback: () => { G.list = null; drawSheet(); },
@@ -1895,7 +1895,7 @@ const RV = rdvUI({ S: () => S, head, btn, ic, ico, solId, esc, top, empty, open,
   rows: ({ s }) => s ? rvRows(s.k === 's' ? s.q : 0, s.t, s.x) : '', rowsOf: z => z.tpl ? rvRows(0, tpl(z.tpl), {}) : seqOf(z) ? rvRows(seqOf(z)) : '',
   // Une séance déjà là à l'identique n'est pas ajoutée une deuxième fois
   take: (r, rv) => { const { s, f } = r, b = { id: uid(), date: r.d, h: r.h, rv }; if (s?.k === 'g') { const c = PT.packTpl(s.t, exo), t = !Object.keys(s.x).length && S.tpls.find(t => !t.pg && PT.packTpl(t, exo) === c) || takeG(s); return S.plan.push({ ...b, tpl: t.id }); }
-    const c = s && !s.m && PT.packSeq(s.q), q = s && (c && S.seqs.find(q => !q.pg && PT.packSeq(q) === c) || takeS(s)), sp = q ? q.sp : f.m ? takeSp(f.m) : f.sp; S.events.push({ ...b, ...spF(sp), kind: 'entr', min: q ? seqTot(q).min : f.min, ...(f?.km && { km: f.km }), feel: 0, own: true, ...(q && { wo: q.id, name: q.name, ...(q.ty && { ty: q.ty }) }) }); if (S.sports && !S.sports.includes(sp)) S.sports.push(sp); },
+    const c = s && !s.m && PT.packSeq(s.q), q = s && (c && S.seqs.find(q => !q.pg && PT.packSeq(q) === c) || takeS(s)), sp = q ? q.sp : f.m ? takeSp(f.m) : f.sp; S.events.push({ ...b, ...spF(sp), kind: 'entr', min: r.mn, ...(f?.km && { km: f.km }), feel: 0, own: true, ...(q && { wo: q.id, name: q.name, ...(q.ty && { ty: q.ty }) }) }); if (S.sports && !S.sports.includes(sp)) S.sports.push(sp); },
   keep: s => { const q = s.k === 's' ? takeS(s) : takeG(s); S.sports ||= []; save(); location.replace(`#${s.k === 's' ? 'sport' : 'seance'}-${q.id}`); toast('Séance gardée.'); } });
 Object.assign(A, RV.acts); Object.assign(I, RV.I);
 // « Un imprévu ? » : la pause, calculs dans pause.js, écrans dans pause-ui.js

@@ -75,7 +75,7 @@ export function compare(a, b, p, c) {
   const l = s => [...s.plan, ...s.events], was = new Map(l(a).map(x => [x.id, x])), now = new Map(l(b).map(x => [x.id, x]));
   const end = (s, o) => l(s).filter(x => x.pg === o.id && !c.done(x) && x.date >= c.today).sort(asc);
   return {
-    prog: a.prog.map(o => { const x = end(a, o), y = end(b, o); return { o, next: y[0], end: y.at(-1)?.date, was: x.at(-1)?.date, skip: x.filter(z => !now.has(z.id)), moved: y.some(z => was.get(z.id)?.date !== z.date) }; }).filter(x => x.moved || x.skip.length),
+    prog: a.prog.map(o => { const x = end(a, o), y = end(b, o); return { o, next: p && y.find(z => z.date > p.to) || y[0], end: y.at(-1)?.date, was: x.at(-1)?.date, skip: x.filter(z => !now.has(z.id)), moved: y.some(z => was.get(z.id)?.date !== z.date) }; }).filter(x => x.moved || x.skip.length),
     out: l(a).filter(x => !now.has(x.id) && !x.pg).sort(asc), back: l(b).filter(x => !was.has(x.id)).sort(asc),
     mv: l(b).filter(x => !x.pg && was.has(x.id) && was.get(x.id).date !== x.date).map(x => ({ x, from: was.get(x.id).date })).sort((x, y) => asc(x.x, y.x)),
     stay: p ? b.events.filter(e => e.kind === 'match' && !c.done(e) && e.date >= p.from && e.date <= p.to && e.date >= c.today).sort(asc) : [],
