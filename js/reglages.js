@@ -36,9 +36,9 @@ export function reglagesUI(x) {
       ['aide', 'info', 'Aide et version', 'Mode d’emploi, démo, mises à jour'],
     ];
     return top('Profil et réglages', '', 'hist') +
-      `<button class="rgi" data-a="go" data-to="reglages-toi"><i class="ava">${x.ava()}</i><span><b>${t.me ? esc(t.me) : 'Ton profil'}</b><span>${n ? `${pl(n, 'activité')} et ${x.dur(min)} depuis ${since}` : 'Prénom, cardio, gênes'}</span></span>${ic('right')}</button>${s.gene.length ? x.gene() : ''}
+      `<button class="rgi" data-a="go" data-to="reglages-toi"><i class="ava">${x.ava()}</i><span><b>${t.me ? esc(t.me) : 'Ton profil'}</b><span>${n ? `${pl(n, 'activité')} et ${min < 600 ? x.dur(min) : `${nf(min / 60, 0)}\u00a0h`} depuis ${since}` : 'Prénom, cardio, gênes'}</span></span>${ic('right')}</button>${s.gene.length ? x.gene() : ''}
       <section class="rgs"><div class="ph2"><h2>Tes sports</h2><button class="lk" data-a="spEdit">Modifier</button></div><button data-a="spEdit" aria-label="Modifier mes sports : ${esc(sp.map(p => p.name).join(', '))}">${sp.slice(0, sp.length > 9 ? 8 : 9).map(p => `<span>${chip(p.id)}${esc(p.name)}</span>`).join('')}${sp.length > 9 ? `<span class="plus"><i>+ ${sp.length - 8}</i>autres sports</span>` : ''}</button></section>
-      ${n ? '' : install()}${x.DEMO ? '' : `<section class="rgc"><h2>${e.t}</h2><p class="sub">${e.s}</p>${n || x.save().autre || !x.durable() ? btn('export', 'Sauvegarder', e.go ? 'main' : 'soft') : rest('Restaurer une sauvegarde') + fichier}</section>`}
+      ${n ? '' : install()}${x.DEMO ? '' : `<section class="rgc rgsv"><div><h2>${e.t}</h2><p class="sub">${e.s}</p></div>${n || x.save().autre || !x.durable() ? btn('export', 'Sauvegarder', e.go ? 'main' : 'soft') : rest('Restaurer une sauvegarde') + fichier}</section>`}
       ${n ? install() : ''}<ul class="doors rgd">${doors.map(([k, i, n, v]) => `<li><button class="door" data-a="go" data-to="reglages-${k}">${ic(i)}<b>${n}</b><span>${v}</span></button></li>`).join('')}</ul>`;
   };
   const install = () => x.canInstall() ? `<section class="rgc"><h2>Installe l’appli</h2><p class="sub">Elle s’ouvre alors depuis l’écran d’accueil, même sans réseau.</p>${btn('install', 'Installer', 'main')}</section>`
