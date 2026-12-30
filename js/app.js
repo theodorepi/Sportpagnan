@@ -241,7 +241,7 @@ function vHome() {
   } else if (one) { const e = one.e; h = box(e.sp || 'volley', esc(evName(e)), esc([e.h, evDur(e), e.home === true ? 'à domicile' : e.home === false ? 'à l’extérieur' : '', e.place].filter(Boolean).join(' · ')), `<div class="ha">${btn('logEv', `${ic('check')}C’est fait`, 'go', `data-id="${e.id}"`)}${btn('ev', 'Voir', 'ghost', `data-id="${e.id}"`)}</div>`); }
   else h = its.length ? box('', 'C’est fait', 'Plus rien de prévu aujourd’hui.') : (libre = RQ.carte()) ? '' : box('', 'Rien de prévu', 'La journée est libre.', `<div class="ha">${btn('ppOpen', 'Propose-moi une séance', 'go')}${btn('add', 'Choisir', 'ghost')}</div>`);
   const nx = [...S.plan.filter(p => p.date > k && !p.log && tpl(p.tpl)).map(p => p.date), ...S.events.filter(e => e.date > k && !L.evDone(e)).map(e => e.date)].sort()[0];
-  return hd + (v || r || (its.length && !todo.length) ? '' : FU.home(GU.link())) + (libre || `<section class="now1">${h}</section>`) + (one ? RQ.rangs() : '') +
+  return hd + (v || r || (its.length && !todo.length) ? '' : FU.home(GU.link())) + (libre || `<section class="now1">${h}</section>`) + (libre || v || r ? '' : RQ.rangs()) +
     `${rest.length ? `<section class="pan also"><h2 class="vh">Aussi aujourd’hui</h2><ul>${rest.map(i => agRow(i)).join('')}</ul></section>` : ''}
     ${v || r || !its.length ? '' : '<button class="lk" data-a="add">Faire autre chose</button>'}${homeBar(k, nx)}${v || r ? '' : S.defis.some(d => !dOver(d)) ? defiSec(false) : `<button class="lk" data-a="dfNew">${ic('flag')}Défier un ami</button>`}
     ${nx ? `<button class="nxt" data-a="go" data-to="planning"><b>${nx === addDays(k, 1) ? 'Demain' : cap(fdate(nx, { weekday: 'long', ...(nx > addDays(k, 6) && { day: 'numeric', month: 'long' }) }))}</b><span>${dayItems(nx).filter(i => !i.done).map(i => esc(i.name)).join(', puis ')}</span></button>` : ''}${demoBar()}`;
@@ -1872,7 +1872,7 @@ const FU = formeUI({ S: () => S, save, render, top, btn, seg, acts, today, fcMax
 Object.assign(A, FU.acts);
 
 // Ce qu'un ami envoie, et l'appli à garder sur le téléphone : écrans dans recu-ui.js, règles dans recu.js
-const RQ = recuUI({ S: () => S, save, render, btn, ico, ic, esc, chip, solId, tpl, seq, PG, today, iosNote, ajoute, majBar, act: (a, d) => A[a](d), demo: MO.DEMO, ios: IOS, invite: () => !!installEv, nomDefi: DN, regle: dRule, reste: dLeft, valeur: DV, fini: dOver, maj: dSync, rangDefi: defiRow,
+const RQ = recuUI({ S: () => S, save, render, toast, btn, ico, ic, esc, chip, solId, tpl, seq, PG, today, iosNote, ajoute, majBar, act: (a, d) => A[a](d), demo: MO.DEMO, ios: IOS, invite: () => !!installEv, nomDefi: DN, regle: dRule, reste: dLeft, valeur: DV, fini: dOver, maj: dSync, rangDefi: defiRow,
   accueil: () => { history.replaceState(history.state, '', '#aujourdhui'); dessine(); },
   contenu: r => { if (r.k === 'p') { const p = PG(r.id); return { sp: p.wk[0]?.sp || 'muscu', n: p.name, sub: `${pl(p.n, 'semaine')}, ${pl(p.wk.length, 'séance')} par semaine`, court: pl(p.n, 'semaine'), l: [] }; } const o = sesObj(r.k, r.id), q = r.k === 's' && seq(r.id); return { sp: q ? q.sp : 'muscu', n: o.title, sub: q ? `${esc(spName(q.sp))}, ${seqSum(q)}` : summary(tpl(r.id)).replace(/ · (environ )?/, ', '), court: L.dur(o.min), l: o.rows.map(z => [z[0], z[1].replace(/(\d) à (\d)/, '$1-$2')]) }; } });
 Object.assign(A, RQ.acts);

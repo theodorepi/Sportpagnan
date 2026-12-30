@@ -55,12 +55,13 @@ export function recuUI(x) {
     if (lie !== ref) { lie = ref; S().set.ins = 1; save(); }
     return `<section class="pan gdr"><h2>Garde l’appli sous la main</h2>${q === 'bouton' ? '<p>Elle se pose à côté de tes autres applis et s’ouvre sans réseau. Ce que tu as noté y est déjà.</p>' : `<p>Sur iPhone, l’appli installée démarre vide. Pour y retrouver ce que tu as ici :</p>${etapes}`}<div class="ha">${btn('insNon', 'Non merci', 'ghost')}${q === 'bouton' ? btn('install', 'Installer', 'go') : btn('export', 'Sauvegarder', 'go')}</div></section>`;
   };
+  addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'dme' && e.target.closest('main')) x.act('dfYes', {}); });
   addEventListener('hashchange', () => { if (lie && !location.hash.endsWith(lie)) lie = ''; if (vient && !location.hash.endsWith(vient)) vient = ''; });
 
   return { page, tete, sports, premier, carte, rangs: () => rangs(liste().slice(0, 1)), seance, lanceur, garder, iphone: () => x.ios && !seule ? `<section><h2>Sur l’écran d’accueil</h2><p class="sub">L’appli installée démarre vide. Pour y retrouver tes données :</p>${etapes}</section>` : '',
     releve: id => { vient = id; }, attend: () => !!vient && !document.activeElement?.matches?.('input,textarea'), vient: id => vient === id ? garder(id) : '',
     acts: {
-      rcGarde: () => { prend(); x.accueil(); }, rcVoir: () => { const o = prend(); location.replace(`#${o.k === 'p' ? 'programme' : o.k === 's' ? 'sport' : 'seance'}-${o.id}`); },
+      rcGarde: () => { const o = prend(); x.accueil(); x.toast(o.k === 'p' ? 'Programme gardé dans Activité.' : 'Séance gardée dans Activité.'); }, rcVoir: () => { const o = prend(); location.replace(`#${o.k === 'p' ? 'programme' : o.k === 's' ? 'sport' : 'seance'}-${o.id}`); },
       rcGo: () => { const o = prend(); x.accueil(); lance(o); }, rcRe: d => lance(d),
       insNon: () => { lie = ''; x.render(); },
     } };
