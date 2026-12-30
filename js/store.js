@@ -9,6 +9,7 @@ import { okPlan } from './plans.js';
 import { okHr } from './cardio.js';
 import { okObj } from './bilans.js';
 import { okDefi } from './defis.js';
+import { okRdv } from './rdv.js';
 import { okMat } from './forme.js';
 import { ZONES, okGene } from './gene.js';
 import { CIRC, METRICS, dkey, okEf, undo } from './logic.js';
@@ -118,10 +119,10 @@ export const isBackup = o => {
   return !!o && o.v === 1 && arr(o.tpls) && arr(o.logs) && arr(o.plan) && arr(o.custom) &&
     o.tpls.every(t => id(t.id) && circ(t.circ) && str(t.name) && its(t.items) && fin(t.fin)) &&
     o.logs.every(l => id(l.id) && circ(l.circ) && circ(l.fin) && str(l.name) && typeof l.t === 'number' && arr(l.items) && l.items.every(i => id(i.ex) && (i.ef === undefined || okEf(i.ef)) && arr(i.sets) && i.sets.every(set))) &&
-    o.plan.every(p => id(p.id) && /^\d{4}-\d\d-\d\d$/.test(p.date) && (p.h === undefined || /^(\d\d:\d\d)?$/.test(p.h))) &&
+    o.plan.every(p => id(p.id) && /^\d{4}-\d\d-\d\d$/.test(p.date) && (p.h === undefined || /^(\d\d:\d\d)?$/.test(p.h)) && (p.rv === undefined || okRdv(p.rv))) &&
     o.custom.every(e => id(e.id) && str(e.name) && str(e.group) && arr(e.equip) && e.equip.every(id) && ['kg', 'pc', 'rep', 'sec', 'secl', 'cm', 'cht'].includes(e.type)) &&
     (o.events ?? []).every(e => id(e.id) && day(e.date) && ['entr', 'match'].includes(e.kind) && typeof e.min === 'number' && typeof e.feel === 'number' &&
-      (e.sp === undefined || e.sp === '' || id(e.sp)) && [e.km, e.dp, e.src, e.rk, e.of].every(n => n === undefined || num(n)) && [e.name, e.wo, e.ty, e.gr, e.cat, e.aim, e.fm].every(x => x === undefined || str(x)) && (e.nb === undefined || num(e.nb)) && (e.laps === undefined || (arr(e.laps) && e.laps.every(x => !!x && str(x.t) && [x.s, x.ok, x.ko].every(n => n === undefined || num(n))))) && (e.hr === undefined || okHr(e.hr)) && (e.tr === undefined || okTr(e.tr)) && (e.el === undefined || (arr(e.el) && e.el.length > 1 && e.el.length <= 80 && e.el.every(num))) && (e.url === undefined || /^https:\/\//.test(e.url))) &&
+      (e.sp === undefined || e.sp === '' || id(e.sp)) && [e.km, e.dp, e.src, e.rk, e.of].every(n => n === undefined || num(n)) && [e.name, e.wo, e.ty, e.gr, e.cat, e.aim, e.fm].every(x => x === undefined || str(x)) && (e.nb === undefined || num(e.nb)) && (e.laps === undefined || (arr(e.laps) && e.laps.every(x => !!x && str(x.t) && [x.s, x.ok, x.ko].every(n => n === undefined || num(n))))) && (e.hr === undefined || okHr(e.hr)) && (e.tr === undefined || okTr(e.tr)) && (e.el === undefined || (arr(e.el) && e.el.length > 1 && e.el.length <= 80 && e.el.every(num))) && (e.url === undefined || /^https:\/\//.test(e.url)) && (e.rv === undefined || okRdv(e.rv))) &&
     (!o.sports || (arr(o.sports) && o.sports.every(x => x === '' || id(x)))) && (o.mine ?? []).every(x => id(x.id) && str(x.name) && ['club', 'dist', 'temps'].includes(x.k)) &&
     [o.season, ...Object.values(o.seasons ?? {})].every(z => !z || (day(z.from) && day(z.to) && arr(z.off) && z.off.every(x => day(x.from) && day(x.to)) && Object.entries(z.days).every(([k, v]) => /^[0-6]$/.test(k) && typeof v.min === 'number' && str(v.h)))) && Object.keys(o.seasons ?? {}).every(x => x === '' || id(x)) &&
     Object.values(o.ex ?? {}).every(x => !!x && (x.def === undefined || (!!x.def && ['sets', 'lo', 'hi', 'rest'].every(k => num(x.def[k]))))) &&
