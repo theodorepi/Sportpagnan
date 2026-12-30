@@ -45,6 +45,13 @@ test('garder : un ajout ne coupe pas un superset, un superset créé en route es
   v = go(t); moveItem(v.items, 0, 3); assert.equal(C(v, t), null);
   v = go(t); const x = removeItem(v.items, 5); v.items.push(neuf(x.ex, 3)); assert.equal(C(v, t), null, 'retiré puis remis');
 });
+test('garder : un superset séparé exprès l’est aussi la prochaine fois, pas celui défait par « Faire plus tard » ou refait ensuite', () => {
+  const t = T('full'), sep = v => { [4, 5].forEach(k => { v.items[k].sep = 1; v.items[k].ss = false; }); return v; }; let v = sep(go(t)), r = C(v, t);
+  assert.deepEqual(r.r, [['d', t.items[4].ex, t.items[5].ex]]); assert.ok(r.a.every(i => !i.ss && !('sep' in i))); assert.equal(r.a[4].rest, t.items[4].rest);
+  v = sep(go(t)); v.items[4].ss = true; assert.equal(C(v, t), null, 'refait'); v = sep(go(t)); v.items[4].gn = 1; assert.equal(C(v, t), null, 'gêne');
+  v = go(t); v.items.push(removeItem(v.items, 4)); assert.equal(C(v, t), null, 'plus tard');
+  assert.match(K.bloc({ l: 'l1', t: 'full', ...r }, 'l1', t, { nom: i => i, pl: (n, w) => `${n} ${w}` }), /sans superset/);
+});
 test('garder : proposer, garder, annuler ; rien si la séance type a changé ou si la donnée est abîmée', () => {
   const t = T('push'), v = go(t), a0 = structuredClone(t.items); v.items[0].sets.push(...S(1)); const g = JSON.parse(JSON.stringify({ l: 'l1', t: 'push', ...C(v, t) }));
   assert.equal(K.etat(g, 'l1', t), 'a'); assert.equal(K.etat(g, 'l2', t), ''); K.bascule(g, 'l1', t); assert.equal(t.items[0].sets, 5); assert.equal(K.etat(g, 'l1', t), 'g');
