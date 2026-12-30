@@ -259,7 +259,7 @@ export function apply(items, choices, exo, fit) {
   const out = items.map(i => ({ ...i })), del = new Set();
   choices.forEach(({ n, to }) => {
     if (to === '=') return; if (to === '-') return del.add(n);
-    const i = out[n], a = exo(i.ex).type, b = exo(to).type; i.ex = to; delete i.ef;
+    const i = out[n], a = exo(i.ex).type, b = exo(to).type; i.ex = to; i.gn = 1; delete i.ef;
     if (isT(a) !== isT(b) || (a === 'cm') !== (b === 'cm')) Object.assign(i, fit(to));
   });
   // Superset : si le dernier de la chaîne est passé, le précédent redevient le dernier

@@ -28,7 +28,7 @@ import * as MT from './montre.js';
 import * as CO from './compets.js';
 import * as DF from './defis.js';
 import { formeUI } from './forme-ui.js';
-import * as FI from './fin.js';
+import * as FI from './fin.js'; import * as KE from './garder.js'; import { hits } from './gene.js';
 import { agendaUI } from './agenda.js'; import { agendaSync } from './agenda-sync.js';
 import * as GE from './geant.js';
 import * as MO from './mode.js';
@@ -874,7 +874,7 @@ const planMenu = id => () => { const p = S.plan.find(x => x.id === id), t = tpl(
 
 // ---------- Séance en cours
 const mkSets = (e, n, lo, ex, v = '') => { const last = L.historyOf(S.logs, ex, Infinity, v).filter(h => !h.circ).at(-1)?.work; return Array.from({ length: n }, (_, k) => { const s = last?.[Math.min(k, last.length - 1)]; const a = hasA(e.type) && e.type !== 'cht' && s ? s.a : 0; return { a, a0: a, b: s?.b || lo, ok: false }; }); };
-const mkItem = i => ({ ex: i.ex, lo: i.lo, hi: i.hi, rest: i.rest, ss: !!i.ss, ...(i.ef && L.canEf(exo(i.ex).type) && { ef: structuredClone(i.ef) }), sets: mkSets(exo(i.ex), i.sets, i.lo, i.ex, L.varOf(i)).map(s => isSec(exo(i.ex).type) ? { ...s, b: Math.max(i.lo, Math.min(i.hi || i.lo, s.b)) } : s) });
+const mkItem = i => ({ ex: i.ex, lo: i.lo, hi: i.hi, rest: i.rest, ss: !!i.ss, ...(i.org !== undefined && { org: i.org }), ...(i.gn && { gn: 1 }), ...(i.ef && L.canEf(exo(i.ex).type) && { ef: structuredClone(i.ef) }), sets: mkSets(exo(i.ex), i.sets, i.lo, i.ex, L.varOf(i)).map(s => isSec(exo(i.ex).type) ? { ...s, b: Math.max(i.lo, Math.min(i.hi || i.lo, s.b)) } : s) });
 // Réglages habituels d'un exercice : les derniers utilisés, sinon ceux d'une séance qui le contient déjà
 const pick4 = ({ sets, lo, hi, rest }) => ({ sets, lo, hi, rest }), keepDef = i => setX(i.ex, { def: pick4(i) });
 const defItem = ex => {
@@ -884,6 +884,7 @@ const defItem = ex => {
 const busyGo = () => { close(); go(S.run ? 'guide' : 'live'); setTimeout(() => toast('Cette séance est déjà en cours. Termine-la avant d’en lancer une autre.'), 80); };
 function begin(o, ok) {
   if (S.live || S.run) return busyGo();
+  if (!ok) o = KE.depart(o, tpl(o.tpl));
   if (!ok && GU.ask(o.items, o.fin?.items, (items, fin) => begin({ ...o, items, ...(o.fin && { fin: fin.length ? { ...o.fin, items: fin } : undefined }) }, 1))) return; // gêne signalée : on propose d'adapter
   S.live = { id: uid(), start: Date.now(), last: 0, cur: 0, restEnd: 0, restDur: 0, hold: 0, ...o, items: o.items.map(o.circ ? mkCirc(o.circ) : mkItem) };
   if (o.circ) { S.live.circ = { ...o.circ }; S.live.c0 = S.live.pausedAt = Date.now(); S.live.sk = []; circK = -1; }
@@ -980,6 +981,7 @@ function finish() {
   if (!l.circ) v.items.filter(i => !i.c && !i.part /* remplacé en route : son nombre de séries ne dit rien */ && i.sets.some(s => s.ok && !s.k)).forEach(i => keepDef({ ...i, sets: i.sets.filter(s => !s.k).length }));
   const p = S.plan.find(x => x.id === v.plan) || S.plan.find(x => x.tpl === v.tpl && x.date === dkey(v.start) && !x.log);
   if (p) p.log = l.id;
+  const g = KE.changements(v, tpl(v.tpl), exo, x => hits(exo(x), S.gene).length > 0); if (g) S.garde = { l: l.id, t: v.tpl, ...g }; else delete S.garde;
   S.live = null; save(); close(); edit = false; FI.debut('l-' + l.id); location.replace('#fin-l-' + l.id);
 }
 
@@ -997,7 +999,7 @@ function vFin(ref = '') {
   const l = ref[0] === 'l', o = shObj(ref), date = l ? dkey(x.t) : x.date, rec = finRec(ref, x), rx = new Set(rec.map(r => r.ex)), bl = new Set(l ? x.items.filter(i => i.sets.some(s => !s.k)).flatMap((i, n) => rx.has(i.ex) ? [n] : []) : []), n = acts().filter(a => a.date >= monday(date) && a.date <= date).length, fg = facts(l ? { l: x, min: x.min } : { e: { ...x, feel: 0 }, min: x.min });
   if (finV.ref !== ref) finV = { ref, th: {}, n: 0 }; charts.push(() => { FI.joue(main, ref, rec); finTh(); });
   return top(esc(o.title), ico('go', 'x', 'Fermer', 'data-to="aujourdhui"')) + `<p class="sub">${cap(fdate(date))}, ${n < 2 ? 'première activité de la semaine' : `${n}<sup>e</sup> activité de la semaine`}</p>` + FI.cadre(ref, `${FI.dessin(o, bl, FI.faites(ref))}<section class="figs f3">${fg.map(([a, b]) => `<div><b>${a}</b><span>${b}</span></div>`).join('')}</section>${FI.records(rec)}${l ? goalBox(x) : ''}`) +
-    `<section class="finf"><h2>Ressenti</h2>${feelBar('finF', x.feel, `data-ref="${ref}"`)}</section>
+    `<section class="finf"><h2>Ressenti</h2>${feelBar('finF', x.feel, `data-ref="${ref}"`)}</section>${l ? KE.bloc(S.garde, x.id, tpl(x.tpl), { nom: i => esc(exo(i).name), btn, pl }) : ''}
     <section class="fins"><h2>Partager en image</h2><div class="ims ${imP().fmt}" role="group" aria-label="Choisir un style">${Object.entries(PT.STYLES).map(([k, [nm]]) => `<button data-a="finS" data-v="${k}" data-ref="${ref}"><span class="${k === 'colle' ? 'dam' : ''}"><img data-fi="${k}" ${finV.th[k] ? `src="${finV.th[k]}"` : ''} alt=""></span>${nm}</button>`).join('')}</div></section>
     ${l ? btn('go', 'Voir le détail', 'soft', `data-to="bilan-${x.id}"`) : btn('ev', 'Voir le détail', 'soft', `data-id="${x.id}"`)}`;
 }
@@ -1713,6 +1715,7 @@ const A = {
   abandon: () => { close(); location.replace('#aujourdhui'); undoable('Séance abandonnée.', () => { S.live = null; }); },
   // fin de séance
   finF: d => { const x = phOf(d.ref); x.feel = x.feel === +d.v ? 0 : +d.v; save(); render(); if (d.ref[0] === 'e') finTh(true); },
+  garder: () => { KE.bascule(S.garde, rid().slice(2), tpl(S.garde?.t)); save(); render(); },
   finS: d => { imP().s = d.v; save(); openShare(shObj(d.ref), phOf(d.ref).ph || [], undefined, undefined, d.v); },
   // bilan
   feel: d => { const l = eL(); l.feel = l.feel === +d.v ? 0 : +d.v; save(); render(); },
@@ -1837,7 +1840,7 @@ const geneSwap = l => {
   [...l].sort((a, b) => b.n - a.n).forEach(({ n, to }) => {
     const o = v.items[n], done = faites(o); if (to === '=') return;
     if (to === '-') { if (done.length) { o.sets = done; o.part = 1; return; } L.removeItem(v.items, n); if (n < v.cur) v.cur--; return; }
-    const { ef, ...r } = o, same = isSec(exo(to).type) === isSec(exo(o.ex).type), d = defItem(to), it = mkItem({ ...r, ex: to, sets: o.sets.length - done.length, lo: same ? o.lo : d.lo, hi: same ? o.hi : d.hi });
+    const { ef, ...r } = o, same = isSec(exo(to).type) === isSec(exo(o.ex).type), d = defItem(to), it = mkItem({ ...r, ex: to, gn: 1, sets: o.sets.length - done.length, lo: same ? o.lo : d.lo, hi: same ? o.hi : d.hi });
     if (!done.length) { v.items[n] = it; return; } o.sets = done; o.part = 1; o.ss = false; v.items.splice(n + 1, 0, it); if (n <= v.cur) v.cur++;
   });
   v.cur = Math.max(0, Math.min(v.cur, v.items.length - 1)); save(); render();
