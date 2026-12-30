@@ -35,6 +35,7 @@ import * as MO from './mode.js';
 import * as store from './store.js';
 import * as PA from './passage.js';
 import { S, save, uid, exo, tpl } from './store.js';
+import { recordsUI } from './records-ui.js';
 
 const { nf, clock, dkey, kdate, addDays, monday, fmtSet, fmtTarget, isSec, hasA } = L;
 const $ = s => document.querySelector(s), main = $('main'), nav = $('nav'), sheet = $('#sheet'), toastEl = $('#toast');
@@ -1249,7 +1250,6 @@ function vWeek(id) {
     (days.length ? `<section><h2>${nx > k ? 'La semaine prochaine' : 'Cette semaine'}</h2><ul class="ags pan">${days.map(d => dayItems(d).map(i => agRow(i, dayTxt(d, { weekday: 'long' }))).join('')).join('')}</ul></section>` : nx > k && wk <= k ? `<section><h2>La semaine prochaine</h2><p class="sub">Rien de prévu pour l'instant.</p>${btn('go', 'Ouvrir le calendrier', 'soft', 'data-to="planning"')}</section>` : '');
 }
 // ---------- Profil : le corps, puis les meilleures performances par discipline
-let rtab = '';
 const ava = () => S.set.me ? esc([...S.set.me.trim()][0]?.toUpperCase() || '') : ic('user');
 const meBtn = () => `<button class="av" data-a="go" data-to="profil" aria-label="Profil et réglages">${ava()}</button>`;
 const BIG3 = ['back-squat', 'developpe-couche-barre', 'souleve-de-terre', 'developpe-militaire-barre', 'tractions-pronation', 'dips-barres-paralleles'];
@@ -1260,29 +1260,8 @@ const exPeaks = cat => topEx(S.logs).filter(x => x.e.cat === cat).map(x => ({ ..
   const x = t === 'kg' ? pl(p.b, 'rep') : p.lest ? `avec lest : ${nf(p.lest.a, 2)} kg × ${nf(p.lest.b, 0)}${t === 'secl' ? ' s' : ''}` : '';
   return { n: esc(e.name), v, s: [x, dshort(dkey(p.t))].filter(Boolean).join(' · ') + (t === 'kg' && p.b > 1 && p.e1 ? `<br>1RM estimé ${nf(p.e1, 0)} kg` : ''), a: 'go', d: `data-to="exo-${e.id}"`, t: p.t };
 });
-const testPeaks = f => myTests().filter(f).map(q => { const p = measPts(q), b = p.length && p.reduce((a, x) => (q.low ? x.v < a.v : x.v > a.v) ? x : a); return { n: q.name, v: b ? unit(nf(b.v, q.d), q.unit) : '', s: b ? dshort(b.d) : 'À mesurer', a: 'go', d: `data-to="mesure-${q.k}"` }; });
-const spPeaks = s => {
-  const es = [...spEvs(s.id)].sort((a, b) => a.date + (a.h || '') < b.date + (b.h || '') ? -1 : 1), o = e => ({ a: 'ev', d: `data-id="${e.id}"` }), x = BI.extras(es, s), wr = BI.weekRuns(es.map(e => e.date), today()), out = [];
-  if (x.mark) out.push({ n: s.id === 'hyrox' ? 'Meilleur temps' : s.mark, v: esc(x.mark.gr), s: dshort(x.mark.date), ...o(x.mark) });
-  BI.bests(es, s).forEach(b => out.push({ n: b.name, v: recV(b, s), s: dshort(b.e.date), ...o(b.e) }));
-  const kms = es.filter(e => e.km && e.min && e.km >= (s.m ? .2 : s.pace === 'km' ? 3 : 1)), f = kms.reduce((a, e) => !a || e.km / e.min > a.km / a.min ? e : a, null); if (f) out.push({ n: s.pace === 'h' ? 'Meilleure vitesse' : 'Meilleure allure', v: L.pace(s, f.km, f.min), s: `${L.fmtKm(s, f.km)} · ${dshort(f.date)}`, ...o(f) });
-  if (x.win) out.push({ n: 'Victoires', v: `${x.win.n}<small> sur ${x.win.of}</small>`, s: x.win.run > 1 ? `jusqu’à ${x.win.run} d’affilée` : '' });
-  if (x.week) out.push({ n: 'Plus grosse semaine', v: x.week.u === 'km' ? L.somKm(s, x.week.v) : L.dur(x.week.v), s: `du ${dshort(x.week.d)}`, a: 'go', d: `data-to="semaine-${x.week.d}"` });
-  if (wr.best > 1) out.push({ n: 'Semaines d’affilée', v: nf(wr.best, 0), s: wr.cur ? `${wr.cur} en cours` : '' });
-  x.last.forEach(e => out.push({ n: s.mark, v: esc(e.gr), s: dshort(e.date), ...o(e) }));
-  return ['volley', 'beach', 'basket', 'hand'].includes(s.id) ? [...out, ...testPeaks(q => ['detente', 'attaque', 'contre'].includes(q.k)).filter(r => r.v)] : out;
-};
-// Les disciplines du profil, avec leurs records
-const discs = () => [...Object.entries(CATS).filter(([c]) => !['mob', 'prev'].includes(c)).map(([c, n]) => ({ id: c, n, ic: c, l: exPeaks(c), gym: true })).filter(x => x.l.length || x.id === 'muscu'), ...allSp().map(s => ({ id: s.id, n: s.name, ic: s.id, l: spPeaks(s) })), { id: 'tests', n: 'Tests physiques', l: testPeaks(() => true) }];
 const tile = r => `<li>${r.a ? `<button data-a="${r.a}" ${r.d}>` : '<div>'}<span>${r.n}</span><b>${r.v || ic('plus')}</b><small>${r.s}</small>${r.a ? '</button>' : '</div>'}</li>`;
-function vRec() {
-  const ds = discs(); if (!ds.some(x => x.id === rtab)) rtab = (ds.find(x => x.id !== 'tests' && x.l.length) || ds[0]).id;
-  const c = ds.find(x => x.id === rtab), l = c.l;
-  return top('Records', '', 'hist~progres') + demoBar() + `<div class="chips scroll ico">${ds.map(x => `<button data-a="rtab" data-v="${x.id}" aria-pressed="${x.id === rtab}">${x.ic ? chip(x.ic, 'xs') : ''}${esc(x.n)}</button>`).join('')}</div><section class="pan">
-    ${l.length ? `<ul class="prs">${l.slice(0, rAll ? 999 : 8).map(tile).join('')}</ul>${l.length > 8 && !rAll ? btn('rAll', `Voir les ${l.length}`, 'soft') : ''}${c.gym ? '<p class="sub">La charge la plus lourde, ou ton maximum de répétitions ou de temps.</p>' : ''}` : `<p class="sub">Aucun record pour l’instant. Ils se remplissent tout seuls dès ta première séance.</p>${c.gym ? btn('choose', 'Choisir une séance', 'soft') : btn('log', 'Noter une activité', 'soft', `data-v="${c.id}"`)}`}
-    ${c.id !== 'tests' && l.length ? btn('spGo', 'Voir l’évolution', 'soft', `data-v="${c.gym ? 'muscu' : c.id}"`) : ''}</section>${compSec('')}`;
-}
-let rAll = false;
+const RCU = recordsUI({ S: () => S, exo, CATS, spOf, allSp, spEvs, myTests: () => myTests(), measPts: q => measPts(q), esc, ic, ico, btn, top, chip, unit, fdate, dshort, today, plain: h => plain(h), cap, pl, head, demoBar, comps: id => compSec(id) });
 // Corps : poids et mensurations
 const bodyT = () => TESTS.filter(q => q.body), isBody = k => !!TQ(k)?.body, diffTxt = (q, v, n = +v.toFixed(q.d)) => `${n > 0 ? '+' : n < 0 ? '−' : ''}${nf(Math.abs(n), q.d)} ${q.unit}`;
 const since = (p, d) => { const l = p.at(-1), o = p.findLast(x => x.d <= addDays(l.d, -d)); return o && kdate(l.d) - kdate(o.d) < (d + 10) * 864e5 ? l.v - o.v : null; };
@@ -1456,7 +1435,7 @@ const A = {
   },
   fav: d => { const on = !xs(d.id).fav; setX(d.id, { fav: on }); save(); main.querySelectorAll('.fav').forEach(b => { if (b.dataset.id === d.id) b.setAttribute('aria-pressed', on); }); toast(on ? 'Ajouté aux favoris.' : 'Retiré des favoris.'); },
   muO: d => open(muSheet(d.v)), muAll: () => { muAll = true; render(); }, muHow: () => open(muHow),
-  week: d => location.replace('#semaine-' + d.k), rtab: d => { rtab = d.v; rAll = false; render(); }, rAll: () => { rAll = true; render(); }, modAll: () => { modAll = true; render(); }, recAll: () => { recAll = true; render(); }, ptab: d => { ptab = d.v; render(); scrollTo(0, 0); }, coAll: () => { coAll = true; render(); }, exAll: () => { exAll = true; render(); }, hf: d => { hf = d.v; render(); }, cue: () => { cueOn = !cueOn; render(); }, geste: d => { open(() => head(esc(exo(d.id).name)) + G3.boite(d.id)); G3.monter(sheet.querySelector('.g3'), d.id); },
+  week: d => location.replace('#semaine-' + d.k), rtab: d => { RCU.tab(d.v); render(); }, recSh: d => openShare(RCU.image(d.id), [], '', undefined, 'dessin'), modAll: () => { modAll = true; render(); }, recAll: () => { recAll = true; render(); }, ptab: d => { ptab = d.v; render(); scrollTo(0, 0); }, coAll: () => { coAll = true; render(); }, exAll: () => { exAll = true; render(); }, hf: d => { hf = d.v; render(); }, cue: () => { cueOn = !cueOn; render(); }, geste: d => { open(() => head(esc(exo(d.id).name)) + G3.boite(d.id)); G3.monter(sheet.querySelector('.g3'), d.id); },
   goal: d => { const g = goalOf(d.kind, d.key), ms = d.kind === 'ex' && goalMs(d.key); O = g ? { ...g } : { kind: d.kind, key: d.key, ...(ms && { m: ms.includes(metric) ? metric : ms.includes(L.mainMetric(exo(d.key).type, L.historyOf(S.logs, d.key), exo(d.key).bw)) ? L.mainMetric(exo(d.key).type, L.historyOf(S.logs, d.key), exo(d.key).bw) : ms[0] }), v: '', by: addDays(today(), 90) }; open(goalSheet); },
   goalM: d => { O.m = d.v; drawSheet(); }, goalPick: () => open(goalPick),
   goalEx: () => picker({ title: 'Choisir un exercice', cb: ([id]) => setTimeout(() => { go('exo-' + id); setTimeout(() => A.goal({ kind: 'ex', key: id }), 60); }) }),
@@ -1871,7 +1850,7 @@ const FU = formeUI({ S: () => S, save, render, top, btn, seg, acts, today, fcMax
 Object.assign(A, FU.acts);
 
 // ---------- Rendu
-const V = { aujourdhui: vHome, seances: vTpls, sport: vSeq, modif: vSeq, guide: () => GE.html() || vRun(), seance: vTpl, edit: vTpl, exos: vExos, exo: vExo, figures: vSkills, figure: vSkill, planning: vPlan, live: () => GE.html() || vLive(), bilan: vLog, fin: vFin, progres: vProg, historique: vHist, mesure: vMeas, corps: vBody, profil: vSet, records: vRec, objectifs: vObj, muscles: vMus, programmes: vProgs, programme: vProgr, etape: vPgWk, forme: () => FU.view(), semaine: vWeek, mois: vRecap('month'), annee: vRecap('year'), retro: id => RU.view(id), ajout: vAdd, defi: vDefi, reglages: vSet };
+const V = { aujourdhui: vHome, seances: vTpls, sport: vSeq, modif: vSeq, guide: () => GE.html() || vRun(), seance: vTpl, edit: vTpl, exos: vExos, exo: vExo, figures: vSkills, figure: vSkill, planning: vPlan, live: () => GE.html() || vLive(), bilan: vLog, fin: vFin, progres: vProg, historique: vHist, mesure: vMeas, corps: vBody, profil: vSet, records: id => RCU.view(id), objectifs: vObj, muscles: vMus, programmes: vProgs, programme: vProgr, etape: vPgWk, forme: () => FU.view(), semaine: vWeek, mois: vRecap('month'), annee: vRecap('year'), retro: id => RU.view(id), ajout: vAdd, defi: vDefi, reglages: vSet };
 const TAB = { aujourdhui: 0, fin: 0, planning: 1, seances: 1, sport: 1, modif: 1, seance: 1, edit: 1, exos: 1, exo: 1, figures: 1, figure: 1, programmes: 1, programme: 1, etape: 1, ajout: 1, historique: 1, bilan: 1, progres: 2, muscles: 2, records: 2, corps: 2, mesure: 2, objectifs: 2, forme: 2, semaine: 2, mois: 2, annee: 2, retro: 2, defi: 2 };
 let charts = [], lastR = '';
 const NAV = [['aujourdhui', 'home', 'Aujourd’hui'], ['planning', 'cal', 'Activité'], ['progres', 'chart', 'Progrès']];

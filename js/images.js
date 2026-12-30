@@ -1,5 +1,5 @@
 // Les sept styles d'image à partager. draw(canvas, o, p) dessine tout ; rien d'autre ne sort d'ici.
-// o : contenu { sols, sol (images des sols), kick, title, sub, stats [[valeur, nom]], rows [[nom, valeur, part?]], log, parts, el, sets, balls, score, bars, min, plan }
+// o : contenu { sols, sol (images des sols), kick, title, sub, stats [[valeur, nom]], rows [[nom, valeur, part?]], log, parts, el, sets, balls, score, bars, min, plan, pas (marches d'un record, de 0 à 1) }
 // p : réglages { s style, fmt, c couleur, det, hero rang du chiffre en avant, photo, cad cadrage de 0 à 1 }
 import { place } from './traces.js';
 const SER = 'Newsreader, Georgia, serif', SAN = '"Instrument Sans", system-ui, sans-serif', BL = '#ffffff';
@@ -28,7 +28,7 @@ export const pal = (c, sp) => { const [bg, ink, ac] = c === 'sport' ? SP[sp] || 
 export const PALS = Object.keys(SP);
 // Où viser dans le dessin du sol quand il est recadré
 const VISE = { 0: ['volley', 'beach', 'tennis', 'badminton', 'ping', 'pickle', 'gym', 'club', 'temps', 'squash', 'trail', 'escalade'], 1: ['muscu', 'crossfit', 'lutte', 'mma', 'petanque', 'foot'] };
-const vise = id => ['basket', 'hand'].includes(id) ? [0, 1] : VISE[0].includes(id) ? [0, 0] : VISE[1].includes(id) ? [1, 1] : [.5, .5];
+export const vise = id => ['basket', 'hand'].includes(id) ? [0, 1] : VISE[0].includes(id) ? [0, 0] : VISE[1].includes(id) ? [1, 1] : [.5, .5];
 
 export function draw(cv, o, p) {
   const [W, H] = SIZES[p.fmt], g = cv.getContext('2d'), story = p.fmt === 'story', M = 76, LW = W - 2 * M, top = story ? 270 : M, bas = story ? H - 300 : H - M, sp = o.sols[0], C = pal(p.c, sp), map = p.det && o.parts?.length > 0, all = o.rows || [], title = o.title || o.kick, date = o.sub || o.kick; cv.width = W; cv.height = H;
@@ -78,7 +78,10 @@ export function draw(cv, o, p) {
     // La séance devient le dessin
     dessin() {
       rect(C.bg, 0, 0, W, H); const E = C.ac, y = titre(M, top, LW, story ? 150 : 128, C.ink, 2) + 64, y1 = bas - 70; lig(date, M, y, 34, 500, C.mut, LW - 210); marque(W - M, y, C.mut, 'right');
-      if (map || o.el?.length > 1) {
+      if (o.pas?.length) {
+        // Un record : chaque marche est une fois où il a été battu, dans la matière du sol
+        chif(p.det ? st : st.slice(0, 1), M, y + (story ? 330 : 290), LW, p.det ? 132 : 230, C.ink, C.mut); const h0 = y + (story ? 330 : 290) + 90, h = H - h0 - (story ? 330 : 130), Y = v => h0 + h * (1 - v); g.save(); g.beginPath(); g.moveTo(0, H); g.lineTo(0, Y(o.pas[0].y)); o.pas.slice(1).forEach((q, i) => { g.lineTo(q.x * W, Y(o.pas[i].y)); g.lineTo(q.x * W, Y(q.y)); }); g.lineTo(W, Y(o.pas.at(-1).y)); g.lineTo(W, H); g.closePath(); g.clip(); sols(0, h0, W, H - h0); g.restore();
+      } else if (map || o.el?.length > 1) {
         const el = o.el?.length > 1 ? o.el : null, pied = story ? 700 : 480, d = E === BL ? C.ink : C.bg; let fin = bas - 230;
         if (el) { const h = map ? story ? 330 : 230 : H - pied - y - 90, lo = Math.min(...el), k = h / (Math.max(...el) - lo || 1), hb = H - pied; g.beginPath(); g.moveTo(0, H); el.forEach((v, i) => g.lineTo(i * W / (el.length - 1), hb - (v - lo) * k)); g.lineTo(W, H); g.closePath(); g.fillStyle = E; g.fill(); fin = hb - h; }
         trait(M + 70, y + 50, LW - 140, fin - y - 70, C.ink, 9); chif(p.det ? st : st.slice(0, 1), M, bas, LW, p.det ? 112 : 200, el ? d : C.ink, el ? d : C.mut);

@@ -54,7 +54,8 @@ export function bests(es, s) {
   return out;
 }
 // Ce qui complète les records dans le profil : plus grosse semaine, victoires, résultats notés à la main
-const HIGH = ['corde', 'arc', 'gym'], numOf = t => +(String(t).match(/\d+(?:[.,]\d+)?/)?.[0] || '0').replace(',', '.'), secs = t => { const x = String(t).match(/\d+(?::\d\d){1,2}/)?.[0]; return x ? x.split(':').reduce((n, v) => n * 60 + +v, 0) : 0; };
+const HIGH = ['corde', 'arc', 'gym'], numOf = t => +(String(t).match(/\d+(?:[.,]\d+)?/)?.[0] || '0').replace(',', '.');
+export const secs = t => { const x = String(t).match(/\d+(?::\d\d){1,2}/)?.[0]; return x ? x.split(':').reduce((n, v) => n * 60 + +v, 0) : 0; };
 export function extras(es, s) {
   const wk = {}, f = s.k === 'dist' ? 'km' : 'min', out = { week: null, win: null, mark: null, last: [] };
   es.forEach(e => { const k = monday(e.date); wk[k] = (wk[k] || 0) + (e[f] || 0); });
