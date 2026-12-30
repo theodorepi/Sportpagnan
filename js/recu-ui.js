@@ -1,6 +1,6 @@
 // Écrans d'un lien reçu (#ajout-…, #defi-…), sa place sur l'accueil, et la proposition de garder l'appli sur le téléphone. Règles et textes dans recu.js.
 // x : ce que l'appli prête (voir recuUI dans app.js)
-import * as RC from './recu.js';
+import * as RC from './recu.js'; import { teteUI } from './tete.js';
 
 export function recuUI(x) {
   const { S, save, btn, ico, ic, esc, chip, solId, tpl, seq, PG, today } = x;
@@ -10,12 +10,12 @@ export function recuUI(x) {
   const liste = () => RC.attend(S().rc, Date.now(), la, fait);
 
   // ---------- Page de réception
-  const tete = (id, k, t) => `<header class="rcv"><svg viewBox="0 0 40 40" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><use href="#sol-${solId(id)}"/></svg>${ico('go', 'x', 'Non merci', 'data-to="aujourdhui"')}</header><div class="rct"><p class="kk">${k}</p><h1 class="${t.length > 34 ? 'lng' : ''}">${t}</h1></div>`;
+  const tete = teteUI(x);
   const chiffres = l => `<section class="figs f3">${l.map(([a, b]) => `<div><b>${a}</b><span>${b}</span></div>`).join('')}</section>`;
   // o : { r : contenu vérifié, code, sol, titre, fig, corps }
   const page = o => {
     const h = RC.empreinte(o.code), had = RC.deja(S().rc, h, la), pg = o.r.k === 'p'; recu = { r: o.r, h, had };
-    return tete(o.sol, had ? pg ? 'Déjà dans tes programmes' : 'Déjà dans tes séances' : pg ? 'On t’envoie un programme' : 'On t’envoie une séance', esc(o.titre)) + chiffres(o.fig) + o.corps + x.iosNote() + `<div class="bar">${had ? btn('rcVoir', 'Voir', 'soft') : btn('rcGarde', 'Garder', 'soft')}` + (had && pg && fait(had) ? '' : btn('rcGo', pg ? 'Commencer' : `${ic('play')}Commencer`, 'go')) + '</div>';
+    return tete(o.sol, had ? pg ? 'Déjà dans tes programmes' : 'Déjà dans tes séances' : pg ? `On t’envoie un programme${o.sport ? ` · ${esc(o.sport)}` : ''}` : 'On t’envoie une séance', esc(o.titre)) + chiffres(o.fig) + o.corps + x.iosNote() + `<div class="bar">${had ? btn('rcVoir', 'Voir', 'soft') : btn('rcGarde', 'Garder', 'soft')}` + (had && pg && fait(had) ? '' : btn('rcGo', pg ? 'Commencer' : `${ic('play')}Commencer`, 'go')) + '</div>';
   };
   // Accepter vaut premier lancement : les sports du lien s'ajoutent aux siens, sans questionnaire
   const sports = ids => { const s = S(); s.sports ||= []; RC.sportsDe(ids).forEach(id => { if (!s.sports.includes(id)) s.sports.push(id); }); };

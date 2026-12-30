@@ -17,9 +17,9 @@ test('liens reçus : pas de double, une semaine sur l’accueil, vingt gardés',
   for (const x of [null, {}, r('A<'), r('h', { k: 'd' }), r('h', { id: '"' }), r('h', { t: '1' })]) assert.ok(!R.okRc(x));
   assert.deepEqual(R.sportsDe(['muscu', '', 'velo', undefined, 'velo']), ['velo']);
 });
-test('textes d’envoi : ouverture sans compte pour qui n’a pas l’appli', () => {
-  assert.equal(R.texteSeance('Jambes', '43 min'), 'Essaie ma séance « Jambes », environ 43 min. Elle s’ouvre directement, sans compte.'); assert.match(R.textePlan('Dos', 1, 1), /1 semaine, 1 séance par semaine\./);
-  assert.match(R.texteDefi({ n: 'Courir', fin: '28 janv.', neuf: true }), /jusqu’au 28 janv\. Tu le relèves \? .*sans compte\.$/); const t = R.texteDefi({ n: 'Courir', res: '3 jours' }); assert.equal(t, 'Défi « Courir ». Mon résultat : 3 jours.');
+test('textes d’envoi : rien à installer pour qui n’a pas l’appli', () => {
+  assert.equal(R.texteSeance('Jambes', '43 min'), 'Essaie ma séance « Jambes », environ 43 min. Rien à installer.'); assert.match(R.textePlan('Dos', 1, 1), /1 semaine, 1 séance par semaine\./);
+  assert.match(R.texteDefi({ n: 'Courir', fin: '28 janv.', neuf: true }), /jusqu’au 28 janv\. Tu le relèves \? .*Rien à installer\.$/); const t = R.texteDefi({ n: 'Courir', res: '3 jours' }); assert.equal(t, 'Défi « Courir ». Mon résultat : 3 jours.');
   assert.ok(R.texteDefi({ n: 'x', neuf: true, seance: true }).includes('La séance est dedans.'));
 });
 test('garder l’appli : seulement quand c’est possible, et une fois', () => {

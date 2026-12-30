@@ -1,0 +1,2 @@
+// En-tête d'une page ouverte par un lien : le sol du sport en grand, une petite ligne, puis le titre. k et t sont déjà protégés
+export const teteUI = ({ solId, ico }) => (id, k, t) => `<header class="rcv"><svg viewBox="0 0 40 40" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><use href="#sol-${solId(id)}"/></svg>${ico('go', 'x', 'Fermer', 'data-to="aujourdhui"')}</header><div class="rct"><p class="kk">${k}</p><h1 class="${t.length > 34 ? 'lng' : ''}">${t}</h1></div>`;

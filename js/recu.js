@@ -11,15 +11,15 @@ export const attend = (l, now, la, fait) => (l || []).filter(x => now - x.t < JO
 // Les sports d'un contenu reçu, pour les ajouter aux siens. La muscu est toujours là. m : sport créé par l'ami, à ajouter par son nom
 export const sportsDe = l => [...new Set(l.filter(x => x && x !== 'muscu'))];
 
-// ---------- Textes d'envoi : courts, et qui disent à quelqu'un sans l'appli qu'il peut ouvrir
-const OUVRE = 's’ouvre directement, sans compte.';
+// ---------- Textes d'envoi : courts, et qui disent à quelqu'un sans l'appli qu'il peut ouvrir tout de suite
+const RIEN = 'Rien à installer.';
 export const point = s => s.replace(/\s*[.…]?$/, m => m.trim() === '…' ? '…' : '.');
-export const texteSeance = (n, duree) => `Essaie ma séance « ${n} »${duree ? `, environ ${duree}` : ''}. Elle ${OUVRE}`;
-export const textePlan = (n, sem, par) => `Voilà le programme « ${n} » : ${sem} semaine${sem > 1 ? 's' : ''}${par ? `, ${par} séance${par > 1 ? 's' : ''} par semaine` : ''}. Il ${OUVRE}`;
+export const texteSeance = (n, duree) => `Essaie ma séance « ${n} »${duree ? `, environ ${duree}` : ''}. ${RIEN}`;
+export const textePlan = (n, sem, par) => `Voilà le programme « ${n} » : ${sem} semaine${sem > 1 ? 's' : ''}${par ? `, ${par} séance${par > 1 ? 's' : ''} par semaine` : ''}. ${RIEN}`;
 // neuf : personne n'a encore répondu. Ensuite, ceux qui reçoivent le lien ont déjà l'appli
 export const texteDefi = ({ n, fin, res, fait, neuf, seance }) => {
   const q = `« ${n} »${fin ? `, jusqu’au ${fin}` : ''}`;
-  return neuf ? `Je te défie : ${point(q)}${seance ? ' La séance est dedans.' : ''}${fait ? ' Je l’ai fait, à toi !' : res ? ` J’en suis à ${res}, à toi !` : ' Tu le relèves ?'} Ça ${OUVRE}` : `Défi ${point(q)}${fait ? ' Je l’ai fait, à toi !' : res ? ` Mon résultat : ${point(res)}` : ' À toi !'}`;
+  return neuf ? `Je te défie : ${point(q)}${seance ? ' La séance est dedans.' : ''}${fait ? ' Je l’ai fait, à toi !' : res ? ` J’en suis à ${res}, à toi !` : ' Tu le relèves ?'} ${RIEN}` : `Défi ${point(q)}${fait ? ' Je l’ai fait, à toi !' : res ? ` Mon résultat : ${point(res)}` : ' À toi !'}`;
 };
 // ---------- Garder l'appli sur le téléphone : proposé une seule fois
 // ios : vrai sur iPhone ou iPad dans un navigateur. invite : le navigateur (Android, ordinateur) peut installer. Rien d'autre n'est proposé
