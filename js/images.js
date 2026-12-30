@@ -2,7 +2,7 @@
 // o : contenu { sols, sol (images des sols), kick, title, sub, stats [[valeur, nom]], rows [[nom, valeur, part?]], log, parts, el, sets, balls, score, bars, min, plan }
 // p : réglages { s style, fmt, c couleur, det, hero rang du chiffre en avant, photo, cad cadrage de 0 à 1 }
 import { place } from './traces.js';
-const SER = 'Newsreader, Georgia, serif', SAN = '"Instrument Sans", system-ui, sans-serif', BL = '#ffffff';
+export const SER = 'Newsreader, Georgia, serif', SAN = '"Instrument Sans", system-ui, sans-serif'; const BL = '#ffffff';
 export const FONTS = [`400 40px ${SER}`, `500 40px ${SAN}`, `600 40px ${SAN}`];
 export const SIZES = { post: [1080, 1350], story: [1080, 1920] };
 // Nom, couleur de départ. Les deux styles à photo prennent le sol du sport tant qu'aucune photo n'est choisie
@@ -28,7 +28,7 @@ export const pal = (c, sp) => { const [bg, ink, ac] = c === 'sport' ? SP[sp] || 
 export const PALS = Object.keys(SP);
 // Où viser dans le dessin du sol quand il est recadré
 const VISE = { 0: ['volley', 'beach', 'tennis', 'badminton', 'ping', 'pickle', 'gym', 'club', 'temps', 'squash', 'trail', 'escalade'], 1: ['muscu', 'crossfit', 'lutte', 'mma', 'petanque', 'foot'] };
-const vise = id => ['basket', 'hand'].includes(id) ? [0, 1] : VISE[0].includes(id) ? [0, 0] : VISE[1].includes(id) ? [1, 1] : [.5, .5];
+export const vise = id => ['basket', 'hand'].includes(id) ? [0, 1] : VISE[0].includes(id) ? [0, 0] : VISE[1].includes(id) ? [1, 1] : [.5, .5];
 
 export function draw(cv, o, p) {
   const [W, H] = SIZES[p.fmt], g = cv.getContext('2d'), story = p.fmt === 'story', M = 76, LW = W - 2 * M, top = story ? 270 : M, bas = story ? H - 300 : H - M, sp = o.sols[0], C = pal(p.c, sp), map = p.det && o.parts?.length > 0, all = o.rows || [], title = o.title || o.kick, date = o.sub || o.kick; cv.width = W; cv.height = H;

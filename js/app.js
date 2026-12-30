@@ -23,6 +23,7 @@ import * as CP from './copies.js';
 import { driveUI } from './drive-ui.js';
 import { geneUI } from './gene-ui.js';
 import { retroUI } from './retro-ui.js';
+import { mosaiqueUI } from './mosaique-ui.js';
 import { proposeUI } from './propose-ui.js';
 import * as MT from './montre.js';
 import * as CO from './compets.js';
@@ -1044,11 +1045,10 @@ function pAll() {
   const wks = Array.from({ length: n }, (_, i) => { const a = addDays(from, i * 7), b = addDays(a, 7), l = as.filter(x => x.date >= a && x.date < b); return { t: +kdate(a), parts: ids.map(id => [col(id), min(l.filter(x => x.sp === id))]) }; });
   const full = as.filter(a => a.date < k), w4 = min(full.filter(a => a.date >= addDays(k, -28))) / 4, p4 = min(full.filter(a => a.date >= addDays(k, -56) && a.date < addDays(k, -28))) / 4, avg = n > 1 ? min(inn.filter(a => a.date >= from && a.date < k)) / (n - 1) : 0, st = BI.weekRuns(as.map(a => a.date), today()), d = p4 ? (w4 / p4 - 1) * 100 : 0;
   charts.push(() => C.stack($('#ca'), wks, v => v ? L.dur(v) : '0 min', avg));
-  const H = 13, h0 = addDays(k, (1 - H) * 7), per = {}; as.forEach(a => { per[a.date] = (per[a.date] || 0) + a.min; });
   const fa = faster(today())[0];
   return `<section class="pan"><h2 class="vh">Temps d’entraînement</h2><div class="lead"><b>${L.dur(avg || min(inn))}</b><span>${avg ? 'par semaine en moyenne' : 'cette semaine'}</span></div>${p4 && w4 ? `<p class="sub">${Math.abs(d) < 5 ? 'Stable sur les 4 dernières semaines' : `${nf(Math.abs(d), 0)} % de ${d > 0 ? 'plus' : 'moins'} ces 4 dernières semaines`}</p>` : ''}<div class="chart" id="ca"></div>${seg('range', range, RANGES)}</section>
     ${weekPanel(today())}${doors()}${fa ? `<section class="pan"><h2 class="vh">À retenir</h2><ul>${noteRow(fa)}</ul></section>` : ''}
-    <section class="pan"><h2>Régularité</h2>${st.best > 1 ? `<div class="lead"><b>${pl(st.cur, 'semaine')}</b><span>d’affilée, record ${st.best}</span></div>` : ''}<div class="heat" role="img" aria-label="${nf(Object.keys(per).filter(x => x >= h0).length, 0)} jours actifs en ${H} semaines"><span class="hl">${['L', '', 'M', '', 'V', '', 'D'].map(x => `<i>${x}</i>`).join('')}</span>${Array.from({ length: H }, (_, w) => `<span>${Array.from({ length: 7 }, (_, i) => { const x = addDays(h0, w * 7 + i), m = per[x] || 0; return `<i class="${x > today() ? 'fu' : `h${!m ? 0 : m < 45 ? 1 : m < 90 ? 2 : m < 150 ? 3 : 4}`}"></i>`; }).join('')}</span>`).join('')}</div><p class="hk1"><span>${cap(fdate(h0, { day: 'numeric', month: 'long' }))}</span><span>Aujourd’hui</span></p></section>
+    <section class="pan"><h2>Régularité</h2>${st.best > 1 ? `<div class="lead"><b>${pl(st.cur, 'semaine')}</b><span>d’affilée, record ${st.best}</span></div>` : ''}${MZ.apercu()}</section>
     <ul class="rows"><li><button data-a="go" data-to="objectifs"><b>Objectifs et défis</b><span>${obN()}</span>${ic('right')}</button></li><li><button data-a="go" data-to="semaine-${k}"><b>Tes bilans</b><span>Semaine, mois et année</span>${ic('right')}</button></li></ul>`;
 }
 // ---------- Muscles travaillés : sept derniers jours sur le personnage, muscles négligés sur quatre semaines (js/muscles.js)
@@ -1365,6 +1365,7 @@ const mtrSheet = () => head('Envoyer sur ma montre') + seg('mtrM', mtrM, [['g', 
 
 // ---------- Rétrospective de l'année
 const RU = retroUI({ store, acts, today, ic, ico, btn, seg, head, esc, pl, chip, sheet, toastIn, open: f => open(f), render: () => render(), route: () => route(), saveBlob: (...a) => saveBlob(...a), apres: f => charts.push(f), x: { exo, spOf, name: spName, sol: solId, evs: id => spEvs(id), recV: (b, s) => plain(recV(b, s)), tint: id => getComputedStyle(document.documentElement).getPropertyValue(`--c${spN(id)}`).trim() } });
+const MZ = mosaiqueUI({ acts, today, ic, ico, btn, seg, head, top, empty, esc, pl, fdate, chip, name: spName, sol: solId, sheet, toastIn, open: f => open(f), render: () => render(), route: () => route(), saveBlob: (...a) => saveBlob(...a), apres: f => charts.push(f) });
 // ---------- Partage
 let H = null; // image en préparation : { o contenu, phs photos proposées, ph photo choisie, own photo ajoutée ici, s style, fmt, hero, tit, cad, th vignettes, blob, url }
 const plain = h => new DOMParser().parseFromString(String(h), 'text/html').body.textContent.replace(/\u202f|\u00a0/g, ' ');
@@ -1868,11 +1869,11 @@ async function exportData() {
 
 // Page « Ma forme » : écran dans forme-ui.js, calculs dans forme.js
 const FU = formeUI({ S: () => S, save, render, top, btn, seg, acts, today, fcMax, fdate, fatTxt, demoBar, fatigue: BI.fatigue, charts: f => charts.push(f) });
-Object.assign(A, FU.acts);
+Object.assign(A, FU.acts, MZ.acts);
 
 // ---------- Rendu
-const V = { aujourdhui: vHome, seances: vTpls, sport: vSeq, modif: vSeq, guide: () => GE.html() || vRun(), seance: vTpl, edit: vTpl, exos: vExos, exo: vExo, figures: vSkills, figure: vSkill, planning: vPlan, live: () => GE.html() || vLive(), bilan: vLog, fin: vFin, progres: vProg, historique: vHist, mesure: vMeas, corps: vBody, profil: vSet, records: vRec, objectifs: vObj, muscles: vMus, programmes: vProgs, programme: vProgr, etape: vPgWk, forme: () => FU.view(), semaine: vWeek, mois: vRecap('month'), annee: vRecap('year'), retro: id => RU.view(id), ajout: vAdd, defi: vDefi, reglages: vSet };
-const TAB = { aujourdhui: 0, fin: 0, planning: 1, seances: 1, sport: 1, modif: 1, seance: 1, edit: 1, exos: 1, exo: 1, figures: 1, figure: 1, programmes: 1, programme: 1, etape: 1, ajout: 1, historique: 1, bilan: 1, progres: 2, muscles: 2, records: 2, corps: 2, mesure: 2, objectifs: 2, forme: 2, semaine: 2, mois: 2, annee: 2, retro: 2, defi: 2 };
+const V = { aujourdhui: vHome, seances: vTpls, sport: vSeq, modif: vSeq, guide: () => GE.html() || vRun(), seance: vTpl, edit: vTpl, exos: vExos, exo: vExo, figures: vSkills, figure: vSkill, planning: vPlan, live: () => GE.html() || vLive(), bilan: vLog, fin: vFin, progres: vProg, historique: vHist, mesure: vMeas, corps: vBody, profil: vSet, records: vRec, objectifs: vObj, muscles: vMus, programmes: vProgs, programme: vProgr, etape: vPgWk, forme: () => FU.view(), semaine: vWeek, mois: vRecap('month'), annee: vRecap('year'), retro: id => RU.view(id), mosaique: id => MZ.view(id), ajout: vAdd, defi: vDefi, reglages: vSet };
+const TAB = { aujourdhui: 0, fin: 0, planning: 1, seances: 1, sport: 1, modif: 1, seance: 1, edit: 1, exos: 1, exo: 1, figures: 1, figure: 1, programmes: 1, programme: 1, etape: 1, ajout: 1, historique: 1, bilan: 1, progres: 2, muscles: 2, records: 2, corps: 2, mesure: 2, objectifs: 2, forme: 2, semaine: 2, mois: 2, annee: 2, retro: 2, mosaique: 2, defi: 2 };
 let charts = [], lastR = '';
 const NAV = [['aujourdhui', 'home', 'Aujourd’hui'], ['planning', 'cal', 'Activité'], ['progres', 'chart', 'Progrès']];
 // Même écran : redessiné tout de suite. Autre écran : passage animé, voir passage.js
