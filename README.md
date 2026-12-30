@@ -39,6 +39,13 @@ Lancer : `npx http-server`. Tester : `npm test`. Après chaque modification : `n
 - `js/traces.js` réduit le parcours et les altitudes à moins d'un kilo-octet par sortie (`tr`, `el`), les dessine, et cache les abords du départ et de l'arrivée sur les images partagées.
 - Le menu « Partager » d'Android envoie un POST à `./partage`, traité par `sw.js`, qui met le contenu de côté dans le cache `partage-sportpagnan`.
 
+## Séance à deux
+
+- `js/a-deux.js` (règles) et `js/a-deux-ui.js` (écrans) : deux personnes, un téléphone, chacun son tour sur une séance de muscu. Dans `S.live`, `sets` contient les séries de la personne à l’écran, `p` celles de l’autre, et `w` dit à qui sont `sets` : l’écran normal, le mode géant et la voix n’ont presque rien à savoir. Un code qui lit les séries de l’historique pendant une séance passe par `logs()`, pas par `S.logs`.
+- Les séries du partenaire ne vont que dans `S.duos`, jamais dans `S.logs` : aucun calcul ne doit lire `S.duos`. `finish` appelle `moi` (remet les miennes) puis `garde` (range les siennes).
+- Pas de chrono de repos quand la main passe : le temps depuis sa dernière série s’affiche sous le prénom. Le vrai repos revient quand une personne finit seule. L’enchaînement automatique est coupé à deux, et les circuits se font sans tour.
+- Ses séries partent dans un lien `#ajout-…` de type `l`, contrôlé par `recu`. L’identifiant est celui de ma séance : ouvert sur mon téléphone, le lien ne peut pas les mettre dans mon journal.
+
 ## Séances des autres sports
 
 `js/ateliers.js` contient les étapes proposées pour chaque sport (stations, coups, éducatifs) et les valeurs suggérées. `js/seances.js` contient les types de séances par sport (`TYPES`), l'éditeur d'étapes s'appuie sur `S.seqs`, et la séance guidée en cours est dans `S.run`.

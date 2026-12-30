@@ -11,6 +11,7 @@ import { okObj } from './bilans.js';
 import { okDefi } from './defis.js';
 import { okMat } from './forme.js';
 import { ZONES, okGene } from './gene.js';
+import { okAmi, okLive } from './a-deux.js';
 import { CIRC, METRICS, dkey, okEf, undo } from './logic.js';
 
 const KEY = 'elan.v1';
@@ -25,6 +26,7 @@ const fresh = () => ({
   defis: [], // défis entre amis, voir defis.js
   mat: [], // sommeil, courbatures et énergie du jour, voir forme.js
   gene: [], // gênes et blessures signalées, voir gene.js : ne quitte jamais le téléphone hors sauvegarde
+  duos: [], // partenaires de séance et leurs séries, voir a-deux.js : jamais dans les calculs
   goals: [], tv: 2, // version des séances modèles
   set: { sound: true, vib: true, step: 2.5, equip: null, bar: 20, plates: [25, 20, 15, 10, 5, 2.5, 1.25], reach: 0, team: '', rir: true, voice: false, vol: 1, fcm: 0, bg: 'mix' }, saved: 0,
 });
@@ -125,7 +127,7 @@ export const isBackup = o => {
     (!o.sports || (arr(o.sports) && o.sports.every(x => x === '' || id(x)))) && (o.mine ?? []).every(x => id(x.id) && str(x.name) && ['club', 'dist', 'temps'].includes(x.k)) &&
     [o.season, ...Object.values(o.seasons ?? {})].every(z => !z || (day(z.from) && day(z.to) && arr(z.off) && z.off.every(x => day(x.from) && day(x.to)) && Object.entries(z.days).every(([k, v]) => /^[0-6]$/.test(k) && typeof v.min === 'number' && str(v.h)))) && Object.keys(o.seasons ?? {}).every(x => x === '' || id(x)) &&
     Object.values(o.ex ?? {}).every(x => !!x && (x.def === undefined || (!!x.def && ['sets', 'lo', 'hi', 'rest'].every(k => num(x.def[k]))))) &&
-    (o.seqs ?? []).every(okSeq) && (o.pgs ?? []).every(okPlan) && (o.prog ?? []).every(x => okProg(x) && [...PROGS, ...(o.pgs ?? [])].some(p => p.id === x.p)) && (o.obj ?? []).every(okObj) && (o.defis ?? []).every(okDefi) && (o.gene ?? []).every(okGene) && (o.mat === undefined || (arr(o.mat) && o.mat.every(okMat))) && [...o.logs, ...(o.events ?? [])].every(x => x.ph === undefined || (arr(x.ph) && x.ph.every(id))) &&
+    (o.seqs ?? []).every(okSeq) && (o.pgs ?? []).every(okPlan) && (o.prog ?? []).every(x => okProg(x) && [...PROGS, ...(o.pgs ?? [])].some(p => p.id === x.p)) && (o.obj ?? []).every(okObj) && (o.defis ?? []).every(okDefi) && (o.gene ?? []).every(okGene) && (o.duos ?? []).every(okAmi) && okLive(o.live) && (o.mat === undefined || (arr(o.mat) && o.mat.every(okMat))) && [...o.logs, ...(o.events ?? [])].every(x => x.ph === undefined || (arr(x.ph) && x.ph.every(id))) &&
     (o.goals ?? []).every(g => id(g.id) && id(g.key) && ['ex', 'meas'].includes(g.kind) && (g.kind === 'meas' ? TESTS.some(q => q.k === g.key) : Object.hasOwn(METRICS, g.m)) && num(g.v) && (g.v0 === null || num(g.v0)) && day(g.by) && day(g.d0)) &&
     (o.meas ?? []).every(m => id(m.id) && id(m.k) && day(m.d) && typeof m.v === 'number');
 };
