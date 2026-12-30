@@ -9,7 +9,7 @@ export function pauseUI(x) {
   // À moins d'une semaine, le jour suffit
   const near = d => d === addDays(today(), 1) ? 'demain' : d > today() && d < addDays(today(), 7) ? fdate(d, { weekday: 'long' }) : `le ${fdate(d, { day: 'numeric', month: 'long' })}`;
   const until = p => p.to === today() ? 'aujourd’hui' : p.to < addDays(today(), 7) && p.to > today() ? `jusqu’à ${near(p.to)}` : `jusqu’au ${wd(p.to)}`;
-  const ctx = () => ({ today: today(), fixe: x.fixe, done: x.done, busy: e => !!(S().live && S().live.plan === e.id || S().run && S().run.ev === e.id) || !!e.tpl && !x.tpl(e.tpl), club: e => !e.tpl && e.kind === 'entr' && x.club(e), back: x.back, twin: x.twin, log: x.log });
+  const ctx = () => ({ today: today(), fixe: x.fixe, done: x.done, busy: e => !!(S().live && S().live.plan === e.id || S().run && (S().run.ev === e.id || S().run.suite?.plan === e.id)) || !!e.tpl && !x.tpl(e.tpl), club: e => !e.tpl && e.kind === 'entr' && x.club(e), back: x.back, twin: x.twin, log: x.log });
   const now = () => PZ.on(S().paus, today());
 
   // Aperçu : une ligne par séance ou par programme, avec ce qui lui arrive
