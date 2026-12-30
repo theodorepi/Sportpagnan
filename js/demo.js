@@ -125,7 +125,9 @@ export function demo(now = Date.now()) {
     { id: 'defidemo2', sp: '', m: 'free', n: '100 burpees le plus vite possible', u: 'temps', lo: 1, t: 0, my: 472, f: addDays(today, -60), to: addDays(today, -46), r: [won(me, 'Alex', 472, 1100), won('ppoulpe', 'Poulpe', 455, 1150), won('pbiquette', 'Biquette', 530, 1120)] }];
   s.pgs = [{ id: id(), name: 'Reprise après la coupure', n: 6, up: 10, light: 4, cut: 40, ov: {}, wk: [[2, 'running', 35, 6], [4, 'running', 30, 5], [6, 'escalade', 90, 0]].map(([d, sp, min, km]) => ({ id: id(), d, k: 'f', sp, min, ...(km && { km }), h: '' })) }];
   s.ex = { 'developpe-couche-barre': { fav: true, note: 'Prise à deux pouces du lisse, pieds bien à plat' }, 'back-squat': { fav: true }, 'tractions-pronation': { fav: true } };
-  s.set = { me: 'Alex', pid: me, fcm: 191, reach: 238, team: 'Notre équipe' }; s.saved = now;
+  s.set = { eau: { b: 2000, v: 250, g: 750 }, me: 'Alex', pid: me, fcm: 191, reach: 238, team: 'Notre équipe' }; s.saved = now;
+  // Eau : deux mois, l'objectif atteint deux jours sur trois, et la journée en cours
+  s.eau = Array.from({ length: 60 }, (_, i) => { const d = addDays(today, i - 59), l = i === 59 ? [250, 750] : [750, ...Array(rint(1, 3)).fill(250), ...(rnd() > .3 ? [750] : [])]; return { id: 'eau' + d.replace(/-/g, ''), d, l, b: 2000 }; });
   s.logs.sort((a, b) => a.t - b.t); s.events.sort((a, b) => a.date + (a.h || '') < b.date + (b.h || '') ? -1 : 1);
   return s;
 }

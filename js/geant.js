@@ -4,6 +4,7 @@
 import * as L from './logic.js';
 import * as SQ from './seances.js';
 import * as DX from './a-deux.js';
+import { montre } from './eau.js';
 
 const { nf, clock, isSec } = L;
 export const TENIR = 600, GARDE = 1000; // appui à tenir pour valider ; délai où le bouton ignore les appuis quand il vient de changer de rôle
@@ -65,7 +66,7 @@ export const large = n => Math.max(1.24, [...n].reduce((w, c) => w + (/\d/.test(
 // ---------- Page
 let X = null, cle = '', garde = 0, isoFait = '', entre = false, part = false;
 const $ = s => document.querySelector(s), ici = () => X.route()[1] === 'geant' && ['live', 'guide'].includes(X.route()[0]);
-const lire = () => { const q = X.route()[0], v = q === 'guide' ? X.S.run : X.S.live; return vue(q, v, Date.now(), { ...X, isoFait }); };
+const lire = () => { const q = X.route()[0], v = q === 'guide' ? X.S.run : X.S.live, m = vue(q, v, Date.now(), { ...X, isoFait }); if (m && montre(v)) m[m.info ? 'suite' : 'info'] = 'Pense à boire'; return m; };
 const TXT = ['ph', 'info', 'num', 'unit', 'nom', 'det', 'suite'];
 // Un effort isométrique mené au bout se valide ensuite, il ne se relance pas
 const suivre = m => { if (m.k.endsWith('p') && m.k[0] === 'm') isoFait = m.k.slice(0, -1); if (m.k !== cle) { cle = m.k; garde = Date.now() + GARDE; lache(); } };

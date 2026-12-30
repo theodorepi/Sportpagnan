@@ -16,7 +16,7 @@ Lancer : `npx http-server`. Tester : `npm test`. Après chaque modification : `n
 
 ## Trois onglets
 
-- **Aujourd'hui** (`vHome`) ne montre que la journée : ressenti en un appui, séance du jour, le reste du jour, la suite. Un seul message à la fois, choisi par `homeBar` du plus au moins urgent. Ne pas y remettre de bilan, d'objectif ou de statistique.
+- **Aujourd'hui** (`vHome`) ne montre que la journée : ressenti en un appui, séance du jour, le reste du jour, la suite. Un seul message à la fois, choisi par `homeBar` du plus au moins urgent. Ne pas y remettre de bilan, d'objectif ou de statistique. Seule exception, l'eau (`HY.accueil`) : c'est un geste du jour, qui se valide en un appui.
 - **Activité** réunit le calendrier (`#planning`), les séances (`#seances`), les programmes (`#programmes`) et tous les exercices (`#exos`), rangés par zone avec leur démonstration 3D. Les figures s'ouvrent depuis les exercices.
 - **Progrès** : le temps, la semaine, puis quatre cases (`doors`) vers `#forme`, `#muscles`, `#records` et `#corps`, et `#objectifs` pour les objectifs et les défis.
 - Les adresses d'avant (`#planning`, `#seances`, `#profil`…) restent valables : des raccourcis et des liens envoyés les utilisent.
@@ -112,6 +112,13 @@ Lancer : `npx http-server`. Tester : `npm test`. Après chaque modification : `n
 - Le lien « Un imprévu ? » est sous la semaine du calendrier et dans la fiche d'une séance prévue. Sur l'accueil, seulement après la réponse « Fatigué » ou deux séances manquées en quatre jours (`beside`).
 - Séries de semaines : une semaine sans activité est sautée si la pause en prend au moins quatre jours, sans être comptée. Objectifs : la série tient si le rythme a été suivi sur les jours restants. La page Forme et les bilans ne changent pas : l'arrêt s'y voit.
 - `S.season.off` reste pour les coupures du club, connues d'avance et par sport. Aucune raison n'est demandée pour une pause, et elle ne va dans aucun lien ni aucune image.
+
+## Hydratation
+
+- `js/eau.js` (règles) et `js/eau-ui.js` (écrans : page `#eau`, case de l'accueil, réglages, bandeau pendant une séance). `S.eau` garde une entrée par jour (`d`, `l` les quantités en ml, `b` l'objectif de ce jour-là). `S.set.eau` porte l'objectif et les volumes du verre et de la gourde en ml, ou `{no: 1}` pour qui ne veut pas suivre son eau.
+- Rappel en séance (`S.set.eauR`, actif au départ, même sans suivi) : environ toutes les 20 minutes, à une vraie pause plutôt qu'entre deux séries. À partir de 17 minutes (`PAUSE`), il prend la première fin d'exercice, de superset, de tour ou d'effort. Sans vraie pause, il prend un repos entre deux séries à 30 minutes (`TARD`). Dans une longue étape chronométrée sans pause, il arrive à 20 minutes (`VISE`). Jamais pendant l'échauffement, ni au milieu d'un superset, ni après la dernière série.
+- `eau` et `eauA` sur la séance en cours : dernier rappel ou dernière gorgée, et moment où le bandeau est apparu. Il s'efface seul après 5 minutes.
+- Pas de calcul d'un besoin personnel ni d'incitation à dépasser l'objectif : trop boire est aussi un risque. Les sources sont dans `SOURCES`.
 
 ## Propose-moi une séance
 

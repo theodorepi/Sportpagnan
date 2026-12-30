@@ -12,6 +12,7 @@ import { okPause } from './pause.js';
 import { okDefi } from './defis.js';
 import { okRdv } from './rdv.js';
 import { okMat } from './forme.js';
+import { okCfg, okEau } from './eau.js';
 import { okBut } from './course.js';
 import { ZONES, okGene } from './gene.js';
 import { okRc } from './recu.js';
@@ -30,11 +31,12 @@ const fresh = () => ({
   defis: [], // défis entre amis, voir defis.js
   rc: [], // liens acceptés, voir recu.js
   mat: [], // sommeil, courbatures et énergie du jour, voir forme.js
+  eau: [], // eau bue chaque jour, voir eau.js
   gene: [], // gênes et blessures signalées, voir gene.js : ne quitte jamais le téléphone hors sauvegarde
   paus: [], // pauses déclarées et ce qu'elles ont retiré du planning, voir pause.js
   duos: [], // partenaires de séance et leurs séries, voir a-deux.js : jamais dans les calculs
   goals: [], tv: 2, // version des séances modèles
-  set: { sound: true, vib: true, step: 2.5, equip: null, bar: 20, plates: [25, 20, 15, 10, 5, 2.5, 1.25], reach: 0, team: '', rir: true, voice: false, vol: 1, fcm: 0, bg: 'mix' }, saved: 0,
+  set: { sound: true, vib: true, step: 2.5, equip: null, bar: 20, plates: [25, 20, 15, 10, 5, 2.5, 1.25], reach: 0, team: '', rir: true, eauR: true, voice: false, vol: 1, fcm: 0, bg: 'mix' }, saved: 0,
 });
 // Remet d'aplomb un état abîmé : un champ illisible reprend sa valeur de départ, et seul l'élément illisible est écarté. Une copie de l'original est gardée.
 const obj = x => !!x && typeof x === 'object' && !Array.isArray(x), text = x => typeof x === 'string', jour = d => text(d) && /^\d{4}-\d\d-\d\d$/.test(d);
@@ -65,7 +67,7 @@ export function mend(s) {
   for (const k in DEF) s[k].forEach(x => fill(x, DEF[k]));
   s.events.forEach(e => { if (e.but !== undefined && !okBut(e.but)) delete e.but; ['km', 'dp', 'rk', 'of', 'nb'].forEach(k => { if (e[k] !== undefined && !Number.isFinite(e[k])) delete e[k]; }); }); if (s.set.me !== undefined && !text(s.set.me)) delete s.set.me; if (!Array.isArray(s.set.equip)) s.set.equip = null;
   [...s.plan, ...s.events].forEach(x => { if (x.rv !== undefined && !okRdv(x.rv)) delete x.rv; }); if (s.garde !== undefined && !(obj(s.garde) && [s.garde.de, s.garde.a, s.garde.r].every(Array.isArray))) delete s.garde;
-  keep('seqs', q => Array.isArray(q.b) && q.b.every(b => obj(b) && Array.isArray(b.st) && b.st.every(obj))); keep('obj', okObj); keep('rc', okRc); keep('defis', okDefi); keep('gene', g => Object.hasOwn(ZONES, g.z) && jour(g.d)); keep('mat', m => jour(m.d));
+  keep('seqs', q => Array.isArray(q.b) && q.b.every(b => obj(b) && Array.isArray(b.st) && b.st.every(obj))); keep('obj', okObj); keep('rc', okRc); keep('defis', okDefi); keep('gene', g => Object.hasOwn(ZONES, g.z) && jour(g.d)); keep('mat', m => jour(m.d)); keep('eau', okEau); if (s.set.eau !== undefined && !okCfg(s.set.eau)) delete s.set.eau;
   keep('goals', g => text(g.key) && jour(g.by) && Number.isFinite(g.v) && (g.v0 === null || g.v0 === undefined || Number.isFinite(g.v0)) && (g.kind === 'meas' ? TESTS.some(q => q.k === g.key) : Object.hasOwn(METRICS, g.m))); keep('prog', x => jour(x.from) && [...PROGS, ...s.pgs].some(p => p.id === x.p));
   s.logs.forEach(l => { l.items = work(l.items); l.items.forEach(i => { i.sets = (Array.isArray(i.sets) ? i.sets : []).filter(obj); i.sets.forEach(x => fill(x, { a: 0, b: 0 })); }); });
   s.tpls.forEach(t => { t.items = work(t.items); t.items.forEach(i => fill(i, { sets: 3, lo: 8, hi: 12, rest: 90 })); if (t.fin) t.fin.items = work(t.fin.items); });
@@ -143,7 +145,7 @@ export const isBackup = o => {
     (!o.sports || (arr(o.sports) && o.sports.every(x => x === '' || id(x)))) && (o.mine ?? []).every(x => id(x.id) && str(x.name) && ['club', 'dist', 'temps'].includes(x.k)) &&
     [o.season, ...Object.values(o.seasons ?? {})].every(z => !z || (day(z.from) && day(z.to) && arr(z.off) && z.off.every(x => day(x.from) && day(x.to)) && Object.entries(z.days).every(([k, v]) => /^[0-6]$/.test(k) && typeof v.min === 'number' && str(v.h)))) && Object.keys(o.seasons ?? {}).every(x => x === '' || id(x)) &&
     Object.values(o.ex ?? {}).every(x => !!x && (x.def === undefined || (!!x.def && ['sets', 'lo', 'hi', 'rest'].every(k => num(x.def[k]))))) &&
-    (o.seqs ?? []).every(okSeq) && (o.pgs ?? []).every(okPlan) && (o.prog ?? []).every(x => okProg(x) && [...PROGS, ...(o.pgs ?? [])].some(p => p.id === x.p)) && (o.obj ?? []).every(okObj) && (o.defis ?? []).every(okDefi) && (o.gene ?? []).every(okGene) && (o.rc === undefined || (arr(o.rc) && o.rc.every(okRc))) && (o.duos ?? []).every(okAmi) && okLive(o.live) && okLive(o.run?.suite) && (o.mat === undefined || (arr(o.mat) && o.mat.every(okMat))) && [...o.logs, ...(o.events ?? [])].every(x => x.ph === undefined || (arr(x.ph) && x.ph.every(id))) &&
+    (o.seqs ?? []).every(okSeq) && (o.pgs ?? []).every(okPlan) && (o.prog ?? []).every(x => okProg(x) && [...PROGS, ...(o.pgs ?? [])].some(p => p.id === x.p)) && (o.obj ?? []).every(okObj) && (o.defis ?? []).every(okDefi) && (o.gene ?? []).every(okGene) && (o.rc === undefined || (arr(o.rc) && o.rc.every(okRc))) && (o.duos ?? []).every(okAmi) && okLive(o.live) && okLive(o.run?.suite) && (o.mat === undefined || (arr(o.mat) && o.mat.every(okMat))) && (o.eau === undefined || (arr(o.eau) && o.eau.every(okEau))) && [...o.logs, ...(o.events ?? [])].every(x => x.ph === undefined || (arr(x.ph) && x.ph.every(id))) &&
     (o.goals ?? []).every(g => id(g.id) && id(g.key) && ['ex', 'meas'].includes(g.kind) && (g.kind === 'meas' ? TESTS.some(q => q.k === g.key) : Object.hasOwn(METRICS, g.m)) && num(g.v) && (g.v0 === null || num(g.v0)) && day(g.by) && day(g.d0)) &&
     (o.meas ?? []).every(m => id(m.id) && id(m.k) && day(m.d) && typeof m.v === 'number');
 };
