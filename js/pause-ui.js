@@ -9,7 +9,7 @@ export function pauseUI(x) {
   // À moins d'une semaine, le jour suffit
   const near = d => d === addDays(today(), 1) ? 'demain' : d > today() && d < addDays(today(), 7) ? fdate(d, { weekday: 'long' }) : `le ${fdate(d, { day: 'numeric', month: 'long' })}`;
   const until = p => p.to === today() ? 'aujourd’hui' : p.to < addDays(today(), 7) && p.to > today() ? `jusqu’à ${near(p.to)}` : `jusqu’au ${wd(p.to)}`;
-  const ctx = () => ({ today: today(), done: x.done, busy: e => !!(S().live && S().live.plan === e.id || S().run && S().run.ev === e.id) || !!e.tpl && !x.tpl(e.tpl), club: e => !e.tpl && e.kind === 'entr' && x.club(e), back: x.back });
+  const ctx = () => ({ today: today(), done: x.done, busy: e => !!(S().live && S().live.plan === e.id || S().run && S().run.ev === e.id) || !!e.tpl && !x.tpl(e.tpl), club: e => !e.tpl && e.kind === 'entr' && x.club(e), back: x.back, twin: x.twin, log: x.log });
   const now = () => PZ.on(S().paus, today());
 
   // Aperçu : une ligne par séance ou par programme, avec ce qui lui arrive
@@ -19,7 +19,7 @@ export function pauseUI(x) {
   function preview() {
     const c = ctx(), a = S(), b = PZ.copy(a), p = PZ.declare(b, { id: U.id, from: U.from, to: U.to, keep: U.keep }, c), d = PZ.compare(a, b, p, c), t = today();
     const iso = [...d.out, ...d.mv.map(m => m.x)].some(e => PZ.alone(e, c)) || p.keep, club = d.out.filter(c.club), rest = d.out.filter(e => !c.club(e)), nx = addDays(p.to, 1);
-    const rows = [...d.prog.map(({ o, next, end, was }) => row(x.sp(next), x.pgName(o), `Reprend ${sh(next.date)} : ${esc(x.name(next))}.${end !== was ? ` Fini le ${sh(end)} au lieu du ${sh(was)}` : ''}`)),
+    const rows = [...d.prog.map(({ o, next, end, was, skip }) => row(x.sp(next || skip[0]), x.pgName(o), [skip.length && `${skip.length > 1 ? `${skip.length} séances sautées` : 'Une séance sautée'}, ${list(skip.map(e => e.date))}`, next && `${skip.length && end === was ? 'La suite ne bouge pas' : `Reprend ${sh(next.date)} : ${esc(x.name(next))}`}`, next && end !== was && `Fini le ${sh(end)} au lieu du ${sh(was)}`].filter(Boolean).join('. ').replaceAll('.. ', '. '))),
       ...group(club).map(l => row(x.sp(l[0]), x.name(l[0]), `Absent ${list(l.map(e => e.date))}`)), ...group(rest).map(l => row(x.sp(l[0]), x.name(l[0]), `${l.length > 1 ? 'Retirées' : 'Retirée'}, ${list(l.map(e => e.date))}`)),
       ...d.mv.map(m => row(x.sp(m.x), x.name(m.x), `${cap(sh(m.from))}, passe au ${sh(m.x.date)}`)), ...group(d.back).map(l => row(x.sp(l[0]), x.name(l[0]), `${l.length > 1 ? 'Reviennent' : 'Revient'}, ${list(l.map(e => e.date))}`)), ...d.stay.map(e => row(x.sp(e), x.name(e), `${cap(sh(e.date))}, reste prévu. À toi de décider`))];
     const wide = p.from < U.from || p.to > U.to;
@@ -30,24 +30,31 @@ export function pauseUI(x) {
   const field = (f, n) => `<label class="fld">${n}<input type="date" id="pz-${f}" data-c="pz" data-f="${f}" value="${U[f]}"></label>`;
   const sheet = () => { const last = lastWk(); return head(U.old ? 'Ta pause' : 'Un imprévu ?') + (U.old ? '' : `<p class="sub">Tu t’arrêtes combien de temps ?</p><div class="wrap pzq">${[['1', 'Aujourd’hui'], ['3', '3 jours'], ['7', '1 semaine'], ...(last ? [['-', 'La semaine dernière']] : []), ['d', 'Dates']].map(([v, n]) => `<button data-a="pzQ" data-v="${v}" aria-pressed="${U.q === v}">${n}</button>`).join('')}</div>`) +
     `${U.q === 'd' ? `<div class="two">${field('from', 'Du')}${field('to', 'Au')}</div>` : ''}${bad() ? '<p class="sub">Le dernier jour doit venir après le premier, à moins d’un an.</p>' : preview()}
-    <div class="bar">${U.old ? btn('pzDel', 'Tout remettre', 'soft') : ''}${btn('pzOk', U.old ? 'Enregistrer' : U.to < today() ? 'Noter la pause' : 'Mettre en pause', 'main', bad() ? 'disabled' : '')}</div>`; };
+    <div class="bar">${U.old ? btn('pzDel', U.old.from < today() ? 'Retirer la pause' : 'Tout remettre', 'soft') : ''}${btn('pzOk', U.old ? 'Enregistrer' : U.to < today() ? 'Noter la pause' : 'Mettre en pause', 'main', bad() ? 'disabled' : '')}</div>`; };
   // « La semaine dernière » n'est proposée que s'il y reste des séances prévues et pas faites
   const lastWk = () => { const a = addDays(monday(today()), -7), b = addDays(a, 6), c = ctx(); return !PZ.on(S().paus, a) && [...S().plan, ...S().events].some(e => e.date >= a && e.date <= b && e.kind !== 'match' && !c.done(e) && !c.busy(e)) && [a, b]; };
   const quick = v => { U.q = v; if (v === 'd') return; const l = v === '-' && lastWk(); [U.from, U.to] = l || [today(), addDays(today(), v - 1)]; };
   const set = (msg, n) => undoable(msg, () => PZ.declare(S(), n, ctx()));
+  // Rien de noté ni de prévu : une pause ne servirait à rien
+  const link = () => now() || !S().plan.length && !S().events.length ? '' : '<button class="lk" data-a="pzNew">Un imprévu ?</button>';
   const acts = {
     pzNew: () => { const p = now(); if (p) return acts.pzEd({ id: p.id }); U = { id: x.uid(), from: '', to: '', q: '', keep: 0 }; quick('1'); open(sheet); },
     pzEd: d => { const p = S().paus.find(z => z.id === d.id); if (!p) return; U = { id: p.id, from: p.from, to: p.to, q: 'd', keep: p.keep ? 1 : 0, old: { from: p.from, to: p.to } }; open(sheet); },
     pzQ: d => { quick(d.v); redraw(); }, pzKeep: () => { U.keep = U.keep ? 0 : 1; redraw(); },
     pzOk: () => { if (bad()) return; const n = { id: U.id, from: U.from, to: U.to, keep: U.keep }; close(); set(n.to < today() ? 'Pause notée.' : `En pause ${until(n)}.`, n); },
-    pzDel: () => { const id = U.id; close(); set('Tout est remis en place.', { id }); },
+    pzDel: () => { const { id, old } = U; close(); set(old.from < today() ? 'Pause retirée.' : 'Tout est remis en place.', { id }); },
     // Reprise aujourd'hui : la pause s'arrête hier, ou disparaît si elle commençait aujourd'hui
     pzStop: () => { const p = now(); if (p) set('C’est reparti.', p.from === today() ? { id: p.id } : { id: p.id, from: p.from, to: addDays(today(), -1), keep: p.keep }); },
   };
   return {
     acts, chg: { pz: (el, d) => { U[d.f] = el.value; if (d.f === 'from' && U.to && U.from > U.to) U.to = U.from; redraw(); } },
-    on: d => PZ.on(S().paus, d), now, spare: w => PZ.spare(S().paus)(w), count: (a, b) => PZ.count(S().paus, a, b), refit: () => PZ.refit(S(), ctx()),
-    link: () => now() ? '' : '<button class="lk" data-a="pzNew">Un imprévu ?</button>',
+    on: d => PZ.on(S().paus, d), now, spare: w => PZ.spare(S().paus)(w), count: (a, b) => PZ.count(S().paus, a, b), refit: () => PZ.refit(S(), ctx()), forget: id => PZ.forget(S(), id),
+    link,
+    // Accueil : le lien ne se montre que s'il a une chance de servir, réponse « Fatigué » du jour ou deux séances prévues manquées depuis quatre jours
+    beside: (b, reste) => {
+      const t = today(), c = ctx(), a = addDays(t, -4), manq = () => [...S().plan, ...S().events].filter(e => e.date >= a && e.date < t && !PZ.on(S().paus, e.date) && !c.done(e) && !c.busy(e)).length;
+      return reste && !now() && (S().mat.some(m => m.d === t && m.g === 1) || manq() > 1) ? `<div class="lks vues">${b}<span></span>${link()}</div>` : b;
+    },
     // Accueil pendant la pause : la date de reprise, et rien à faire
     home: reste => { const p = now(), nx = addDays(p.to, 1), t = near(nx); return `<section class="now1 pzh"><p class="kk">En pause</p><h2 class="lg">Reprise ${t}</h2>${reste ? '' : '<p>Rien à faire d’ici là.</p>'}<div class="ha">${btn('pzStop', 'Je reprends plus tôt', 'ghost')}${btn('pzEd', 'Changer', 'ghost', `data-id="${p.id}"`)}</div></section>`; },
     // Calendrier : les jours de pause sans rien se suivent sur une seule ligne
