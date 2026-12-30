@@ -25,18 +25,21 @@ export function before(acts, per, key, today) {
   return { ...recap(acts, p.from, left && cut < p.to ? cut : p.to), part: left };
 }
 // Semaines d'affilée avec au moins une activité : série en cours et record. Une semaine entamée sans rien ne casse pas la série.
-export function weekRuns(dates, today) {
-  const w = [...new Set(dates.map(monday))].sort(), k = monday(today); let best = 0, n = 0, last = '';
-  for (const x of w) { n = last && addDays(last, 7) === x ? n + 1 : 1; best = Math.max(best, n); last = x; }
-  return { cur: last === k || last === addDays(k, -7) ? n : 0, best };
+// off(lundi) : semaine de pause déclarée. Sans activité, elle ne compte pas et ne casse rien.
+export function weekRuns(dates, today, off = () => false) {
+  const w = [...new Set(dates.map(monday))].sort(), k = monday(today), suite = (a, b) => { while ((a = addDays(a, 7)) < b) if (!off(a)) return false; return true; }; let best = 0, n = 0, last = '';
+  for (const x of w) { n = last && suite(last, x) ? n + 1 : 1; best = Math.max(best, n); last = x; }
+  return { cur: last && suite(last, k) ? n : 0, best };
 }
 // ---------- Objectifs : { id, sp ('' pour tous), m: 'n' | 'min' | 'km', per, v }
 export const okObj = o => !!o && [o.id, o.sp].every(x => typeof x === 'string' && /^[a-z0-9-]*$/.test(x)) && ['n', 'min', 'km'].includes(o.m) && ['week', 'month', 'year'].includes(o.per) && typeof o.v === 'number' && o.v > 0;
 const amount = (acts, o, b) => tot(acts.filter(a => (!o.sp || a.sp === o.sp) && a.date >= b.from && a.date < b.to), a => o.m === 'n' ? 1 : o.m === 'min' ? a.min : kmOf(a));
-export function progress(acts, o, today) {
+// off(from, to) : jours de pause déclarée. La série d'un objectif tient si le rythme a été suivi sur les jours restants : la période est alors sautée, sans compter comme réussie
+export function progress(acts, o, today, off = () => 0) {
   const b = bounds(o.per, keyOf(o.per, today)), cur = amount(acts, o, b), ok = cur >= o.v - 1e-6; let run = ok ? 1 : 0, p = b;
-  while (run < 600 && (p = bounds(o.per, p.prev), amount(acts, o, p) >= o.v - 1e-6)) run++;
-  return { cur, ok, run, pct: Math.min(1, cur / o.v), left: Math.round((kdate(b.to) - kdate(today)) / DAY) };
+  const part = b => { const n = off(b.from, b.to); return n && o.v * (1 - n / Math.round((kdate(b.to) - kdate(b.from)) / DAY)); }, need = part(b);
+  for (let i = 0; i < 600; i++) { p = bounds(o.per, p.prev); const v = amount(acts, o, p), n = part(p); if (v >= o.v - 1e-6) run++; else if (n === 0 && !off(p.from, p.to) || v < n - 1e-6) break; }
+  return { cur, ok, run, need: off(b.from, b.to) ? need : null, pct: Math.min(1, cur / o.v), left: Math.round((kdate(b.to) - kdate(today)) / DAY) };
 }
 // ---------- Records d'un sport
 const DIST = [[1, '1 km'], [5, '5 km'], [10, '10 km'], [21.0975, 'Semi-marathon'], [42.195, 'Marathon']];

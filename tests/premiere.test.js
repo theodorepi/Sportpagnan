@@ -57,3 +57,10 @@ test('retouches gardées quand un réglage change', () => {
   for (let j = 0; j < 7; j++) for (const n of [2, 3, 4, 5]) { const k = garder(l, av, semaine({ ...o, g: 'halteres', n, club: { volley: [...new Set([j, 3])] } }), 'halteres'); assert.equal(new Set(k.map(r => r.d)).size, Math.max(n, new Set([j, 3]).size)); assert.equal(k.length, Math.max(n, new Set([j, 3]).size)); assert.ok(!k.some(r => /^debut-rien/.test(r.x?.id))); }
   const vide = garder([], av, semaine({ ...o, n: 5 }), 'rien'); assert.equal(vide.length, 2); // tout retiré, puis deux jours de plus
 });
+test('première semaine : pauses, matchs et veilles restent libres', async () => {
+  const { semaine, suite } = await import('../js/premiere.js'), from = '2027-01-04';
+  const l = semaine({ from, n: 5, g: 'rien', bloc: [1, 2, 3] }); assert.equal(l.length, 4); assert.ok(l.every(r => ![1, 2, 3].includes(r.d)));
+  assert.equal(semaine({ from, n: 3, g: 'rien', bloc: [0, 1, 2, 3, 4, 5, 6] }).length, 0);
+  const t = { id: 't', name: 'T', cat: 'muscu', items: [] }, S = { set: { sem: { f: '2027-01-04' } }, tpls: [t], seqs: [], plan: [{ id: 'a', date: '2027-01-04', tpl: 't', ps: '2027-01-04' }], events: [{ id: 'b', sp: 'volley', date: '2027-01-06', min: 60, ps: '2027-01-04' }] };
+  assert.deepEqual(suite(S, '2027-01-11', false, [0, 2], []).map(r => r.d), [1, 2]); assert.deepEqual(suite(S, '2027-01-11', false, [0, 2], [0, 2]).map(r => r.d), [1]);
+});

@@ -49,11 +49,12 @@ function place(ks, pris) {
   }; go(0, []); return best.l;
 }
 // o : from premier jour, n jours par semaine, g matériel, sports [{ id, k, min }], club { sport: [jours 0-6] }, gene
+// bloc : jours à laisser libres (pause, match, veille de match, séance déjà prévue).
 // Rend les séances { d jour à partir de from, k 't' muscu | 's' séance d'un sport | 'c' cours, x contenu, sp, min }
-export function semaine({ from, n, g, sports = [], club = {}, gene = [] }) {
-  const ok = id => !spHits(id, gene).length, C = cours(sports).flatMap(s => (club[s.id] || []).map(j => ({ d: mod(j - jour(from)), k: 'c', sp: s.id, min: s.min || 60 }))), pris = [...new Set(C.map(c => c.d))];
-  const E = sports.filter(s => ok(s.id)).flatMap(seuls), r = Math.max(0, Math.min(n, 7) - pris.length), ks = (E.length ? r === 1 && pris.length ? 'f' : AVEC[r] : (g === 'rien' ? SANS : FER)[r]).split(''); let e = 0, f = 0;
-  const S = ks.map(k => k === 'f' ? muscu(force(g, f++ % 2)) : k === 'e' ? sport(E[e++ % E.length]) : k === 'w' && ok('marche') ? sport(seq('marche')) : muscu(mobilite())), ds = r ? place(ks, pris) : [];
+export function semaine({ from, n, g, sports = [], club = {}, gene = [], bloc = [] }) {
+  const ok = id => !spHits(id, gene).length, C = cours(sports).flatMap(s => (club[s.id] || []).map(j => ({ d: mod(j - jour(from)), k: 'c', sp: s.id, min: s.min || 60 }))), pris = [...new Set(C.map(c => c.d))], off = bloc.filter(d => !pris.includes(d));
+  const E = sports.filter(s => ok(s.id)).flatMap(seuls), r = Math.max(0, Math.min(n, 7 - off.length) - pris.length), ks = (E.length ? r === 1 && pris.length ? 'f' : AVEC[r] : (g === 'rien' ? SANS : FER)[r]).split(''); let e = 0, f = 0;
+  const S = ks.map(k => k === 'f' ? muscu(force(g, f++ % 2)) : k === 'e' ? sport(E[e++ % E.length]) : k === 'w' && ok('marche') ? sport(seq('marche')) : muscu(mobilite())), ds = r ? place(ks, [...pris, ...off]) : [];
   return ranger([...C, ...S.map((x, i) => ({ ...x, d: ds[i] }))]);
 }
 const muscu = t => ({ k: 't', sp: 'muscu', x: t }), sport = q => ({ k: 's', sp: q.sp, x: q });
@@ -65,7 +66,7 @@ export function bouger(l, n, d) { const o = l.find(x => x.d === d && x !== l[n])
 
 // Nombre de jours, matériel ou jours de club changés après des retouches : ce que la personne a choisi reste, on ajoute ou on retire seulement la différence.
 // l retouchée, avant et neuf : les semaines composées avec les anciens et les nouveaux réglages, g le nouveau matériel
-export function garder(l, avant, neuf, g) {
+export function garder(l, avant, neuf, g, bloc = []) {
   const seul = z => z.filter(r => r.k !== 'c'), club = neuf.filter(r => r.k === 'c'), pris = new Set(club.map(c => c.d)), nom = r => r.sp + r.x.name;
   const mien = seul(l).map(r => { const m = /^debut-(\w+)-(\d)$/.exec(r.x.id || ''); return { ...(m ? muscu(force(g, m[2] - 1)) : r), d: r.d }; });
   const but = Math.max(0, Math.min(7 - pris.size, mien.length + seul(neuf).length - seul(avant).length));
@@ -73,7 +74,7 @@ export function garder(l, avant, neuf, g) {
   while (mien.length > but) { const i = mien.findIndex(r => pris.has(r.d)); mien.splice(i < 0 ? -1 : i, 1); }
   const out = [...club, ...mien.filter(r => !pris.has(r.d))], reste = mien.filter(r => pris.has(r.d)), fois = r => out.filter(x => x.k !== 'c' && nom(x) === nom(r)).length;
   // Le jour libre le plus loin des autres séances
-  const loin = d => Math.min(...out.map(r => Math.min(mod(d - r.d), mod(r.d - d)))), libre = () => [0, 1, 2, 3, 4, 5, 6].filter(d => !out.some(r => r.d === d)).sort((a, b) => out.length ? loin(b) - loin(a) || a - b : a - b)[0];
+  const loin = d => Math.min(...out.map(r => Math.min(mod(d - r.d), mod(r.d - d)))), libre = () => [0, 1, 2, 3, 4, 5, 6].filter(d => !out.some(r => r.d === d)).sort((a, b) => bloc.includes(a) - bloc.includes(b) || (out.length ? loin(b) - loin(a) || a - b : a - b))[0];
   while (out.length < but + club.length) out.push({ ...(reste.shift() || seul(neuf).sort((a, b) => fois(a) - fois(b))[0]), d: libre() });
   return ranger(out);
 }
@@ -94,13 +95,15 @@ export function plus(r) {
   if (i >= 0) return i + 1 < ETAPES.length ? { ...r, x: { ...r.x, b: build(ETAPES[i + 1]) } } : null;
   const st = flat(r.x), z = Math.max(...st.map(s => s.z)), v = Math.max(...st.filter(s => s.z >= Math.min(2, z) && s.u === 't').map(s => s.v), 0), t = Math.max(...r.x.b.map(x => x.r)), b = scaleB(r.x.b, t > 1 ? Math.max(1.2, (t + 1) / t) : v < 600 ? 1.2 : (v + 300) / v); return JSON.stringify(b) === j ? null : { ...r, x: { ...r.x, b } };
 }
-// La même semaine, aux mêmes jours, à partir de from. more : un peu plus
-export function suite(S, from, more) {
+// La même semaine, aux mêmes jours, à partir de from. more : un peu plus. bloc : une séance qui tombe sur un de ces jours passe au jour libre le plus proche, un cours est laissé de côté pendant une pause (hors)
+export function suite(S, from, more, bloc = [], hors = []) {
   const f = S.set.sem.f, l = lot(S, f).flatMap(x => {
     const d = mod(jour(x.date) - jour(from)), t = x.tpl && S.tpls.find(t => t.id === x.tpl), q = x.wo && S.seqs.find(q => q.id === x.wo);
     const r = t ? { ...muscu(structuredClone(t)), d } : q ? { ...sport(structuredClone(q)), d } : x.tpl || x.wo ? null : { d, k: 'c', sp: x.sp || 'volley', min: x.min, ...(x.h && { h: x.h }), ...(x.place && { place: x.place }) };
     return r ? [r] : [];
-  }); return ranger(more ? l.map(r => { const p = plus(r); return p ? { ...p, up: 1 } : r; }) : l);
+  }).filter(r => r.k !== 'c' || !hors.includes(r.d)); const libres = () => [0, 1, 2, 3, 4, 5, 6].filter(d => !bloc.includes(d) && !l.some(r => r.d === d));
+  l.filter(r => r.k !== 'c' && bloc.includes(r.d)).forEach(r => { const d = libres().sort((a, b) => Math.abs(a - r.d) - Math.abs(b - r.d))[0]; if (d === undefined) l.splice(l.indexOf(r), 1); else r.d = d; });
+  return ranger(more ? l.map(r => { const p = plus(r); return p ? { ...p, up: 1 } : r; }) : l);
 }
 // Range les séances dans l'état : une séance déjà là est reprise, mise à jour seulement si elle a grandi
 export function poser(S, l, from, uid, min) {

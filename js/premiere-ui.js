@@ -25,8 +25,9 @@ export function premiereUI(x) {
   let C = null; // { m 'neuf' ou 'suite', n, g, club, from, l, o ligne ouverte, more, ed retouchée à la main }
   // Après 20 h, la première séance est pour demain
   const debut = () => addDays(today(), new Date().getHours() >= 20 ? 1 : 0);
-  const base = () => ({ from: C.from, n: C.n, g: C.g, sports: x.sports(), club: C.club, gene: S().gene });
-  const refaire = () => { C.o = -1; C.l = C.m === 'suite' ? P.suite(S(), C.from, C.more) : P.semaine(base()); };
+  const jrs = f => [0, 1, 2, 3, 4, 5, 6].filter(d => f(addDays(C.from, d)));
+  const base = () => ({ from: C.from, bloc: jrs(x.bloque), n: C.n, g: C.g, sports: x.sports(), club: C.club, gene: S().gene });
+  const refaire = () => { C.o = -1; C.l = C.m === 'suite' ? P.suite(S(), C.from, C.more, jrs(x.bloque), jrs(x.pause)) : P.semaine(base()); };
   const neuf = () => { C = { m: 'neuf', n: 3, g: 'rien', club: {}, from: debut() }; refaire(); };
   const min = r => Math.max(1, Math.round(r.k === 't' ? x.mins(r.x) : r.k === 's' ? x.tot(r.x) : r.min)), nom = r => r.k === 'c' ? x.sp(r.sp).name : r.x.name, sol = r => r.k === 't' && r.x.cat === 'mob' ? 'mob' : r.sp;
   const date = d => addDays(C.from, d), wd = d => kdate(date(d)).getDay();
@@ -52,7 +53,7 @@ export function premiereUI(x) {
   // Des retouches faites à la main restent quand un réglage change
   const maj = o => {
     const l = C.l, av = C.ed && C.m === 'neuf' && P.semaine(base()); Object.assign(C, o); refaire();
-    if (av) C.l = P.garder(l, av, C.l, C.g); else C.ed = false; redraw();
+    if (av) C.l = P.garder(l, av, C.l, C.g, jrs(x.bloque)); else C.ed = false; redraw();
   };
 
   // ---------- L'accueil vide : la semaine déjà composée en vignettes, puis trois séances à lancer tout de suite

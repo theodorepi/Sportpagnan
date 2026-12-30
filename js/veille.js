@@ -16,11 +16,11 @@ export function rencontre(evs, x) {
   const b = le(addDays(x.date, 1))[0]; return b ? { m: b, j: 1 } : null;
 }
 // Le meilleur jour à trois jours près : libre d'abord, puis le plus proche, plutôt avant qu'après, sans coller deux séances de jambes.
-// o : { evs, today, pris(jour) nombre d'autres activités, dur(jour) une autre séance de jambes ce jour-là }. '' si rien ne convient.
+// o : { evs, today, pris(jour) nombre d'autres activités, dur(jour) une autre séance de jambes ce jour-là, hors(jour) en pause }. '' si rien ne convient.
 export function mieux(x, o) {
   let best = '', c0 = Infinity;
   for (let n = -3; n < 4; n++) {
-    const d = addDays(x.date, n); if (!n || d < o.today || rencontre(o.evs, { date: d }) || o.dur(d)) continue;
+    const d = addDays(x.date, n); if (!n || d < o.today || rencontre(o.evs, { date: d }) || o.dur(d) || o.hors?.(d)) continue;
     const c = Math.abs(n) * 2 + (n > 0) + o.pris(d) * 9 + (o.dur(addDays(d, -1)) || o.dur(addDays(d, 1)) ? 4 : 0);
     if (c < c0) { c0 = c; best = d; }
   }
@@ -44,7 +44,7 @@ export function veilleUI(u) {
   const dur = (x, t) => x.tpl ? !!(t ||= u.tpl(x.tpl)) && u.legs(t) : x.kind === 'entr' && typeDur(x.sp || 'volley', x.ty || u.seqOf(x)?.ty);
   const fait = x => x.tpl ? !!x.log : evDone(x);
   const ici = d => [...u.S().plan, ...u.S().events].filter(x => x.date === d && !fait(x));
-  const ctx = not => ({ evs: u.S().events, today: u.today(), pris: d => u.nb(d, not), dur: d => ici(d).some(x => x.id !== not && dur(x)) });
+  const ctx = not => ({ evs: u.S().events, today: u.today(), hors: u.hors, pris: d => u.nb(d, not), dur: d => ici(d).some(x => x.id !== not && dur(x)) });
   // tout : même celles que la personne a choisi de laisser
   const gene = (x, tout) => { if (fait(x) || x.date < u.today()) return null; const r = rencontre(u.S().events, x); return r && (tout || x.vm !== r.m.date) && dur(x) ? r : null; };
   // « Veille du match contre Lyon », « Jour d’une course : Semi du Vieux Pont »

@@ -28,7 +28,7 @@ export function recordsUI(d) {
   const BIG = ['back-squat', 'developpe-couche-barre', 'souleve-de-terre', 'developpe-militaire-barre', 'tractions-pronation', 'dips'], rang = r => BIG.indexOf(r.ex) + 1 || 99;
   const test = q => RC.ofTest(q, d.measPts(q), today());
   // Ce qui se compte mais ne se bat pas en une fois
-  const plus = (es, s) => { const x = BI.extras(es, s), w = BI.weekRuns(es.map(e => e.date), today()); return [x.win && { n: 'Victoires', v: `${x.win.n}<small> sur ${x.win.of}</small>`, s: x.win.run > 1 ? `jusqu’à ${x.win.run} d’affilée` : '' }, w.best > 1 && { n: 'Semaines d’affilée', v: nf(w.best, 0), s: w.cur ? `${w.cur} en cours` : 'ton record' }, ...x.last.map(e => ({ n: esc(s.mark), v: esc(e.gr), s: dshort(e.date), ev: e.id }))].filter(Boolean); };
+  const plus = (es, s) => { const x = BI.extras(es, s), w = BI.weekRuns(es.map(e => e.date), today(), d.spare); return [x.win && { n: 'Victoires', v: `${x.win.n}<small> sur ${x.win.of}</small>`, s: x.win.run > 1 ? `jusqu’à ${x.win.run} d’affilée` : '' }, w.best > 1 && { n: 'Semaines d’affilée', v: nf(w.best, 0), s: w.cur ? `${w.cur} en cours` : 'ton record' }, ...x.last.map(e => ({ n: esc(s.mark), v: esc(e.gr), s: dshort(e.date), ev: e.id }))].filter(Boolean); };
   function tous() {
     const s = S(), t = today(), ex = [...new Set(s.logs.flatMap(l => l.items.map(i => i.ex)))].map(d.exo).filter(e => e.cat !== 'mob' && e.cat !== 'prev').map(e => RC.ofExo(s.logs, e, t)).filter(x => x.length).sort((a, b) => rang(a[0]) - rang(b[0]) || b[0].n - a[0].n).flat();
     // Même ordre des sports que partout (ordre.js), les tests à la fin, et pas de muscu vide pour qui n'en fait pas
