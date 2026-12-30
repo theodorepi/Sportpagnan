@@ -30,4 +30,5 @@ test('portée du + : les dernières faites, et toujours le sport principal', () 
   assert.equal(n(portee([], ['running', 'velo', 'muscu'], pour)), 'r1,r2,v1'); assert.equal(n(portee([], ['muscu'], pour)), 'm1,m2,m3');
   assert.equal(n(portee(f(['muscu', 'a']), ['running', 'velo', 'muscu'], pour)), 'a,r1,r2'); assert.equal(n(portee(f(['muscu', 'a'], ['muscu', 'b'], ['velo', 'c'], ['running', 'd']), ['running', 'velo', 'muscu'], pour)), 'a,b,d');
   assert.equal(n(portee(f(['running', 'a'], ['muscu', 'b'], ['muscu', 'c']), ['running', 'muscu'], pour)), 'a,b,c'); assert.equal(n(portee(f(['velo', 'a']), ['muscu', 'velo'], pour, 1, ['muscu'])), 'a'); assert.equal(portee([], ['muscu'], () => []).length, 0);
+  assert.equal(n(portee(f(['muscu', 'a'], ['muscu', 'b'], ['muscu', 'c']), ['volley', 'muscu'], id => id === 'volley' ? [{ sp: id, n: 'e', eq: true }] : [])), 'a,b,c', 'un volleyeur garde ses trois séances de muscu');
 });

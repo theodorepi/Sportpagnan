@@ -28,7 +28,7 @@ import * as MT from './montre.js';
 import * as CO from './compets.js';
 import * as DF from './defis.js';
 import { formeUI } from './forme-ui.js';
-import * as FI from './fin.js'; import * as OR from './ordre.js';
+import * as FI from './fin.js'; import * as OR from './ordre.js'; import { seul } from './propose.js';
 import { agendaUI } from './agenda.js'; import { agendaSync } from './agenda-sync.js';
 import * as GE from './geant.js';
 import * as MO from './mode.js';
@@ -268,7 +268,15 @@ const goRow = ({ t, q, at }) => { const o = t || q, a = `data-a="${t ? 'start' :
 const goAll = () => [...S.tpls.filter(t => !t.pg && t.items.length).map(t => ({ t, sp: 'muscu', at: Math.max(0, ...S.logs.filter(l => l.tpl === t.id).map(l => l.t)) })), ...S.seqs.filter(q => !q.pg && SQ.flat(q).length).map(q => { const e = lastWo(q.id)[0]; return { q, sp: q.sp, at: e ? +kdate(e.date) : 0 }; })].sort((a, b) => b.at - a.at);
 // Séance type d'un autre sport : toucher la ligne la démarre aussi
 const tyGoRow = ({ s, ty }) => { const a = `data-a="tyGo" data-sp="${s.id}" data-v="${ty.id}"`; return `<li class="ag"><button ${a}>${chip(s.id)}<span><b>${esc(ty.name)}</b><span>${esc(s.name)} · ${L.dur(tyMin(s, ty))}</span></span></button><button class="icb playb" ${a} aria-label="Commencer ${esc(ty.name)}">${ic('play')}</button></li>`; };
-const goNear = (skip, max, vus) => { const l = goAll().filter(x => !skip.includes((x.t || x.q).id) && !(x.q && neuve(x.q))), f = l.filter(x => x.at > Date.now() - 60 * L.DAY); return OR.portee(f, rang(), id => [...l.filter(x => x.sp === id && !f.includes(x)), ...(id === 'muscu' ? [] : tyNew(spOf(id)).map(ty => ({ sp: id, s: spOf(id), ty })))], max, vus).map(x => x.ty ? tyGoRow(x) : goRow(x)); };
+// Jamais de muscu, ni notée ni préparée : elle ne prend pas la place du sport pratiqué
+const sansGym = () => !!mySp().length && !acts().some(a => a.sp === 'muscu') && S.tpls.every(t => TEMPLATES.some(x => x.id === t.id));
+// Séances types : celles qu'on fait seul, une seule pour un sport d'équipe. Pour lui, la muscu complète avec ce qui aide tout sportif ; un coureur a déjà de quoi choisir
+const goNear = (skip, max, vus) => {
+  const l = goAll().filter(x => !skip.includes((x.t || x.q).id) && !(x.q && neuve(x.q))), f = l.filter(x => x.at > Date.now() - 60 * L.DAY), rg = rang(), sans = sansGym(), AIDE = ['detente', 'full', 'mobil'], aide = x => (AIDE.indexOf(x.t.id) + 9) % 9;
+  const ty = id => { const s = spOf(id), a = tyNew(s), k = a.filter(t => seul(s, t.id)); return (k.length ? k : a.slice(0, 1)).map(ty => ({ sp: id, s, ty, eq: !k.length })); }, mes = id => l.filter(x => x.sp === id && !f.includes(x));
+  const pour = id => id !== 'muscu' ? [...mes(id), ...ty(id)] : !sans ? mes(id) : pour(rg[0]).length < 3 ? mes(id).sort((a, b) => aide(a) - aide(b)) : [];
+  return OR.portee(f, rg, pour, max, vus).map(x => x.ty ? tyGoRow(x) : goRow(x));
+};
 const adRows = l => `<ul class="ags">${l.map(([a, i, t]) => `<li class="ag"><button data-a="${a}" data-k="${today()}"><i class="sp nt">${ic(i)}</i><span><b>${t}</b></span>${ic('right')}</button></li>`).join('')}</ul>`;
 const addSheet = () => {
   const v = S.live || S.run, due = v ? [] : dayItems(today()).filter(i => !i.done && (i.p || seqOf(i.e))), skip = due.map(i => i.p ? i.p.tpl : i.e.wo), dr = [...(DR ? [['drOpen', 'edit', `Reprendre ton brouillon : ${esc(drTxt(DR.b))}`]] : []), ...(PQ ? [['plOpen', 'edit', 'Reprendre ce que tu prévoyais']] : [])];
@@ -1045,7 +1053,7 @@ const RANGES = [['30', '30 jours'], ['90', '3 mois'], ['365', '1 an'], ['0', 'To
 const nWeeks = first => { const k = monday(today()), a = Math.round((kdate(k) - kdate(monday(first))) / 6048e5) + 1; return Math.max(4, Math.min(52, range === '0' ? a : Math.ceil(range / 7))); };
 const factRows = (l, t = 'Repères') => { const x = l.filter(Boolean); return x.length ? `<section class="pan"><h2>${t}</h2><ul class="fr">${x.map(([n, v, sub, a, d]) => `<li>${a ? `<button data-a="${a}" ${d}>` : '<div>'}<span>${n}</span><b>${v}</b>${sub ? `<span class="fs">${sub}</span>` : ''}${a ? `${ic('right')}</button>` : '</div>'}</li>`).join('')}</ul></section>` : ''; };
 function vProg() {
-  const ids = ['tout', ...rang(1)]; if (!ids.includes(ptab)) ptab = 'tout';
+  const ids = ['tout', ...rang(1).filter(x => x !== 'muscu' || !sansGym())]; if (!ids.includes(ptab)) ptab = 'tout';
   const h = top('Progrès', meBtn()) + demoBar() + (!acts().length && ptab === 'tout' ? '' : `<div class="chips scroll ico">${ids.map(id => `<button data-a="ptab" data-v="${id}" aria-pressed="${id === ptab}">${id === 'tout' ? '' : chip(id, 'xs')}${id === 'tout' ? 'Tout' : esc(spName(id))}</button>`).join('')}</div>`);
   return h + (ptab === 'tout' ? pAll() : ptab === 'muscu' ? pGym() : vSport(spOf(ptab)));
 }
@@ -1288,7 +1296,7 @@ const spPeaks = s => {
 const discs = () => [...Object.entries(CATS).filter(([c]) => !['mob', 'prev'].includes(c)).map(([c, n]) => ({ id: c, n, ic: c, l: exPeaks(c), gym: true })).filter(x => x.l.length || x.id === 'muscu'), ...allSp().map(s => ({ id: s.id, n: s.name, ic: s.id, l: spPeaks(s) })), { id: 'tests', n: 'Tests physiques', l: testPeaks(() => true) }];
 const tile = r => `<li>${r.a ? `<button data-a="${r.a}" ${r.d}>` : '<div>'}<span>${r.n}</span><b>${r.v || ic('plus')}</b><small>${r.s}</small>${r.a ? '</button>' : '</div>'}</li>`;
 function vRec() {
-  const rg = rang(1), rk = x => x.id === 'tests' ? 99 : rg.indexOf(x.gym ? 'muscu' : x.id), ds = discs().sort((a, b) => rk(a) - rk(b)); if (!ds.some(x => x.id === rtab)) rtab = (ds.find(x => x.id !== 'tests' && x.l.length) || ds[0]).id;
+  const rg = rang(1), rk = x => x.id === 'tests' ? 99 : rg.indexOf(x.gym ? 'muscu' : x.id), ds = discs().filter(x => !x.gym || !sansGym()).sort((a, b) => rk(a) - rk(b)); if (!ds.some(x => x.id === rtab)) rtab = (ds.find(x => x.id !== 'tests' && x.l.length) || ds[0]).id;
   const c = ds.find(x => x.id === rtab), l = c.l;
   return top('Records', '', 'hist~progres') + demoBar() + `<div class="chips scroll ico">${ds.map(x => `<button data-a="rtab" data-v="${x.id}" aria-pressed="${x.id === rtab}">${x.ic ? chip(x.ic, 'xs') : ''}${esc(x.n)}</button>`).join('')}</div><section class="pan">
     ${l.length ? `<ul class="prs">${l.slice(0, rAll ? 999 : 8).map(tile).join('')}</ul>${l.length > 8 && !rAll ? btn('rAll', `Voir les ${l.length}`, 'soft') : ''}${c.gym ? '<p class="sub">La charge la plus lourde, ou ton maximum de répétitions ou de temps.</p>' : ''}` : `<p class="sub">Aucun record pour l’instant. Ils se remplissent tout seuls dès ta première séance.</p>${c.gym ? btn('choose', 'Choisir une séance', 'soft') : btn('log', 'Noter une activité', 'soft', `data-v="${c.id}"`)}`}

@@ -16,10 +16,10 @@ export function ordre(choisis, acts, today, autres = []) {
   return l;
 }
 // Les séances à portée dans le bouton + : les dernières faites, complétées avec le sport principal (deux places) puis le suivant.
-// Le sport principal y est toujours, sauf s'il est déjà prévu ce jour-là (vus). faites : [{ sp }] de la plus récente à la plus ancienne ; pour(sp) : séances à proposer pour ce sport
+// Le sport principal y est toujours, sauf s'il est déjà prévu ce jour-là (vus). faites : [{ sp }] de la plus récente à la plus ancienne ; pour(sp) : séances à proposer pour ce sport ; eq : se fait en équipe, jamais mise à la place d'une séance déjà faite
 export function portee(faites, rg, pour, max = 3, vus = []) {
   const l = faites.slice(0, max), un = pour(rg[0]);
-  if (l.length === max) { const x = faites.find(y => y.sp === rg[0]) || un[0]; if (x && !l.includes(x) && ![...vus, ...l.map(y => y.sp)].includes(rg[0])) l[max - 1] = x; return l; }
+  if (l.length === max) { const x = faites.find(y => y.sp === rg[0]) || un.find(y => !y.eq); if (x && !l.includes(x) && ![...vus, ...l.map(y => y.sp)].includes(rg[0])) l[max - 1] = x; return l; }
   const deux = rg.slice(1).flatMap(pour), a = [...un.slice(0, 2), ...deux.slice(0, 1), ...un.slice(2), ...deux.slice(1)];
   return [...l, ...a.slice(0, max - l.length)];
 }
