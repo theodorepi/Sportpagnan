@@ -48,3 +48,9 @@ test('le bouton cité est son nom de code, jamais un texte affiché', () => {
   // data-a et data-c ne doivent donc jamais recevoir une donnée de la personne
   for (const f of readdirSync(new URL('../js/', import.meta.url)).filter(f => f.endsWith('.js'))) for (const [, v] of readFileSync(new URL('../js/' + f, import.meta.url), 'utf8').matchAll(/data-[ac]="\$\{([^}]*)\}/g)) assert.doesNotMatch(v, /esc\(|name|\.me\b/, f);
 });
+// Un fichier manquant empêche tout module de démarrer : l'écran de secours est dans la page elle-même, avant l'appli
+test('appli qui ne se charge pas : la page ne reste pas vide', () => {
+  const h = readFileSync(new URL('../index.html', import.meta.url), 'utf8'), code = h.match(/<script>([\s\S]*?)<\/script>/)[1]; assert.ok(h.indexOf('<script>') < h.indexOf('src="js/app.js"'));
+  const essai = plein => { let f, bouton = {}; const m = { firstChild: plein, innerHTML: '', querySelector: () => bouton }; new Function('addEventListener', 'setTimeout', 'document', code)((n, g, c) => { assert.ok(n === 'error' && c); f = g; }, g => g(), { querySelector: () => m }); f(); return m.innerHTML; };
+  assert.match(essai(null), /ne s’est pas chargée[\s\S]*Réessayer/); assert.equal(essai({}), '');
+});
