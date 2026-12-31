@@ -51,6 +51,7 @@ import * as RC from './recherche.js';
 import { recordsUI } from './records-ui.js';
 import * as EA from './eau.js'; import { eauUI } from './eau-ui.js';
 import * as RP from './reprise.js';
+import * as TX from './texte.js';
 
 const { nf, clock, dkey, kdate, addDays, monday, fmtSet, fmtTarget, isSec, hasA } = L;
 const $ = s => document.querySelector(s), main = $('main'), nav = $('nav'), sheet = $('#sheet'), toastEl = $('#toast');
@@ -2103,7 +2104,7 @@ GE.init({ A, get S() { return S; }, exo, sport: spOf, esc, ic, route, go, render
 // Un lien reçu (séance, programme, défi) s'ouvre toujours dans les vraies données
 const lien = () => { const [r, id] = route(); return MO.DEMO && ['ajout', 'defi', 'rdv'].includes(r) && !S.defis.some(d => d.id === id) && !!id && (MO.leave(location.hash.slice(1)), true); };
 if (MO.DEMO) { document.body.classList.add('demo'); document.body.insertAdjacentHTML('afterbegin', '<div id="demo"><span>Démo, données inventées</span><button data-a="demoFin">Quitter</button></div>'); }
-lien(); render(); save(); shared();
+TX.suivre(); lien(); render(); save(); shared();
 if (!MO.DEMO && !store.broken && store.durable) setTimeout(async () => { try { const l = await CP.list(); PH.sweep(new Set([...store.photoIds(), ...(DR?.b.ph || []), ...l.flatMap(c => { const o = JSON.parse(c.txt); return [...(o.logs || []), ...(o.events || [])].flatMap(x => x.ph || []); })])).catch(() => {}); } catch {} }, 4000);
 if (store.broken) toast('Tes données étaient illisibles. Une copie a été gardée ; restaure une sauvegarde dans les réglages.'); else if (store.mended) toast('Une partie de tes données était illisible et a été écartée. Le reste est intact, et une copie est gardée.');
 navigator.storage?.persist?.().catch(() => {});

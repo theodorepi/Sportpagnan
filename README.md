@@ -4,7 +4,7 @@ PWA de suivi sportif : muscu, calisthénie, préparation physique, et les sports
 
 - `js/exos.js` : bibliothèque d'exercices, séances modèles, figures. Ne pas renommer un exercice sans garder son identifiant.
 - `js/logic.js` : calculs (records, 1RM, enchaînement des séries).
-- `js/store.js` : état et sauvegarde. `js/app.js` : écrans. `js/charts.js` : graphiques.
+- `js/store.js` : état et sauvegarde. `js/app.js` : écrans. `js/charts.js` : graphiques. `js/texte.js` : mesure le texte agrandi par le téléphone et pose `.gros`, `.tres` et `--tx`, que lit la fin de `style.css` ; rien n'est posé à taille normale.
 
 ## Charte : carnet de terrain
 
