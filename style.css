@@ -5,6 +5,8 @@
 --c0:#eeeef2;--c1:#e38a35;--c2:#cf5842;--c3:#3f9cc9;--c4:#5fa356;--c5:#8b8f9d;--c6:#d9b777;--c7:#35a0a6;--c8:#a48bd6;--c9:#b9d3e4}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html{height:100%;scroll-padding-bottom:90px}
+/* iPhone en paysage : Safari grossirait seul certains textes. Android garde la main sur sa taille de texte */
+@supports(-webkit-touch-callout:none){html{-webkit-text-size-adjust:100%}}
 body{margin:0;min-height:100%;background:var(--bg);color:var(--ink);font:16px/1.45 "Instrument Sans",system-ui,sans-serif;overflow-x:clip;overflow-wrap:break-word}
 output{overflow-wrap:normal}.wl .wr>span:first-child{column-gap:8px;flex-wrap:wrap}button{overflow-wrap:normal}button :is(b,span,h2,small),.wrap button,dialog h2{overflow-wrap:break-word}dialog h2,.pk span{overflow-wrap:anywhere}
 @media(max-width:340px){.ag b{hyphens:auto;-webkit-hyphens:auto;hyphenate-limit-chars:11 4 4}}
