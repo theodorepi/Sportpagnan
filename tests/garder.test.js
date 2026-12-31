@@ -21,7 +21,7 @@ test('garder : rien à proposer quand rien n’a changé, ni pour une séance é
   v = go(t); v.items[0].sets[0].k = 'w'; v.items[0].nowarm = true; assert.equal(C(v, t), null, 'une série passée en échauffement');
 });
 test('garder : ni gêne, ni programme, ni version raccourcie', () => {
-  const t = T('push'); let v = go(t); v.items[1].ex = 'pec-deck'; v.items[1].gn = 1; assert.equal(C(v, t), null);
+  const t = T('push'); let v = go(t); v.items[1].ex = 'pec-deck'; v.items[1].gn = 1; assert.equal(C(v, t), null); v = go(t); v.items[1].sets.pop(); v.items[1].part = v.items[1].gn = 1; assert.equal(C(v, t), null, 'le reste passé à cause d’une gêne');
   v = go(t); v.items[1] = { ...neuf('ecarte-a-la-poulie', 3), org: 1 }; assert.equal(C(v, t, x => x === t.items[1].ex), null);
   assert.equal(K.depart({ items: t.items }, { ...t, pg: 'x' }).av, undefined); assert.equal(K.depart({ items: t.items.slice(1) }, t).av, undefined); assert.equal(K.depart({ items: [] }, undefined).av, undefined);
   v = go(t); v.items[1].sets.push(...S(1)); t.items[0].rest = 10; assert.equal(C(v, t), null, 'séance type modifiée pendant la séance');

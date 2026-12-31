@@ -1737,7 +1737,7 @@ const A = {
     it.sets.slice(n + 1).forEach(x => { if (!x.ok && !x.k && !s.k && x.a0 === s.a0 && exo(it.ex).type !== 'cht') x.a = x.a0 = s.a; });
     DX.tous(v).forEach(x => { delete x.ask; });
     if (S.set.rir && !s.k && ['kg', 'pc', 'rep'].includes(exo(it.ex).type) && exo(it.ex).cat !== 'mob' && !L.isIso(it.ef)) { s.ask = 1; delete s.r; }
-    const re = s.re; delete s.re; s.a0 = s.a; s.ok = true; v.last = Date.now(); dockT = v.last + 450; const eau = !re && S.set.eauR && EA.serie(v, it, v.last), bo = eau ? BOIS : ''; if (eau) goutte(); if (DX.tour(v, s, re)) { repos0 = null; return AD.tourne(); } const r = L.nextStep(v.items, v.cur);
+    const re = s.re; delete s.re; s.a0 = s.a; s.ok = true; if (!v.last && Date.now() - v.start > 36e5) v.start = Date.now(); /* lancée puis laissée de côté : elle commence vraiment ici, le bon jour */ v.last = Date.now(); dockT = v.last + 450; const eau = !re && S.set.eauR && EA.serie(v, it, v.last), bo = eau ? BOIS : ''; if (eau) goutte(); if (DX.tour(v, s, re)) { repos0 = null; return AD.tourne(bo); } const r = L.nextStep(v.items, v.cur);
     if (re) { // série corrigée : on reprend la place et le repos d'avant, une fois toutes les corrections faites
       const o = v.items.findIndex(i => i.sets.some(x => x.re && !x.ok)), to = o < 0 ? r.i : o, mv = to !== v.cur; v.cur = to;
       if (o < 0) { if (repos0?.id === v.id && repos0.end > Date.now() && !r.end) { v.restEnd = repos0.end; v.restDur = repos0.dur; v.auto ||= repos0.auto; } repos0 = null; }
@@ -1879,7 +1879,7 @@ const geneSwap = l => {
   const v = S.live; v.hold = 0; v.pace = null; v.auto = v.side = 0;
   [...l].sort((a, b) => b.n - a.n).forEach(({ n, to }) => {
     const o = v.items[n], done = faites(o); if (to === '=') return;
-    if (to === '-') { if (done.length || v.duo && o.p?.length) { o.sets = done; o.part = 1; return; } L.removeItem(v.items, n); if (n < v.cur) v.cur--; return; }
+    if (to === '-') { if (done.length || v.duo && o.p?.length) { o.sets = done; o.part = o.gn = 1; return; } L.removeItem(v.items, n); if (n < v.cur) v.cur--; return; }
     const { ef, ...r } = o, same = isSec(exo(to).type) === isSec(exo(o.ex).type), d = defItem(to), it = mkItem({ ...r, ex: to, gn: 1, sets: o.sets.length - done.length, lo: same ? o.lo : d.lo, hi: same ? o.hi : d.hi });
     if (!DX.coupe(v, o, it) && !done.length) { v.items[n] = it; return; } o.sets = done; o.part = 1; o.ss = false; v.items.splice(n + 1, 0, it); if (n <= v.cur) v.cur++;
   });
@@ -1963,7 +1963,7 @@ Object.assign(A, SG.acts);
 // Séance à deux sur un seul téléphone : a-deux.js (règles) et a-deux-ui.js (écrans)
 DX.init({ S: () => S, exo, mk: i => mkItem(i) });
 const AD = deuxUI({ S: () => S, head, btn, ico, ic, esc, pl, nf, exo, open, close, redraw: () => drawSheet(), toast, toastIn, undoable, save, render, uid, go, fdate, dkey, cap, iosNote, home: HOME, sendLink, plates: () => S.set.plates, tete: (...a) => RQ.tete(...a), pret: () => RQ.sports([]),
-  tourne: v => { undoSnap = null; toastEl.hidden = true; dockT = Date.now() + 900; buzz(60); save(); render(); scrollTo(0, 0); setSay(v, VX.can() ? `À ${DX.nom(v)}.` : 'Place-toi.'); }, custom: x => takeX(x) });
+  tourne: (v, bo = '') => { undoSnap = null; toastEl.hidden = true; dockT = Date.now() + 900; buzz(60); save(); render(); scrollTo(0, 0); setSay(v, bo + (VX.can() ? `À ${DX.nom(v)}.` : 'Place-toi.')); }, custom: x => takeX(x) });
 Object.assign(A, AD.acts);
 
 // Photos de suivi : écrans dans suivi-ui.js, rangées à part dans leur propre base (suivi.js)

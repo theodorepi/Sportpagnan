@@ -36,7 +36,7 @@ export const GESTES = {
   final: [G('pogo-jumps', 'k3', 'd', 'dehors saut')],
 };
 // Noms du catalogue peu parlants quand on découvre le geste, affichés et dits par la voix
-const CLAIR = { inchworm: 'Planche en marchant sur les mains', 'world-s-greatest-stretch': 'Grande fente, un bras vers le ciel', '90-90': 'Assis, genoux d’un côté à l’autre', 'dead-bug': 'Sur le dos, bras et jambe opposés', 'bird-dog': 'À quatre pattes, bras et jambe opposés', 'glisses-au-mur': 'Bras qui glissent au mur', 'pogo-jumps': 'Petits rebonds de chevilles' };
+export const CLAIR = { inchworm: 'Planche en marchant sur les mains', 'world-s-greatest-stretch': 'Grande fente, un bras vers le ciel', '90-90': 'Assis, genoux d’un côté à l’autre', 'dead-bug': 'Sur le dos, bras et jambe opposés', 'bird-dog': 'À quatre pattes, bras et jambe opposés', 'glisses-au-mur': 'Bras qui glissent au mur', 'pogo-jumps': 'Petits rebonds de chevilles' };
 const tous = Object.values(GESTES).flat();
 
 // Sports où ça vaut la peine : ce que la séance va demander, estimé à la main. + : on y saute ou on y sprinte. * : souvent dehors, donc rien au sol ni au mur.
