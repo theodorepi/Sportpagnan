@@ -34,6 +34,13 @@
 <nav aria-label="Navigation principale"></nav>
 <dialog id="sheet"></dialog>
 <div id="toast" role="status" hidden></div>
+<script>
+// Un fichier de l'appli n'est pas arrivé, ou deux versions se mélangent : aucun code n'a démarré, pas même signaler.js, et la page resterait vide
+addEventListener('error', () => setTimeout(() => {
+  const m = document.querySelector('main'); if (m.firstChild) return;
+  m.innerHTML = '<section class="sgx"><h1>L’appli ne s’est pas chargée</h1><p>Vérifie ta connexion, puis réessaie. Ce que tu as déjà noté sur ce téléphone y est toujours.</p><div class="stack"><button class="btn main">Réessayer</button></div></section>'; m.querySelector('button').onclick = () => location.reload();
+}, 2500), true);
+</script>
 <script type="module" src="js/app.js"></script>
 </body>
 </html>
