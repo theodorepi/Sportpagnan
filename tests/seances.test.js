@@ -166,3 +166,8 @@ test('défis : sport ajouté à la main chez l’ami, prénom long, trop de mond
   assert.ok(D.okDefi({ ...d, r: [{ ...d.r[0], n: 'Jean-Christophe Maximilien de la Tour' }] }));
   D.merge(d, Array.from({ length: 80 }, (_, i) => ({ p: 'pami' + i, n: 'A', v: 1, at: 1 })), 'pmoi'); assert.ok(D.okDefi(d));
 });
+
+test('une unité hostile venue d’un lien compte comme une unité inconnue', () => {
+  const s = { id: 'volley', k: 'jeu' };
+  for (const w of ['__proto__', 'constructor', 'toString']) assert.equal(Q.secs({ u: 'n', v: 10, w }, s), Q.secs({ u: 'n', v: 10, w: 'inconnue' }, s));
+});
