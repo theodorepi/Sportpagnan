@@ -6,6 +6,7 @@ export function rdvUI(x) {
   let G = null, W = null, name = ''; // G : invitation en préparation { id, h, pl, a }. W : lien ouvert. name : prénom en cours de saisie
   const tete = teteUI(x), opened = {}, not = new Set(); // liens décompressés ; invitations refusées depuis l'ouverture de l'appli
   const all = () => [...S().plan, ...S().events], find = id => all().find(z => z.id === id && (!z.tpl || item(z))), byRv = id => all().find(z => z.rv?.id === id && item(z));
+  const paused = id => S().paus.flatMap(p => [...p.pl, ...p.ev]).find(z => z.rv?.id === id); // retirée par « Un imprévu »
   const nm = n => esc(n || 'Un ami'), cap = s => s[0].toUpperCase() + s.slice(1), L = l => esc(R.list(l));
   const day = d => fdate(d, { weekday: 'long', day: 'numeric', month: 'long', ...(Math.abs(Date.parse(d) - Date.parse(today())) > 15e9 && { year: 'numeric' }) }), at = (d, h) => `${day(d)}${h ? ` à ${h}` : ''}`;
   const isDone = z => !!(z.log || z.feel || z.ok), past = z => R.over(z.date, z.h, item(z).min);
@@ -58,6 +59,7 @@ export function rdvUI(x) {
   function vReply(r) {
     const n = nm(r.n), z = byRv(r.id), w = at(r.d, r.h);
     if (r.p === S().set.pid) return empty('C’est ta réponse', 'Envoie ce lien à ton ami : c’est lui qui doit l’ouvrir.', home());
+    const pz = !z && paused(r.id); if (pz && !pz.rv.p) { if (R.merge(pz.rv, r)) save(); return empty('Séance en pause', `${n} ${r.y ? 'vient' : 'ne peut pas venir'} ${w}, mais ta pause a retiré cette séance de ton calendrier.${r.y ? ` Préviens ${esc(r.n || 'un ami')}.` : ''}`, home()); }
     if (!z || z.rv.p) return empty('Séance introuvable', `${n} ${r.y ? 'vient' : 'ne peut pas venir'} ${w}, mais cette séance n’est pas dans ton calendrier ici.`, home()) + x.ios();
     if (R.merge(z.rv, r)) save();
     const a = R.named(z.rv).r.find(q => q.p === r.p) || r, p = R.people(z, isDone(z)), same = a.d === z.date && (isDone(z) || a.h === z.h), late = isDone(z) || past(z), m = nm(a.n), told = z.rv.s === R.sent(z), again = a.y && !same && !late && z.h && !told, many = p.yes.length + p.old.length + p.no.length > 1;
@@ -89,7 +91,7 @@ export function rdvUI(x) {
         if (z.h !== G.h) { z.h = G.h; if (!z.tpl) z.own = true; } const v = z.rv ||= { id: 'r' + uid(), r: [] }, pl = R.clean(G.pl, 80); if (pl) v.pl = pl; else delete v.pl; const a = R.clean(G.a, 60); if (a) v.a = a; else delete v.a; if (!z.tpl) z.own = true; close(); sendInv(z); },
       rvAgain: d => sendInv(find(d.id)),
       rvYes: () => { const r = W, z = byRv(r.id), v = { id: r.id, p: r.p, n: r.n, ...(r.pl && { pl: r.pl }), d: r.d, h: r.h, at: r.at };
-        if (z) { z.date = r.d; z.h = r.h; z.rv = v; if (!z.tpl) z.own = true; } else { S().sports ||= []; x.take(r, v); } // accepter vaut premier lancement
+        if (z) { z.date = r.d; z.h = r.h; z.rv = v; if (!z.tpl) z.own = true; } else { S().sports ||= []; S().paus.forEach(p => { for (const k of ['pl', 'ev']) p[k] = p[k].filter(y => y.rv?.id !== r.id); }); /* la pause ne la remettra pas en double */ x.take(r, v); } // accepter vaut premier lancement
         not.delete(r.id + r.at); save(); render(); scrollTo(0, 0); },
       rvNo: () => { const r = W, z = byRv(r.id); if (z) { delete z.rv; toast('La séance reste à ton calendrier.'); } not.add(r.id + r.at); save(); render(); scrollTo(0, 0); }, rvNon: () => reply(W, 0),
       rvYes2: d => { const v = find(d.id).rv; close(); reply(v, 1); },

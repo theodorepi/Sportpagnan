@@ -35,13 +35,15 @@ export function pauseUI(x) {
   const lastWk = () => { const a = addDays(monday(today()), -7), b = addDays(a, 6), c = ctx(); return !PZ.on(S().paus, a) && [...S().plan, ...S().events].some(e => e.date >= a && e.date <= b && e.kind !== 'match' && !c.done(e) && !c.busy(e)) && [a, b]; };
   const quick = v => { U.q = v; if (v === 'd') return; const l = v === '-' && lastWk(); [U.from, U.to] = l || [today(), addDays(today(), v - 1)]; };
   const set = (msg, n) => undoable(msg, () => PZ.declare(S(), n, ctx()));
+  // Rendez-vous que la pause retire ou déplace : l'ami attendrait pour rien
+  const rdv = n => { const a = S(), b = PZ.copy(a); PZ.declare(b, { ...n }, ctx()); const d = new Map([...b.plan, ...b.events].map(e => [e.id, e.date])); return [...new Set([...a.plan, ...a.events].filter(e => e.rv && d.get(e.id) !== e.date).map(x.warn))].join(''); };
   // Rien de noté ni de prévu : une pause ne servirait à rien
   const link = () => now() || !S().plan.length && !S().events.length ? '' : '<button class="lk" data-a="pzNew">Un imprévu ?</button>';
   const acts = {
     pzNew: () => { const p = now(); if (p) return acts.pzEd({ id: p.id }); U = { id: x.uid(), from: '', to: '', q: '', keep: 0 }; quick('1'); open(sheet); },
     pzEd: d => { const p = S().paus.find(z => z.id === d.id); if (!p) return; U = { id: p.id, from: p.from, to: p.to, q: 'd', keep: p.keep ? 1 : 0, old: { from: p.from, to: p.to } }; open(sheet); },
     pzQ: d => { quick(d.v); redraw(); }, pzKeep: () => { U.keep = U.keep ? 0 : 1; redraw(); },
-    pzOk: () => { if (bad()) return; const n = { id: U.id, from: U.from, to: U.to, keep: U.keep }; close(); set(n.to < today() ? 'Pause notée.' : `En pause ${until(n)}.`, n); },
+    pzOk: () => { if (bad()) return; const n = { id: U.id, from: U.from, to: U.to, keep: U.keep }; close(); set(n.to < today() ? 'Pause notée.' : `En pause ${until(n)}.${rdv(n)}`, n); },
     pzDel: () => { const { id, old } = U; close(); set(old.from < today() ? 'Pause retirée.' : 'Tout est remis en place.', { id }); },
     // Reprise aujourd'hui : la pause s'arrête hier, ou disparaît si elle commençait aujourd'hui
     pzStop: () => { const p = now(); if (p) set('C’est reparti.', p.from === today() ? { id: p.id } : { id: p.id, from: p.from, to: addDays(today(), -1), keep: p.keep }); },
