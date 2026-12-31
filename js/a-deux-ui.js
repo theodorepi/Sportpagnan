@@ -14,7 +14,7 @@ export function deuxUI(x) {
       (l.length ? `<ul class="rows adl">${l.map(a => `<li><button data-a="adGo" data-id="${a.id}"><b>${esc(a.n)}</b><span>${a.it.length ? `Dernière fois le ${jour(a.t)}` : 'Pas encore de séance'}</span></button>${ico('adDel', 'trash', `Oublier ${esc(a.n)}`, `data-id="${a.id}"`)}</li>`).join('')}</ul>` : '') +
       `<label class="fld">${l.length ? 'Quelqu’un d’autre' : 'Prénom de ton partenaire'}<input id="adn" data-i="adn" data-f="n" maxlength="20" value="${esc(N.n)}" autocomplete="off" enterkeyhint="go"></label>${S().set.me ? '' : `<label class="fld">Et toi ?<input id="adm" data-i="adn" data-f="me" maxlength="20" value="${esc(N.me)}" autocomplete="given-name" placeholder="Ton prénom"></label>`}
       <p class="sub" id="zn"></p><div class="bar">${btn('adGo', 'Commencer à deux', 'main')}</div>`; };
-  const tourne = () => x.tourne(S().live);
+  const tourne = bo => x.tourne(S().live, bo);
   document.addEventListener('keydown', e => { if (e.key === 'Enter' && ['adn', 'adm'].includes(e.target.id)) { e.preventDefault(); acts.adGo({}); } });
   const acts = {
     adNew: () => { N = { n: '', me: '' }; open(sheet); if (!amis().length) document.getElementById('adn')?.focus(); },
