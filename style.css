@@ -5,6 +5,8 @@
 --c0:#eeeef2;--c1:#e38a35;--c2:#cf5842;--c3:#3f9cc9;--c4:#5fa356;--c5:#8b8f9d;--c6:#d9b777;--c7:#35a0a6;--c8:#a48bd6;--c9:#b9d3e4}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html{height:100%;scroll-padding-bottom:90px}
+/* iPhone en paysage : Safari grossirait seul certains textes. Android garde la main sur sa taille de texte */
+@supports(-webkit-touch-callout:none){html{-webkit-text-size-adjust:100%}}
 body{margin:0;min-height:100%;background:var(--bg);color:var(--ink);font:16px/1.45 "Instrument Sans",system-ui,sans-serif;overflow-x:clip;overflow-wrap:break-word}
 output{overflow-wrap:normal}.wl .wr>span:first-child{column-gap:8px;flex-wrap:wrap}button{overflow-wrap:normal}button :is(b,span,h2,small),.wrap button,dialog h2{overflow-wrap:break-word}dialog h2,.pk span{overflow-wrap:anywhere}
 @media(max-width:340px){.ag b{hyphens:auto;-webkit-hyphens:auto;hyphenate-limit-chars:11 4 4}}
@@ -624,3 +626,45 @@ main>.lk.eal{display:inline-flex;align-items:center;gap:6px;justify-self:start;m
 .eaf{display:grid;grid-template-columns:minmax(0,1fr) 92px;gap:8px}.eaf label>span{flex:none;white-space:nowrap}.eaf label{display:flex;align-items:center;background:var(--in);border-radius:10px;padding-right:10px;font-weight:400;color:var(--mut)}.eaf input:not([type=checkbox]){background:none;border:0;min-height:44px;padding:0 4px 0 10px;width:100%;text-align:right;color:var(--ink)}
 .ear{display:flex;align-items:center;gap:8px;background:#1d3a4a;border-radius:14px;padding:6px 6px 6px 12px}.ear>.ic{color:var(--eau)}.ear b{flex:1;font-weight:600;line-height:1.2}.ear button:not(.icb){min-height:44px;padding:0 12px;border-radius:10px;background:var(--eau);color:#10212b;font-weight:600;white-space:nowrap}.ear .icb{width:40px;height:44px;margin:0}
 @media(max-width:350px){.eab button{padding:4px 6px;gap:5px}.ear{gap:6px;padding-left:8px}.ear button:not(.icb){padding:0 8px}.ear .icb{width:34px}.eap b{font-size:46px}}
+/* Texte agrandi, ou écran plus étroit que 300 px : .gros et .tres sont posés par js/texte.js, --tx est le grossissement. Rien ici ne touche la taille normale */
+.txm{position:fixed;top:0;left:0;right:0;visibility:hidden;pointer-events:none;font:16px sans-serif;letter-spacing:0;overflow-wrap:normal}
+.gros :is(h1,h2,.pk span,.atg b,.cd b){hyphens:auto;-webkit-hyphens:auto;hyphenate-limit-chars:12 5 5}
+.gros :is(.top h1,.sh h2,.ttl h2,.rct h1,.now1 h2:not(.lg,.xl),.welc h1,.circ h2){font-size:calc(min(42px,10vw)/var(--tx,1))}
+.gros .top:has(>.icb~.icb~.icb~.icb) h1{flex-basis:100%}.gros .live.top h1{flex-basis:0;font-size:15px}.gros .top{flex-wrap:wrap}.gros .top h1{flex:1 1 calc(72px*var(--tx,1))}
+.gros .ph2{flex-wrap:wrap;gap:0 10px}.gros .ph2 h2{flex:1 0 auto;max-width:100%;white-space:normal}
+.gros .btn{padding-inline:6px;gap:5px}.gros :is(.ha,.bar){flex-wrap:wrap}.gros :is(.ha,.bar) .btn{flex:1 0 auto;max-width:100%}
+.gros .pk,.gros .pk.p4{grid-template-columns:repeat(auto-fill,minmax(calc(86px*var(--tx,1)),1fr))}.gros .wsl .pk button{font-size:14px}.gros .wsl .pk span{hyphens:auto;margin-inline:0}
+.gros .feel{flex-wrap:wrap}.gros .wrap.jj{grid-template-columns:repeat(auto-fill,minmax(calc(44px*var(--tx,1)),1fr))}.gros :is(.wrap.jj3,.qs){flex-wrap:wrap}.gros .wrap.jj3 button{flex:1 0 auto}.gros .qs button{flex:1 0 auto;padding-inline:8px}
+.gros .lks.vues{flex-wrap:wrap}.gros .vues span{display:none}
+.gros .wk3{grid-template-columns:repeat(auto-fit,minmax(calc(94px*var(--tx,1)),1fr))}
+.gros .rph button>:not(.esc){padding-inline:12px}.gros .rph b{font-size:calc(min(42px,10vw)/var(--tx,1));white-space:normal;line-height:1}
+.gros .fc{grid-template-columns:repeat(auto-fit,minmax(calc(76px*var(--tx,1)),1fr))}
+.gros .hb li,.gros .mul li>button{grid-template-columns:1fr auto}.gros .hb i{grid-row:2;grid-column:1/-1}
+.gros .mucl{flex-wrap:wrap}.gros .soon li{grid-template-columns:1fr;gap:2px}
+.gros .chart svg{overflow:visible}
+.gros .nex:has(.gxe){flex-wrap:wrap;gap:0 20px}.gros .nex .gxe:first-of-type{margin-left:0}
+.gros .sth{grid-template-columns:auto 1fr auto}.gros .ec1{white-space:normal}
+.gros .hms{flex-wrap:wrap}.gros .hms label{flex:1 0 calc(76px*var(--tx,1))}
+.gros .ims button{width:calc(92px*var(--tx,1))}
+.gros .xo li{flex-wrap:wrap;gap:0 14px;white-space:normal!important}.gros .xo span:first-child{flex:1 1 calc(130px*var(--tx,1))}
+.gros .sets .ln1{flex-wrap:wrap}.gros .sets .was{flex:1 0 auto}.gros .sets .val{flex:1 0 auto}.gros .nex{margin-bottom:0!important}.gros .btn{white-space:normal!important}.gros .f3,.gros #sheet .f3{grid-template-columns:repeat(auto-fit,minmax(calc(98px*var(--tx,1)),1fr))}
+.gros .act .ah{flex-wrap:wrap}.gros .act .ah>span:not([class]){flex:1 0 calc(110px*var(--tx,1))}
+.gros .two{grid-template-columns:repeat(auto-fit,minmax(min(100%,calc(140px*var(--tx,1))),1fr))}.gros .door b{font-size:calc(min(24px,7vw)/var(--tx,1))}
+.tres :is(.doors,.cds,.rph,.rgr,.atg){grid-template-columns:1fr}.tres .cd:last-child:nth-child(odd)>button:first-child{flex-direction:column}
+.tres .days .ag .sol{display:none}
+.gros #sheet{grid-auto-rows:max-content}.gros nav a{font-size:calc(min(18px,5vw)/var(--tx,1))}
+.gros .big input:not([type=checkbox]){font-size:calc(min(34px,9vw)/var(--tx,1))}.gros .big .icb{width:36px}.tres .bigs{flex-wrap:wrap}.tres .big{flex:1 0 130px}
+.gros button.brr::after{content:none}.gros .brr p{right:16px;font-size:calc(min(19px,5.4vw)/var(--tx,1));line-height:1.2}
+.tres .rows li>button:not(.icb,.fav,.grip):has(>em){grid-template-columns:1fr auto}.tres .rows li>button>em{grid-column:1;grid-row:auto;justify-self:start}
+.gros .dock .rt b{font-size:calc(min(52px,12.5vw)/var(--tx,1));white-space:nowrap}@media(min-height:740px){.gros .dock .rt b{font-size:calc(min(96px,21vw)/var(--tx,1))}}.gros #demo{font-size:calc(min(16px,4.3vw)/var(--tx,1))}.gros :is(.ct,.v-guide .ct.big,.circ .ct){font-size:calc(min(120px,27vw)/var(--tx,1));white-space:nowrap}.gros .ecv .ct{font-size:calc(min(64px,16vw)/var(--tx,1))}
+.tres .blk li>button{flex-wrap:wrap}.tres .blk li>button>span{flex:1 0 calc(104px*var(--tx,1))}
+.gros .gx-num{font-size:calc(min(100cqw/var(--w),106cqh)/var(--tx,1))}
+.gros .gx-ph{font-size:calc(min(64px,13vw)/var(--tx,1))}.gros .gx-t :is(.gx-nom,.gx-det),.gros .gx-unit{font-size:calc(min(46px,10.5vw)/var(--tx,1))}.gros .gx-b .gxb span{font-size:calc(min(56px,11vw)/var(--tx,1))}
+.gros .dfb li>span{overflow-wrap:break-word}.tres .dfb li{grid-template-columns:24px 1fr auto;gap:2px 8px}
+.gros .ppl{flex-wrap:wrap}.gros .rgs>button{grid-template-columns:repeat(auto-fit,minmax(calc(88px*var(--tx,1)),1fr))!important}.gros .rgs span:only-child{max-width:none}.gros .phs span{aspect-ratio:auto;min-height:86px}
+.gros .eab{grid-template-columns:repeat(auto-fit,minmax(calc(112px*var(--tx,1)),1fr))}.gros .eap{gap:14px}.gros .eag{width:60px}.gros .eap b{font-size:calc(min(58px,15vw)/var(--tx,1));white-space:nowrap}.gros .eac>button>b{white-space:nowrap}
+.gros .rtc b{white-space:nowrap;font-size:calc(min(46px,12vw)/var(--tx,1))}.gros .days .ag .sol{display:none}
+.gros :is(.cds,.atg){grid-template-columns:repeat(auto-fit,minmax(calc(128px*var(--tx,1)),1fr))}
+.gros .fe3 button{padding-inline:2px;font-size:calc(min(18px,5vw)/var(--tx,1))}.gros .bt{flex-wrap:wrap}.gros .bt>b{flex:1 0 auto}.gros .box .st>span{overflow-wrap:normal;hyphens:none}
+.gros .addb{flex:none}.gros nav a{min-width:0}.gros .acts{flex-wrap:wrap}.gros .pph h3{font-size:calc(min(30px,8.5vw)/var(--tx,1))}.tres .top h1{font-size:calc(min(38px,7.8vw)/var(--tx,1))}.tres .live.top h1{font-size:calc(min(24px,6.5vw)/var(--tx,1))}
+.tres nav a{font-size:calc(min(17px,4.4vw)/var(--tx,1))}.gros .eac>button{grid-template-columns:auto 1fr}.gros .eac>button>span{grid-column:1/-1;text-align:left}

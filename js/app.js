@@ -51,6 +51,7 @@ import * as RC from './recherche.js';
 import { recordsUI } from './records-ui.js';
 import * as EA from './eau.js'; import { eauUI } from './eau-ui.js';
 import * as RP from './reprise.js';
+import * as TX from './texte.js';
 
 const { nf, clock, dkey, kdate, addDays, monday, fmtSet, fmtTarget, isSec, hasA } = L;
 const $ = s => document.querySelector(s), main = $('main'), nav = $('nav'), sheet = $('#sheet'), toastEl = $('#toast');
@@ -458,7 +459,7 @@ const vAddPg = r => { const x3 = s => r.s[+s.ref?.slice(1)]?.x || {}, src = s =>
   return RQ.page({ r, code: G1, sol: r.p.wk[0]?.sp || 'temps', titre: r.p.name, sport: sps.length === 1 && sps[0], fig: [[nf(r.p.n, 0), r.p.n < 2 ? 'Semaine' : 'Semaines'], [nf(r.p.wk.length, 0), 'Séances par semaine']], corps: `<p class="sub">${esc([sps.length > 1 && sps.join(', '), r.p.up && `+${r.p.up} % par semaine`, r.p.light && `semaine allégée toutes les ${r.p.light}`].filter(Boolean).join(' · '))}</p>
     ${day.length ? `<section class="pan"><h2>La semaine type</h2><ul class="rcw">${[...jours].map(([h, d]) => `<li><b>${cap(d.join(', ').toLowerCase())}</b>${h}</li>`).join('')}</ul></section>` : ''}
     <p class="sub rcm">Pas relu par un coach. Adapte-le à ton niveau, et demande un avis médical en cas de douleur ou de reprise après une blessure.</p>` }); };
-const iosNote = () => /iPhone|iPad/.test(navigator.userAgent) && !matchMedia('(display-mode:standalone)').matches ? `<p class="note">Tu as déjà l’appli sur ton écran d’accueil ? Copie ce lien, puis ouvre-la et touche + et « Lien reçu ». <button class="lk" data-a="copy">Copier le lien</button></p>` : '';
+const iosNote = () => IOS && !matchMedia('(display-mode:standalone)').matches ? `<p class="note">Tu as déjà l’appli sur ton écran d’accueil ? Copie ce lien, puis ouvre-la et touche + et « Lien reçu ». <button class="lk" data-a="copy">Copier le lien</button></p>` : '';
 const recuSheet = () => head('Ajouter depuis un lien') + `<p class="sub">Colle le lien que ton ami t’a envoyé.</p><label class="fld">Lien<textarea id="rcu" rows="3" autocomplete="off"></textarea></label><p class="sub" id="zn"></p><div class="bar">${btn('recuOk', 'Ouvrir', 'main')}</div>`;
 // Page ouverte par un lien reçu : on montre la séance avant de l'ajouter
 // ---------- Défis entre amis (defis.js) : la page d'un défi, reçu ou en cours
@@ -2022,7 +2023,9 @@ const dropBlank = () => { if (!blankId || location.hash.endsWith('-' + blankId))
 let newPg = null;
 addEventListener('hashchange', () => { if (!newPg || location.hash.includes(newPg.id)) return; const { id, was } = newPg, p = own(id); newPg = null; if (p && !pgOn(id) && JSON.stringify(p) === was) { S.pgs = S.pgs.filter(x => x !== p); save(); } });
 // Retrouver sa place dans une longue liste après un retour
-addEventListener('scrollend', () => { if (lastR === location.hash && !['live', 'guide'].includes(route()[0])) PA.garde(); });
+const placeVue = () => { if (lastR === location.hash && !['live', 'guide'].includes(route()[0])) PA.garde(); };
+// Safari n'annonce pas la fin du défilement avant la version 26 : on attend un court arrêt
+if ('onscrollend' in window) addEventListener('scrollend', placeVue); else { let z; addEventListener('scroll', () => { clearTimeout(z); z = setTimeout(placeVue, 150); }, { passive: true }); addEventListener('hashchange', () => clearTimeout(z)); }
 addEventListener('hashchange', () => { if (lien()) return; HY.quitte(); openItem = -1; cfg = ''; dropBlank(); if (route()[0] !== 'bilan') edit = false; if (!toastEl.querySelector('button') && Date.now() - toastAt > 500) toastEl.hidden = true; close(); render(); });
 
 // ---------- Chronos, son, écran allumé
@@ -2088,6 +2091,8 @@ async function wake() {
 let shown = today();
 // Appli laissée ouverte à minuit : l'écran passe au nouveau jour, dès que rien n'est en cours
 function minuit() { const k = today(); if (shown === k || document.hidden || !majOk()) return; if (ref === shown) ref = k; shown = k; render(); copyDay().catch(() => {}); }
+// Après un appel ou un verrouillage, l'iPhone laisse le son coupé tant qu'on ne le relance pas
+document.addEventListener('visibilitychange', () => { if (!document.hidden && ac && ac.state !== 'running' && ac.state !== 'closed' && (S.live || S.run)) ac.resume().catch(() => {}); });
 document.addEventListener('visibilitychange', () => { wake(); if (!document.hidden && shown !== today()) { shown = ref = today(); render(); copyDay().catch(() => {}); } });
 
 // Affiché après le message de l'action en cours, qui sinon le recouvre aussitôt. Une fois par minute tant que ça dure
@@ -2103,7 +2108,7 @@ GE.init({ A, get S() { return S; }, exo, sport: spOf, esc, ic, route, go, render
 // Un lien reçu (séance, programme, défi) s'ouvre toujours dans les vraies données
 const lien = () => { const [r, id] = route(); return MO.DEMO && ['ajout', 'defi', 'rdv'].includes(r) && !S.defis.some(d => d.id === id) && !!id && (MO.leave(location.hash.slice(1)), true); };
 if (MO.DEMO) { document.body.classList.add('demo'); document.body.insertAdjacentHTML('afterbegin', '<div id="demo"><span>Démo, données inventées</span><button data-a="demoFin">Quitter</button></div>'); }
-lien(); render(); save(); shared();
+TX.suivre(); lien(); render(); save(); shared();
 if (!MO.DEMO && !store.broken && store.durable) setTimeout(async () => { try { const l = await CP.list(); PH.sweep(new Set([...store.photoIds(), ...(DR?.b.ph || []), ...l.flatMap(c => { const o = JSON.parse(c.txt); return [...(o.logs || []), ...(o.events || [])].flatMap(x => x.ph || []); })])).catch(() => {}); } catch {} }, 4000);
 if (store.broken) toast('Tes données étaient illisibles. Une copie a été gardée ; restaure une sauvegarde dans les réglages.'); else if (store.mended) toast('Une partie de tes données était illisible et a été écartée. Le reste est intact, et une copie est gardée.');
 navigator.storage?.persist?.().catch(() => {});
