@@ -530,6 +530,10 @@ button.warn.vu{color:var(--mut)}button.warn{width:100%;min-height:36px;text-alig
 .v-reglages>.rgc{background:var(--sf);border-radius:20px;padding:20px;gap:8px}.rgc .btn{margin-top:8px}.rgc .soft{background:var(--sf2)}.rgc h2{line-height:1.1}.v-reglages>.rgsv{display:flex;flex-wrap:wrap;align-items:center;gap:12px 16px}.rgsv>div{flex:1 1 170px;display:grid;gap:6px}.rgsv h2{font-size:22px;text-wrap:balance}.rgsv .btn{width:auto;flex:0 1 auto;margin:0;padding:0 18px}
 .rgd .ic{color:var(--blue);margin-bottom:8px}.rgd b{font-size:22px}.rgd .door{min-height:124px}
 button.brr{display:block;width:100%;text-align:left}button.brr::after{content:"Changer";position:absolute;left:16px;bottom:10px;font-size:14px;color:var(--mut)}
+/* Un truc cloche ? */
+.sgx{padding:18vh 6px 0;gap:14px;margin-top:0!important}.sgx h1{font-size:40px;text-wrap:balance;line-height:1.05;font-weight:400}.sgx .stack{margin-top:10px}
+.sgi{display:grid;gap:2px}.sgi button{display:grid;grid-template-columns:28px 1fr;gap:12px;align-items:center;min-height:52px;padding:6px 0}.sgi b{display:block;font-weight:600;font-size:15px}.sgi span span{color:var(--mut);font-size:14px;line-height:1.3;overflow-wrap:anywhere}.sgi [aria-pressed=false]>span:last-child{opacity:.45;text-decoration:line-through}
+#sgt{resize:none}.sgp{display:grid;grid-template-columns:72px 1fr auto;gap:12px;align-items:center}.sgp img{width:72px;height:96px;object-fit:cover;border-radius:10px}
 /* Ma course : fiche, temps de passage, accueil et résultat */
 .crh{display:flex;align-items:center;gap:16px;margin:4px 0 2px}.crh .sol{width:76px;height:76px;border-radius:18px;flex:none;overflow:hidden}.crh .sol svg{width:100%;height:100%}.crh div{display:grid;gap:4px}.crh b{font:400 34px/1.02 var(--d);letter-spacing:-.025em}.crh span{color:var(--mut)}
 .crv{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:6px}.crv div{display:grid;align-content:start}.crv span{color:var(--mut);font-size:15px}.crv b{font:400 32px/1.15 var(--d);letter-spacing:-.025em;white-space:nowrap}.crs{display:grid;gap:8px}.crn:empty{display:none}.crn{margin-top:-4px}

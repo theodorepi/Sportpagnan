@@ -164,6 +164,12 @@ Pour brancher une démonstration 3D, ajoute la clé et l'identifiant de l'animat
 
 `js/reglages.js` contient la page Profil et réglages : une première page courte (`#reglages` ou `#profil`), et une page par intention (`#reglages-toi`, `-seance`, `-materiel`, `-donnees`, `-aide`). Un nouveau réglage va dans la page de son intention, jamais sur la première. S’il sert à un moment précis, le proposer aussi à ce moment : barre et disques s’ouvrent en touchant la barre dessinée pendant une séance. `etatSave` dit où en est la sauvegarde.
 
+## Signaler un problème
+
+`js/signaler.js` contient la feuille « Un truc cloche ? » et rattrape les erreurs. Il est importé en premier dans `js/app.js`. Une erreur est notée sans rien afficher (`note`), sauf si un écran entier ne peut pas être dessiné (`tente`) ou si elle suit un appui (`rate`) : le geste n’a peut-être rien enregistré, il faut le dire. Le message part par le menu de partage, jamais tout seul. Il ne contient que l’écran, la version, l’appareil et la dernière erreur, avec le nom de code du bouton touché : n’y ajouter aucune donnée de la personne, et passer toute erreur par `propre`, qui ne rend que des mots écrits dans le fichier : le navigateur cite parfois des données dans ses messages. Aucun destinataire dans le code.
+
+Pour lire un message reçu : `app.js:1892:43` donne le fichier, la ligne et la colonne, et la version dit de quel code il s’agit. `git log -S<version> --format=%h -- sw.js` donne le commit, puis `git show <commit>:js/app.js | sed -n 1892p | cut -c43-` l’endroit exact. Le bouton est son `data-a` ou son `data-c`.
+
 ## Mode démo
 
 Réglages, « Aide et version », « Mode démo » : l’appli se remplit d’un an de sport inventé, calé sur la date du jour, pour voir chaque écran avec assez de données. `js/demo.js` fabrique tout (rien n’est embarqué, les photos sont dessinées).
