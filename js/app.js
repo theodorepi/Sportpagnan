@@ -52,6 +52,7 @@ import { recordsUI } from './records-ui.js';
 import * as EA from './eau.js'; import { eauUI } from './eau-ui.js';
 import * as RP from './reprise.js';
 import * as TX from './texte.js';
+import { installerUI } from './installer.js';
 
 const { nf, clock, dkey, kdate, addDays, monday, fmtSet, fmtTarget, isSec, hasA } = L;
 const $ = s => document.querySelector(s), main = $('main'), nav = $('nav'), sheet = $('#sheet'), toastEl = $('#toast');
@@ -68,9 +69,9 @@ const PATHS = { eau: 'M12 3.500c3.500 4.200 6 7.300 6 10.500a6 6 0 0 1-12 0c0-3.
   grand: 'M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5', down: 'm5 9 7 7 7-7', up: 'm5 15 7-7 7 7', check: 'm5 12.5 4.5 4.5L19 7', search: 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-4-4', swap: 'M4 8h14l-4-4M20 16H6l4 4',
   star: 'm12 4 2.4 5.1 5.6.7-4.1 3.9 1 5.6L12 16.6l-4.9 2.7 1-5.6L4 9.8l5.6-.7z', play: 'M8 5v14l11-7z', pause: 'M8 5v14M16 5v14', prev: 'M18 6 9 12l9 6zM6 6v12', nextp: 'M6 6l9 6-9 6zM18 6v12', grip: 'M5 9h14M5 15h14',
   vol: 'M4 9v6h4l5 4V5L8 9zM16.500 8.500a5 5 0 0 1 0 7M19 6a8.500 8.500 0 0 1 0 12', mute: 'M4 9v6h4l5 4V5L8 9zM17 9.500l5 5M22 9.500l-5 5', body: 'M12 3a2.500 2.500 0 1 0 0 5 2.500 2.500 0 0 0 0-5zM6 10.500h12M9 10.500V21M15 10.500V21M9 15h6',
-  copy: 'M9 9h11v11H9zM5 15H4V4h11v1', share: 'M12 15V4M8 8l4-4 4 4M5 12v8h14v-8', cam: 'M4 8h4l1.5-3h5L16 8h4v11H4zM12 10a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7z', bat: 'M4 8h14v8H4zM18 11h2v2h-2M7 11v2', trash: 'M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13', info: 'M12 11v6M12 7.5v.01M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z', x: 'M6 6l12 12M18 6 6 18', dots: 'M5 12h.01M12 12h.01M19 12h.01', edit: 'M4 20h4L19 9l-4-4L4 16z', link: 'M9 15l6-6M10 7l2-2a4 4 0 0 1 6 6l-2 2M14 17l-2 2a4 4 0 0 1-6-6l2-2',
+  addsq: 'M4 4h16v16H4zM12 8v8M8 12h8', menu: 'M4 7h16M4 12h16M4 17h16', dotsv: 'M12 5v.01M12 12v.01M12 19v.01', copy: 'M9 9h11v11H9zM5 15H4V4h11v1', share: 'M12 15V4M8 8l4-4 4 4M5 12v8h14v-8', cam: 'M4 8h4l1.5-3h5L16 8h4v11H4zM12 10a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7z', bat: 'M4 8h14v8H4zM18 11h2v2h-2M7 11v2', trash: 'M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13', info: 'M12 11v6M12 7.5v.01M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z', x: 'M6 6l12 12M18 6 6 18', dots: 'M5 12h.01M12 12h.01M19 12h.01', edit: 'M4 20h4L19 9l-4-4L4 16z', link: 'M9 15l6-6M10 7l2-2a4 4 0 0 1 6 6l-2 2M14 17l-2 2a4 4 0 0 1-6-6l2-2',
 };
-const ic = n => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="${PATHS[n]}" ${n === 'dots' ? 'stroke-width="3.5"' : ''}/></svg>`;
+const ic = n => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="${PATHS[n]}" ${n.startsWith('dots') ? 'stroke-width="3.5"' : ''}/></svg>`;
 const vm = (m, v) => `${nf(v, L.METRICS[m].d ?? 1)} ${L.METRICS[m].unit}`;
 const xs = id => S.ex[id] || {}, setX = (id, o) => { S.ex[id] = { ...xs(id), ...o }; };
 const play = (a, label, data) => `<button class="play" data-a="${a}" aria-label="${label}" ${data}>${ic('play')}</button>`;
@@ -244,7 +245,7 @@ function vHome() {
   if (!S.sports) return vWelcome();
   const k = today(), hd = `<section class="hd"><header><h1 class="${fdate(k).length > 17 ? 'lng' : ''}">${cap(fdate(k))}</h1>${meBtn()}</header></section>`, v = S.live, r = S.run;
   if (!v && !r && PO.now()) { const l = dayItems(k); return hd + PO.home(l.some(i => !i.done) || nxtDay(k) <= PO.now().to) + (l.length ? `<section class="pan also"><h2 class="vh">Aujourd’hui</h2><ul>${l.map(i => agRow(i)).join('')}</ul></section>` : '') + HY.accueil() + majBar() + nxtRow(k, nxtDay(k), nxtDay(k) === addDays(PO.now().to, 1) && 'Au retour') + demoBar(); }
-  if (!v && !r && !S.logs.length && !S.events.length && !S.plan.length) return hd + (RQ.premier() || vFirst()) + (EA.suivi(S) ? HY.accueil() : '');
+  if (!v && !r && !S.logs.length && !S.events.length && !S.plan.length) return hd + IN.carte(true) + (RQ.premier() || vFirst()) + (EA.suivi(S) ? HY.accueil() : '');
   const its = dayItems(k), todo = its.filter(i => !i.done), one = v || r ? null : XP.big(its) || todo.find(i => i.e && CU.is(i.e)) || todo.find(i => i.p) || todo.find(i => seqOf(i.e)) || todo[0], now = todo.find(i => v ? i.p && (v.plan ? i.p.id === v.plan : i.p.tpl === v.tpl) : r?.suite?.plan ? i.p?.id === r.suite.plan : r?.ev && i.e?.id === r.ev), rest = its.filter(i => i !== one && i !== now); // la séance en cours est déjà en haut
   const box = (id, b, c, e = '') => `${id ? `<p class="kk">${chip(id, 'xs')}${esc(spName(id))}</p>` : ''}<div class="nw"><div><h2 class="${b.length > 9 ? b.length > 18 ? 'xl' : 'lg' : ''}">${b}</h2><p>${c}</p>${RV.who(one?.p || one?.e) ? `<p>${esc(RV.who(one.p || one.e))}</p>` : ''}</div></div>${e}`;
   let h, libre = '';
@@ -273,7 +274,7 @@ let W = null;
 // Ouvert par un raccourci ou un lien, l'appli n'est pas passée par l'accueil : les sports se choisissent alors dans les réglages
 const spList = () => S.sports || (document.body.classList.contains('inwel') ? W.on : S.sports = []);
 const spPick = on => Object.entries(FAMS).map(([k, n]) => `<div class="fld">${n}<div class="wrap">${[...SPORTS, ...S.mine].filter(s => (s.f || 'aut') === k).map(s => `<button data-a="spTog" data-v="${s.id}" aria-pressed="${on.includes(s.id)}">${esc(s.name)}</button>`).join('')}</div></div>`).join('') + btn('spNew', 'Ajouter un autre sport', 'soft');
-const vWelcome = () => { W ||= { on: [], me: '' }; return `<section class="welc"><h1>Quels sports tu pratiques ?</h1><p>Un, plusieurs ou aucun : la muscu et la préparation physique sont déjà incluses.</p></section>
+const vWelcome = () => { W ||= { on: [], me: '' }; return `${IN.carte()}<section class="welc"><h1>Quels sports tu pratiques ?</h1><p>Un, plusieurs ou aucun : la muscu et la préparation physique sont déjà incluses.</p></section>
   <section class="t wsp">${PS.sports(W.on)}</section>
   <section class="t"><label class="fld">Ton prénom, si tu veux<input id="wme" data-i="wme" value="${esc(W.me)}" autocomplete="given-name"></label><p class="sub">Pas de compte ni de mot de passe : tout reste sur ce téléphone.</p></section>
   ${DU.welcome()}<label class="btn soft" for="imp">J’ai déjà une sauvegarde</label><input type="file" id="imp" class="vh" accept=".json,.txt,application/json,text/plain" data-c="import">${demoLk()}
@@ -1381,7 +1382,7 @@ const vHist = () => { const all = acts(), ids = [...new Set(all.map(a => a.sp))]
 const swi = (n, f, c = 'set') => `<label class="sw"><span>${n}</span><input type="checkbox" data-c="${c}" data-f="${f}" ${S.set[f] ? 'checked' : ''}></label>`;
 const RG = reglagesUI({ S: () => S, DEMO: MO.DEMO, btn, ic, esc, seg, chips, chip, top, dur: L.dur, MODES: FD.MODES, sw: swi,
   save: () => { const at = Math.max(S.saved || 0, DU.last()), l = acts(); return { at, total: l.length, n: at ? l.filter(a => a.date > dkey(at) || a.l?.t > at).length : l.length, autre: [S.meas, S.plan, S.seqs, S.pgs, S.custom, S.gene, S.obj, S.defis].some(x => x.length) || S.tpls.some(t => !TEMPLATES.some(x => x.id === t.id)), photos: store.photoIds().length, nuage: DU.last() > (S.saved || 0) }; }, durable: () => store.durable, stats: () => { const l = acts(); return { n: l.length, min: l.reduce((n, a) => n + a.min, 0), since: l.length ? fdate(l.at(-1).date, { month: 'long', year: 'numeric' }) : '' }; },
-  sports: () => rang().filter(x => x !== 'muscu').map(spOf), ava: () => ava(), gene: () => GU.box(), canInstall: () => !!installEv, iosTab: () => IOS && !matchMedia('(display-mode:standalone)').matches && !navigator.standalone, fcTop: () => H8.topOf(S.events), volume: () => volRow(), bgTxt: () => BGT[S.set.bg], get BARS() { return BARS; }, drive: () => DU.box(), suivi: () => AV.note(), agenda: () => GA.box(), oldDemo: store.hasDemo, version: () => verTxt(), cloche: () => SG.lien() });
+  sports: () => rang().filter(x => x !== 'muscu').map(spOf), ava: () => ava(), gene: () => GU.box(), install: () => IN.voie(), apart: () => IN.apart(), fcTop: () => H8.topOf(S.events), volume: () => volRow(), bgTxt: () => BGT[S.set.bg], get BARS() { return BARS; }, drive: () => DU.box(), suivi: () => AV.note(), agenda: () => GA.box(), oldDemo: store.hasDemo, version: () => verTxt(), cloche: () => SG.lien() });
 const vSet = id => RG.view(id);
 // Barre et disques, au moment où on charge la barre
 const barreSheet = () => { const v = S.live, it = v?.items[v.cur]; if (!it) return head('Barre et disques'); const s = it.sets[curSet(it)] || it.sets.at(-1); return head('Barre et disques') + `<div class="brr">${platesTxt(it.ex, s.a)}</div><div class="fld">Barre pour cet exercice${chips('exBar', String(barOf(it.ex)), BARS)}</div>${RG.disques()}${RG.pas()}<div class="bar">${btn('gearDone', 'Terminé', 'main')}</div>`; };
@@ -1803,7 +1804,7 @@ const A = {
   // réglages
   stepkg: d => { S.set.step = +d.v; save(); render(); if (sheet.open) drawSheet(); },
   demo: () => { if (S.live || S.run) return toast('Termine d’abord ta séance.'); keepDraft(); save(); if (!store.durable || !MO.enter()) toast('Ce navigateur ne peut pas garder la démo à part de tes données. Elle n’a pas été ouverte.'); }, demoFin: () => MO.leave(), demoOff: () => undoable('Exemple effacé.', store.clearDemo),
-  export: exportData, svGo: async () => { try { await navigator.share({ files: [SV.file] }); svOk(); } catch (e) { if (e.name !== 'AbortError') toastIn('Le partage n’a pas marché. Utilise les téléchargements.'); } }, svDl: async () => { try { await saveBlob(SV.blob, `sportpagnan-${today()}.json`); svOk(); } catch { toastIn('L’enregistrement n’a pas marché ici.'); } }, backOk: () => backDo(), install: async () => { installEv.prompt(); await installEv.userChoice; installEv = null; render(); },
+  export: exportData, svGo: async () => { try { await navigator.share({ files: [SV.file] }); svOk(); } catch (e) { if (e.name !== 'AbortError') toastIn('Le partage n’a pas marché. Utilise les téléchargements.'); } }, svDl: async () => { try { await saveBlob(SV.blob, `sportpagnan-${today()}.json`); svOk(); } catch { toastIn('L’enregistrement n’a pas marché ici.'); } }, backOk: () => backDo(), install: async () => { if (!installEv) return open(IN.sheet); const e = installEv; installEv = null; e.prompt(); try { await e.userChoice; } catch {} close(); render(); },
   bgM: d => { S.set.bg = d.v; btRes = ''; save(); FD.stop(); if (sheet.open) drawSheet(); else render(); }, bgT: () => { btRes = ''; if (S.set.bg === 'off') S.set.bg = 'mix'; open(testSheet); }, bgStop: () => { BT = null; bg(); drawSheet(); },
   bgGo: async () => { if (S.live || S.run) return toastIn('Termine d’abord ta séance en cours.'); if (BT || btLoad) return; audio(); btRes = ''; if (!AN.ready()) { btLoad = true; drawSheet(); await AN.load(); btLoad = false; if (!sheet.open || sheetFn !== testSheet) return; } BT = { t0: Date.now(), hits: [], hid: 0, heard: 0, mode: S.set.bg === 'off' ? 'mix' : S.set.bg }; speak('Test lancé.'); bg(); drawSheet(); },
   autoGo: () => { const v = S.live; audio(); v.auto = 1; v.side = 0; autoNext(v, 5); setSay(v, 'Place-toi.'); save(); render(); }, autoStop: () => { const v = S.live; v.auto = v.side = 0; v.hold = 0; v.pace = null; v.restEnd = 0; hush(); save(); render(); },
@@ -1952,7 +1953,11 @@ const FU = formeUI({ S: () => S, save, render, top, btn, seg, acts, today, fcMax
 Object.assign(A, FU.acts, MZ.acts);
 
 // Ce qu'un ami envoie, et l'appli à garder sur le téléphone : écrans dans recu-ui.js, règles dans recu.js
-const RQ = recuUI({ S: () => S, save, render, toast, btn, ico, ic, esc, chip, solId, tpl, seq, PG, today, iosNote, ajoute, majBar, act: (a, d) => A[a](d), demo: MO.DEMO, ios: IOS, invite: () => !!installEv, nomDefi: DN, regle: dRule, reste: dLeft, valeur: DV, fini: dOver, maj: dSync, rangDefi: defiRow,
+// Installer l'appli : la carte des premiers écrans et les étapes selon le téléphone
+const IN = installerUI({ S: () => S, btn, ic, ico, head, open, undoable, toastIn, ios: IOS, demo: MO.DEMO, invite: () => !!installEv, lancer: () => A.install(),
+  rempli: () => !!(actN(S) || S.plan.length || S.events.length || S.prog.length || S.defis.length || S.rc?.length || S.live || S.run || S.meas.length) });
+Object.assign(A, IN.acts);
+const RQ = recuUI({ S: () => S, save, render, toast, btn, ico, ic, esc, chip, solId, tpl, seq, PG, today, iosNote, ajoute, majBar, act: (a, d) => A[a](d), demo: MO.DEMO, install: () => IN.voie(), apart: () => IN.apart(), nomDefi: DN, regle: dRule, reste: dLeft, valeur: DV, fini: dOver, maj: dSync, rangDefi: defiRow,
   accueil: () => { history.replaceState(history.state, '', '#aujourdhui'); dessine(); },
   contenu: r => { if (r.k === 'p') { const p = PG(r.id); return { sp: p.wk[0]?.sp || 'muscu', n: p.name, sub: `${pl(p.n, 'semaine')}, ${pl(p.wk.length, 'séance')} par semaine`, court: pl(p.n, 'semaine'), l: [] }; } const o = sesObj(r.k, r.id), q = r.k === 's' && seq(r.id); return { sp: q ? q.sp : 'muscu', n: o.title, sub: q ? `${esc(spName(q.sp))}, ${seqSum(q)}` : summary(tpl(r.id)).replace(/ · (environ )?/, ', '), court: L.dur(o.min), l: o.rows.map(z => [z[0], z[1].replace(/(\d) à (\d)/, '$1-$2')]) }; } });
 Object.assign(A, RQ.acts);
@@ -2101,7 +2106,8 @@ store.onSaveFail(() => setTimeout(() => { if (sheet.open || Date.now() - failAt 
 // Changements faits dans une autre fenêtre de l'appli
 const joinIn = () => { if (!document.hidden && store.join() && !sheet.open && !document.activeElement?.matches?.('input,textarea,select')) render(); };
 addEventListener('storage', e => { if (e.key === 'elan.v1') joinIn(); }); document.addEventListener('visibilitychange', joinIn);
-addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEv = e; if (['reglages', 'profil', 'fin'].includes(route()[0]) || RQ.attend()) render(); });
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEv = e; if (sheet.open) { if (sheetFn === IN.sheet) drawSheet(); } else if (['reglages', 'profil', 'fin'].includes(route()[0]) || RQ.attend() || (document.querySelector('.welc,.frst') && !IN.montre() && !document.activeElement?.matches?.('input,textarea'))) render(); });
+addEventListener('appinstalled', () => { installEv = null; IN.fait(); if (sheet.open && sheetFn === IN.sheet) close(); render(); toast('C’est installé. Ouvre Sportpagnan depuis ton écran d’accueil.'); });
 Object.assign(A, DU.acts, GA.acts); store.onSave(() => { DU.later(); GA.later(); });
 Object.assign(A, RU.acts); Object.assign(K, RU.chg);
 GE.init({ A, get S() { return S; }, exo, sport: spOf, esc, ic, route, go, render, audio, toast });

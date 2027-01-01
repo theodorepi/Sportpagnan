@@ -23,7 +23,7 @@ test('textes d’envoi : rien à installer pour qui n’a pas l’appli', () => 
   assert.ok(R.texteDefi({ n: 'x', neuf: true, seance: true }).includes('La séance est dedans.'));
 });
 test('garder l’appli : seulement quand c’est possible, et une fois', () => {
-  assert.equal(R.peut({ invite: true }), 'bouton'); assert.equal(R.peut({ ios: true }), 'iphone'); assert.equal(R.peut({}), ''); for (const k of ['ins', 'seule', 'demo']) assert.equal(R.peut({ [k]: true, invite: true, ios: true }), '');
+  assert.equal(R.peut({ voie: 'chrome' }), 'bouton'); assert.equal(R.peut({ voie: 'safari', apart: true }), 'sauve'); assert.equal(R.peut({ voie: '' }), ''); assert.equal(R.peut({ ins: 1, voie: 'bouton' }), '');
 });
 test('défi avec sa séance dans un seul lien, contrôlée comme une autre', async () => {
   const d = { id: 'defi1', sp: 'muscu', m: 'free', n: 'Le circuit', u: 'reps', t: 0, f: '2026-12-30', to: '', r: [{ p: 'pami1', n: 'Léa', v: 0, at: 1 }] }, ex = i => EXOS.find(e => e.id === i), t = { name: 'Jambes', cat: 'muscu', items: [{ ex: 'back-squat', sets: 3, lo: 5, hi: 5, rest: 90 }] };

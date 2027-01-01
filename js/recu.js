@@ -22,5 +22,5 @@ export const texteDefi = ({ n, fin, res, fait, neuf, seance }) => {
   return neuf ? `Je te défie : ${point(q)}${seance ? ' La séance est dedans.' : ''}${fait ? ' Je l’ai fait, à toi !' : res ? ` J’en suis à ${res}, à toi !` : ' Tu le relèves ?'} ${RIEN}` : `Défi ${point(q)}${fait ? ' Je l’ai fait, à toi !' : res ? ` Mon résultat : ${point(res)}` : ' À toi !'}`;
 };
 // ---------- Garder l'appli sur le téléphone : proposé une seule fois
-// ios : vrai sur iPhone ou iPad dans un navigateur. invite : le navigateur (Android, ordinateur) peut installer. Rien d'autre n'est proposé
-export const peut = ({ ins, seule, demo, ios, invite }) => ins || seule || demo ? '' : invite ? 'bouton' : ios ? 'iphone' : '';
+// voie : comment installer ici (installer.js), vide si c'est déjà fait ou impossible. apart : l'appli installée n'aura pas les données d'ici
+export const peut = ({ ins, voie, apart }) => ins || !voie ? '' : apart ? 'sauve' : 'bouton';

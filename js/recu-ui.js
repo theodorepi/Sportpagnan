@@ -48,12 +48,10 @@ export function recuUI(x) {
   const carte = () => { const l = liste(); return l.length ? carteR(l[0]) + '<button class="lk" data-a="ppOpen">Propose-moi autre chose</button>' : ''; };
 
   // ---------- Garder l'appli sur le téléphone
-  const seule = matchMedia('(display-mode:standalone)').matches || navigator.standalone === true;
-  const etapes = `<ol class="how"><li>Touche <b>Sauvegarder</b> et garde le fichier.</li><li>Dans Safari, touche <b>Partager</b>, puis <b>Sur l’écran d’accueil</b>.</li><li>Ouvre l’appli posée là, puis <b>J’ai déjà une sauvegarde</b>.</li></ol>`;
   const garder = ref => {
-    const c = { ins: S().set.ins && lie !== ref, seule, demo: x.demo, ios: x.ios, invite: x.invite() }, q = RC.peut(c); if (!q) return '';
+    const q = RC.peut({ ins: S().set.ins && lie !== ref, voie: x.install(), apart: x.apart() }); if (!q) return '';
     if (lie !== ref) { lie = ref; S().set.ins = 1; save(); }
-    return `<section class="pan gdr"><h2>Garde l’appli sous la main</h2>${q === 'bouton' ? '<p>Elle se pose à côté de tes autres applis et s’ouvre sans réseau. Ce que tu as noté y est déjà.</p>' : `<p>Sur iPhone, l’appli installée démarre vide. Pour y retrouver ce que tu as ici :</p>${etapes}`}<div class="ha">${btn('insNon', 'Non merci', 'ghost')}${q === 'bouton' ? btn('install', 'Installer', 'go') : btn('export', 'Sauvegarder', 'go')}</div></section>`;
+    return `<section class="pan gdr"><h2>Garde l’appli sous la main</h2>${q === 'bouton' ? '<p>Elle se pose à côté de tes autres applis et s’ouvre sans réseau. Ce que tu as noté y est déjà.</p>' : '<p>L’appli installée démarre vide. Avec une sauvegarde, tu y retrouves tout ce que tu as ici.</p>'}<div class="ha">${btn('insNon', 'Non merci', 'ghost')}${q === 'bouton' ? btn('install', 'Installer', 'go') : btn('insGo', 'Voir comment', 'go')}</div></section>`;
   };
   addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'dme' && e.target.closest('main')) x.act('dfYes', {}); });
   addEventListener('hashchange', () => { if (lie && !location.hash.endsWith(lie)) lie = ''; if (vient && !location.hash.endsWith(vient)) vient = ''; });
